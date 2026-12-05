@@ -72,7 +72,7 @@ React (Nginx) ──/api──▶ Spring [perfil api] ──▶ PostgreSQL
 3. Os achados são deduplicados por `fingerprint`, a nota é calculada, o status vira `COMPLETED` e a mensagem recebe ack.
 4. Depois de 3 falhas, a mensagem vai para `scan.requested.dlq` e o scan fica `FAILED`. As tentativas ficam na coluna `scan.attempts`; uma falha faz `nack` com requeue, e um scan `RUNNING` só é retomado se a mensagem vier marcada como `redelivered` (senão é duplicata e recebe ack). Mensagens ilegíveis vão direto para a DLQ (`default-requeue-rejected: false`).
 
-**API do scan anônimo:** `POST /api/scans` responde `202` com o scan e o header `Location`; `GET /api/scans/{id}` só encontra scans sem dono e não expirados. Alvo recusado → `422` com `reason`; scan ativo sem login → `403`.
+**API do scan anônimo:** `POST /api/scans` responde `202` com o scan e o header `Location`; `GET /api/scans/{id}` só encontra scans sem dono e não expirados. O `ExpiredScanCleanup` (perfil `api`, de hora em hora, `scanner.cleanup.cron`) apaga em lotes os scans anônimos expirados que não estão `RUNNING`, e os achados vão junto (`ON DELETE CASCADE`). Alvo recusado → `422` com `reason`; scan ativo sem login → `403`.
 
 **Limite de uso e anti-robô (scans anônimos):** o `ScanController` checa, nesta ordem, o limite por cliente (`ScanRateLimiter`, Bucket4j em memória num cache Caffeine limitado; padrão 10 por hora e 30 por dia, `SCAN_RATE_LIMIT_PER_HOUR`/`_PER_DAY`) e o token do Cloudflare Turnstile (`TurnstileGuard` → siteverify). O cliente é o IPv4 ou o /64 do IPv6. Limite estourado → `429` com `Retry-After`; token ausente ou recusado → `400` com `reason: TURNSTILE_FAILED`; Cloudflare fora do ar → `503` (falha fechada). O IP vem de `request.getRemoteAddr()` com `server.forward-headers-strategy: native`, e o Nginx sobrescreve o `X-Forwarded-For` com `$remote_addr`, então o cliente não consegue forjar o próprio IP; não troque para `framework` nem volte a usar `$proxy_add_x_forwarded_for`. O frontend lê a chave pública em `GET /api/config` e carrega o widget de `challenges.cloudflare.com` (liberado no CSP do Nginx). Com o Turnstile ligado (`TURNSTILE_ENABLED`, padrão `true`), o perfil `api` não sobe sem `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY`; o `.env.example` traz as chaves de teste da Cloudflare, que aceitam qualquer token e nunca podem ir para produção. Com várias instâncias da API, cada uma conta o limite separadamente.
 
@@ -261,7 +261,7 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 - [x] `GradeCalculator` com testes
 - [x] Telas: campo de URL → página do scan com progresso → relatório agrupado por severidade e categoria OWASP
 - [x] Limite de uso por IP (Bucket4j) + Turnstile
-- [ ] Expiração de scans anônimos (7 dias)
+- [x] Expiração de scans anônimos (7 dias)
 
 ### Fase 2: Contas e verificação de domínio
 - [ ] Login OAuth2 (GitHub e Google), sessão + CSRF

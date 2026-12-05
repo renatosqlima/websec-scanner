@@ -314,12 +314,40 @@ class ScanFlowIntegrationTest {
         assertThat(mvc.get().uri("/api/scans/{id}", id)).hasStatus(404);
     }
 
+    @Autowired
+    ExpiredScanCleanup cleanup;
+
+    @Test
+    void cleanupDeletesOnlyExpiredAnonymousScansWithTheirFindings() {
+        UUID expired = insertScan(null, Instant.now().minus(Duration.ofMinutes(1)));
+        jdbc.update("""
+                INSERT INTO finding (id, scan_id, module, check_id, severity, fingerprint)
+                VALUES (?, ?, 'headers', 'headers.hsts-missing', 'MEDIUM', 'fp')
+                """, UUID.randomUUID(), expired);
+        UUID running = insertScan(null, Instant.now().minus(Duration.ofMinutes(1)), "RUNNING");
+        UUID valid = insertScan(null, Instant.now().plus(Duration.ofDays(1)));
+        UUID owned = insertScan(UUID.randomUUID(), null);
+
+        assertThat(cleanup.deleteExpired()).isPositive();
+
+        assertThat(scans.existsById(expired)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM finding WHERE scan_id = ?", Integer.class, expired))
+                .isZero();
+        assertThat(scans.existsById(running)).isTrue();
+        assertThat(scans.existsById(valid)).isTrue();
+        assertThat(scans.existsById(owned)).isTrue();
+    }
+
     private UUID insertScan(UUID ownerId, Instant expiresAt) {
+        return insertScan(ownerId, expiresAt, "COMPLETED");
+    }
+
+    private UUID insertScan(UUID ownerId, Instant expiresAt, String status) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO scan (id, owner_id, url, host, type, status, expires_at)
-                VALUES (?, ?, 'https://exemplo.com/', 'exemplo.com', 'PASSIVE', 'COMPLETED', ?)
-                """, id, ownerId, expiresAt == null ? null : java.sql.Timestamp.from(expiresAt));
+                VALUES (?, ?, 'https://exemplo.com/', 'exemplo.com', 'PASSIVE', ?, ?)
+                """, id, ownerId, status, expiresAt == null ? null : java.sql.Timestamp.from(expiresAt));
         return id;
     }
 }
