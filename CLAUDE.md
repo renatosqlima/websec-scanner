@@ -70,7 +70,9 @@ React (Nginx) ──/api──▶ Spring [perfil api] ──▶ PostgreSQL
 1. `POST /api/scans` → `TargetGuard` valida o alvo → checa limite de uso e, se for ativo, a verificação do domínio → cria `Scan` com status `PENDING` → publica só o `scanId` na fila.
 2. O worker consome a mensagem. Se o scan não estiver `PENDING`, ignora (idempotência). Senão, muda para `RUNNING` e roda os módulos compatíveis com o tipo do scan. Se um módulo falhar, o erro é registrado em `moduleErrors` e os outros seguem.
 3. Os achados são deduplicados por `fingerprint`, a nota é calculada, o status vira `COMPLETED` e a mensagem recebe ack.
-4. Depois de 3 falhas, a mensagem vai para `scan.requested.dlq` e o scan fica `FAILED`.
+4. Depois de 3 falhas, a mensagem vai para `scan.requested.dlq` e o scan fica `FAILED`. As tentativas ficam na coluna `scan.attempts`; uma falha faz `nack` com requeue, e um scan `RUNNING` só é retomado se a mensagem vier marcada como `redelivered` (senão é duplicata e recebe ack). Mensagens ilegíveis vão direto para a DLQ (`default-requeue-rejected: false`).
+
+**API do scan anônimo:** `POST /api/scans` responde `202` com o scan e o header `Location`; `GET /api/scans/{id}` só encontra scans sem dono e não expirados. Alvo recusado → `422` com `reason`; scan ativo sem login → `403`.
 
 **Um só app Spring, dois perfis**
 - `api`: controllers REST, autenticação, publicação na fila.
@@ -142,11 +144,14 @@ references:
 public interface ScannerModule {
     String id();                      // "headers", "tls", "nuclei"...
     Set<ScanType> supportedTypes();   // PASSIVE, ACTIVE
-    List<Finding> scan(ScanContext ctx) throws ScannerException;
+    List<ModuleFinding> scan(ScanContext ctx) throws ScannerException;
 }
+
+// checkId, severidade, evidência e fingerprintKey (distingue ocorrências do mesmo checkId, ex.: nome do cookie)
+record ModuleFinding(String checkId, Severity severity, Map<String, Object> evidence, String fingerprintKey)
 ```
 
-O orquestrador recebe `List<ScannerModule>` por injeção e roda os compatíveis com o tipo do scan.
+O orquestrador (`scan/ScanOrchestrator`) recebe `List<ScannerModule>` por injeção e roda os compatíveis com o tipo do scan. O `fingerprint` é o SHA-256 de `módulo + checkId + fingerprintKey`, estável entre scans (base da comparação da Fase 4). Erros de módulo vão para `moduleErrors` com mensagem genérica em pt-BR; o log registra só a classe da exceção.
 
 | Módulo | Tipo | Ferramenta | Verifica |
 |---|---|---|---|
@@ -236,12 +241,12 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 ### Fase 1: Primeiro scan passivo (sem login)
 - [x] `TargetGuard` com testes cobrindo cada faixa bloqueada e redirecionamentos
 - [x] `ProcessRunner` com timeout e limite de saída
-- [ ] `POST /api/scans` (só PASSIVE, anônimo) → fila → worker → status
+- [x] `POST /api/scans` (só PASSIVE, anônimo) → fila → worker → status
 - [ ] Módulos `headers` e `cookies`
 - [ ] Módulo `tls`
 - [ ] Módulo `email`
 - [ ] Catálogo pt-BR dos achados desses módulos
-- [ ] `GradeCalculator` com testes
+- [x] `GradeCalculator` com testes
 - [ ] Telas: campo de URL → página do scan com progresso → relatório agrupado por severidade e categoria OWASP
 - [ ] Limite de uso por IP (Bucket4j) + Turnstile
 - [ ] Expiração de scans anônimos (7 dias)

@@ -1,0 +1,16 @@
+package com.websecscanner.scanner;
+
+import com.websecscanner.scan.ScanType;
+import java.util.List;
+import java.util.Set;
+
+/** One family of checks. Returns only checkId, severity and evidence; texts live in the catalog. */
+public interface ScannerModule {
+
+    /** Short id such as "headers", "tls", "nuclei". */
+    String id();
+
+    Set<ScanType> supportedTypes();
+
+    List<ModuleFinding> scan(ScanContext ctx) throws ScannerException;
+}

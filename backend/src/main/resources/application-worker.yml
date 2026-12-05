@@ -7,3 +7,5 @@ spring:
         acknowledge-mode: manual
         concurrency: 1
         max-concurrency: 1
+        # Poison messages (unreadable payload) go to the DLQ instead of looping.
+        default-requeue-rejected: false

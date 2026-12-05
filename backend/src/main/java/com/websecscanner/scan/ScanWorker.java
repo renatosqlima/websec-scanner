@@ -1,0 +1,127 @@
+package com.websecscanner.scan;
+
+import com.websecscanner.finding.Finding;
+import com.websecscanner.finding.FindingRepository;
+import com.websecscanner.finding.Grade;
+import com.websecscanner.finding.GradeCalculator;
+import com.websecscanner.finding.GradeCalculator.ScoredCheck;
+import com.websecscanner.scanner.ScanContext;
+import com.websecscanner.security.TargetGuard;
+import com.websecscanner.security.TargetRejectedException;
+import com.websecscanner.security.ValidatedTarget;
+import java.time.Clock;
+import java.util.UUID;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/** Processes one scan: PENDING -> RUNNING -> COMPLETED/FAILED. */
+@Service
+@Profile("worker")
+public class ScanWorker {
+
+    public static final int MAX_ATTEMPTS = 3;
+
+    public enum Result {
+        /** Scan finished (COMPLETED or FAILED by a rejected target): ack. */
+        DONE,
+        /** Nothing to do (missing, finished, or already running elsewhere): ack. */
+        SKIPPED,
+        /** Attempts exhausted (e.g. the worker kept dying): scan FAILED, message goes to the DLQ. */
+        GAVE_UP
+    }
+
+    static final String GAVE_UP_MESSAGE = "Não foi possível concluir o scan depois de várias tentativas.";
+
+    private final ScanRepository scans;
+    private final FindingRepository findings;
+    private final ScanOrchestrator orchestrator;
+    private final GradeCalculator gradeCalculator;
+    private final TargetGuard targetGuard;
+    private final TransactionTemplate tx;
+    private final Clock clock;
+
+    public ScanWorker(ScanRepository scans, FindingRepository findings, ScanOrchestrator orchestrator,
+            GradeCalculator gradeCalculator, TargetGuard targetGuard, TransactionTemplate tx, Clock clock) {
+        this.scans = scans;
+        this.findings = findings;
+        this.orchestrator = orchestrator;
+        this.gradeCalculator = gradeCalculator;
+        this.targetGuard = targetGuard;
+        this.tx = tx;
+        this.clock = clock;
+    }
+
+    /**
+     * @param redelivered the broker's redelivered flag: a RUNNING scan is retried only on redelivery
+     *     (previous attempt failed or the worker died); otherwise the message is a duplicate.
+     */
+    public Result process(UUID scanId, boolean redelivered) {
+        record Start(Scan scan, Result early) {
+        }
+        Start start = tx.execute(status -> {
+            Scan s = scans.findById(scanId).orElse(null);
+            if (s == null || s.getStatus().isFinished()) {
+                return new Start(null, Result.SKIPPED);
+            }
+            if (s.getStatus() == ScanStatus.RUNNING && !redelivered) {
+                return new Start(null, Result.SKIPPED);
+            }
+            if (s.getAttempts() >= MAX_ATTEMPTS) {
+                s.markFailed("worker", GAVE_UP_MESSAGE, clock.instant());
+                return new Start(null, Result.GAVE_UP);
+            }
+            s.markRunning(clock.instant());
+            return new Start(s, null);
+        });
+        if (start.early() != null) {
+            return start.early();
+        }
+        Scan scan = start.scan();
+
+        ValidatedTarget target;
+        try {
+            target = targetGuard.validate(scan.getUrl()); // DNS may have changed since the api checked it
+        } catch (TargetRejectedException e) {
+            tx.executeWithoutResult(status -> scans.findById(scanId)
+                    .ifPresent(s -> s.markFailed("target", e.getMessage(), clock.instant())));
+            return Result.DONE;
+        }
+
+        ScanOrchestrator.Outcome outcome = orchestrator.run(new ScanContext(scanId, scan.getType(), target));
+        Grade grade = gradeCalculator.calculate(outcome.findings().stream()
+                .map(d -> new ScoredCheck(d.finding().checkId(), d.finding().severity()))
+                .toList());
+
+        tx.executeWithoutResult(status -> {
+            Scan s = scans.findById(scanId).orElseThrow();
+            findings.deleteAll(findings.findByScanId(scanId)); // a retried attempt starts clean
+            findings.flush();
+            findings.saveAll(outcome.findings().stream()
+                    .map(d -> new Finding(scanId, d.module(), d.finding().checkId(), d.finding().severity(),
+                            null, d.finding().evidence(), d.fingerprint()))
+                    .toList());
+            s.markCompleted(grade.score(), grade.letter(), outcome.moduleErrors(), clock.instant());
+        });
+        return Result.DONE;
+    }
+
+    /**
+     * Records a failed attempt. Returns true when attempts are exhausted: the scan is now FAILED and
+     * the message must go to the DLQ.
+     */
+    public boolean registerFailure(UUID scanId) {
+        Boolean exhausted = tx.execute(status -> {
+            Scan s = scans.findById(scanId).orElse(null);
+            if (s == null || s.getStatus().isFinished()) {
+                return true;
+            }
+            if (s.getAttempts() >= MAX_ATTEMPTS) {
+                s.markFailed("worker", GAVE_UP_MESSAGE, clock.instant());
+                return true;
+            }
+            return false;
+        });
+        return Boolean.TRUE.equals(exhausted);
+    }
+}

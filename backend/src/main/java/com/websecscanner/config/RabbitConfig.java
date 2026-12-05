@@ -4,6 +4,8 @@ import com.websecscanner.scan.ScanQueues;
 import org.springframework.amqp.core.Declarables;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
@@ -24,6 +26,12 @@ public class RabbitConfig {
                 .deadLetterRoutingKey(ScanQueues.SCAN_REQUESTED_DLQ)
                 .build();
         return new Declarables(dlq, requested);
+    }
+
+    /** JSON messages; only classes from the scan package are deserialized. */
+    @Bean
+    MessageConverter messageConverter() {
+        return new JacksonJsonMessageConverter("com.websecscanner.scan");
     }
 
     /** Declares the queues at startup instead of waiting for the first connection. */
