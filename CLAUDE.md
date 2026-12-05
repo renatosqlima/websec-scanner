@@ -19,10 +19,12 @@ Esta ferramenta envia tráfego para sites de terceiros. Estas regras valem para 
 2. **Proteção contra SSRF.** Todo alvo passa pelo `TargetGuard` na API **e** no worker:
    - aceitar só `http`/`https` nas portas 80/443;
    - resolver o DNS e rejeitar se *qualquer* IP for loopback, privado (`10/8`, `172.16/12`, `192.168/16`), link-local (`169.254/16`, inclui metadados de nuvem), CGNAT (`100.64/10`), multicast, `0.0.0.0` ou equivalentes IPv6 (`::1`, `fc00::/7`, `fe80::/10`);
-   - revalidar a cada redirecionamento;
+   - revalidar a cada redirecionamento (requisições HTTP aos alvos só pelo `GuardedHttpClient`, que não segue redirects sozinho);
+   - recusar IPs literais (inclusive formas como `2130706433` e `0x7f.0.0.1`) e nomes sem ponto (`localhost`, `intranet`);
+   - limitação conhecida: o `HttpClient` do JDK resolve o DNS de novo ao conectar, então DNS rebinding não é barrado no código; a segunda camada é o isolamento de rede do worker;
    - o container do ZAP fica numa rede Docker separada (`scan-net`), sem acesso a Postgres e RabbitMQ.
    - Única exceção: no perfil `test`, a propriedade `scanner.test-allowlist` libera o host do alvo de testes (Juice Shop). Nunca habilitar fora dos testes.
-3. **Processos externos** só pelo `ProcessRunner`: `ProcessBuilder` com lista de argumentos (nunca `sh -c` nem concatenação de strings), alvo já normalizado pelo `TargetGuard`, timeout obrigatório com `destroyForcibly()`, limite de tamanho da saída e diretório temporário por scan, apagado ao final.
+3. **Processos externos** só pelo `ProcessRunner`: `ProcessBuilder` com lista de argumentos (nunca `sh -c` nem concatenação de strings), alvo já normalizado pelo `TargetGuard`, timeout obrigatório com `destroyForcibly()` na árvore de processos, limite de tamanho da saída, ambiente limpo (o processo não herda os segredos do app) e diretório temporário por scan (`ScanWorkspace`), apagado ao final.
 4. **Intensidade controlada.** Um scan por worker (`prefetch = 1`), timeout global de 30 min por scan, rate limit nas ferramentas (Nuclei `-rate-limit`, poucas threads no ZAP), nenhum template de DoS ou intrusivo do Nuclei, política de scan ativo do ZAP conservadora e spider restrito ao host do alvo.
 5. **Isolamento entre usuários.** Toda consulta a `Target`, `Scan` e `Finding` filtra pelo dono autenticado. Scans anônimos só são acessíveis pelo ID (UUID aleatório) e expiram em 7 dias. Todo endpoint novo precisa de teste provando que o usuário A não acessa dados do usuário B.
 6. **Sessão e CSRF.** Login OAuth2 no Spring Security com cookie de sessão `HttpOnly`, `Secure` e `SameSite=Lax`. CSRF ativo com `CookieCsrfTokenRepository`; o frontend envia o header `X-XSRF-TOKEN`. Nunca guardar tokens em `localStorage`.
@@ -232,8 +234,8 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 - [x] CI no GitHub Actions rodando build, lint e testes
 
 ### Fase 1: Primeiro scan passivo (sem login)
-- [ ] `TargetGuard` com testes cobrindo cada faixa bloqueada e redirecionamentos
-- [ ] `ProcessRunner` com timeout e limite de saída
+- [x] `TargetGuard` com testes cobrindo cada faixa bloqueada e redirecionamentos
+- [x] `ProcessRunner` com timeout e limite de saída
 - [ ] `POST /api/scans` (só PASSIVE, anônimo) → fila → worker → status
 - [ ] Módulos `headers` e `cookies`
 - [ ] Módulo `tls`
