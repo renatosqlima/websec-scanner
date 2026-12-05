@@ -1,0 +1,11 @@
+checkId: email.dmarc-not-enforced
+severity: LOW
+owasp: A02:2025
+title: DMARC só em monitoramento (p=none)
+description: O DMARC está publicado com "p=none", que só gera relatórios e não pede aos provedores que bloqueiem e-mails falsos.
+impact: Mensagens falsificadas com o seu domínio continuam sendo entregues normalmente.
+remediation:
+  dns: 'Depois de conferir nos relatórios que os e-mails legítimos passam, troque para: "v=DMARC1; p=quarantine; rua=mailto:dmarc@exemplo.com" e depois "p=reject".'
+references:
+  - https://www.rfc-editor.org/rfc/rfc7489#section-6.3
+  - https://support.google.com/a/answer/2466580?hl=pt-BR

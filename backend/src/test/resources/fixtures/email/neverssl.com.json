@@ -1,0 +1,14 @@
+{
+  "neverssl.com": [],
+  "_dmarc.neverssl.com": [],
+  "google._domainkey.neverssl.com": [],
+  "selector1._domainkey.neverssl.com": [],
+  "selector2._domainkey.neverssl.com": [],
+  "default._domainkey.neverssl.com": [],
+  "k1._domainkey.neverssl.com": [],
+  "s1._domainkey.neverssl.com": [],
+  "s2._domainkey.neverssl.com": [],
+  "mail._domainkey.neverssl.com": [],
+  "dkim._domainkey.neverssl.com": [],
+  "smtp._domainkey.neverssl.com": []
+}

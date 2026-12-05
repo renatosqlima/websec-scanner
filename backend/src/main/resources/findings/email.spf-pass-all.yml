@@ -1,0 +1,11 @@
+checkId: email.spf-pass-all
+severity: HIGH
+owasp: A02:2025
+title: SPF autoriza qualquer servidor (+all)
+description: O registro SPF termina em "+all" (ou "all" sem qualificador), o que autoriza qualquer servidor da internet a enviar e-mail pelo domínio.
+impact: O SPF deixa de proteger contra falsificação e ainda dá credibilidade a e-mails falsos, que passam na verificação.
+remediation:
+  dns: 'Troque "+all" por "~all" (marcar como suspeito) ou "-all" (rejeitar): "v=spf1 include:_spf.google.com -all"'
+references:
+  - https://www.cloudflare.com/pt-br/learning/dns/dns-records/dns-spf-record/
+  - https://www.rfc-editor.org/rfc/rfc7208#section-5.1

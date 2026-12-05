@@ -1,0 +1,21 @@
+{
+  "php.net": [
+    "google-site-verification=O6K8miDfoyFI4IjIQ13207kl978tUNg1HYv3G-bLabo",
+    "v=spf1 ip4:140.211.15.143 ip4:45.112.84.5 ip4:142.93.197.176 ip6:2604:a880:400:d0::1c74:1001 ip6:2a02:cb43:8000::1102 ip4:157.90.121.187 ip6:2a01:4f8:1c1e:416d::1 ~all"
+  ],
+  "_dmarc.php.net": [
+    "v=DMARC1; p=none; rua=mailto:dmarc@php.net;"
+  ],
+  "google._domainkey.php.net": [],
+  "selector1._domainkey.php.net": [],
+  "selector2._domainkey.php.net": [],
+  "default._domainkey.php.net": [],
+  "k1._domainkey.php.net": [],
+  "s1._domainkey.php.net": [],
+  "s2._domainkey.php.net": [],
+  "mail._domainkey.php.net": [
+    "v=DKIM1; h=sha256; k=rsa; s=email; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoTM+yKcObXSpuy9sAQP3pXM0kGg2Kbt6Uqf57ZGY7iNBrN/FB3w+xuYm8Ofk947N/dixNxCzhJ0yJ675m2fQap+EmBWke02OIl3jnqNccVuSpYTbIDQlsDDfQWrXKRgL6tA6l2WidxsosB5lf6IrIYXBWxTYJAB+aWuiJyFe+tfFZWnlPId7mFnda5PEpl3itg1xIbqLJgIhxZnZWwKg3/SJR1067tT4VuMw7fLJCMy1exDK2HMjWTUVMsJDJh/cv28M86GwkKDZjiHpBKXXVLeJeti9Iua/seYFt0Id7/A3wtu7IPHHTFLMqb4b1j5djWpNwwtcRTVPFN24CI9wYwIDAQAB"
+  ],
+  "dkim._domainkey.php.net": [],
+  "smtp._domainkey.php.net": []
+}

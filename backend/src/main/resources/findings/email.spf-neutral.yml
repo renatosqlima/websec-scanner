@@ -1,0 +1,10 @@
+checkId: email.spf-neutral
+severity: LOW
+owasp: A02:2025
+title: SPF sem política para servidores não autorizados
+description: O registro SPF termina em "?all" ou não tem o mecanismo "all", então não diz o que fazer com e-mails vindos de servidores fora da lista.
+impact: Os provedores tratam esses e-mails como neutros, e mensagens falsas usando o seu domínio podem ser entregues.
+remediation:
+  dns: 'Termine o registro com "~all" ou "-all": "v=spf1 include:_spf.google.com ~all"'
+references:
+  - https://www.rfc-editor.org/rfc/rfc7208#section-5.1

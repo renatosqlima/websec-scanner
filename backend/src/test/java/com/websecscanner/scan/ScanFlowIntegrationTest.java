@@ -39,7 +39,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** POST /api/scans -> queue -> worker -> GET status, with fake DNS and fake modules. */
-@SpringBootTest(properties = "scanner.modules.tls.enabled=false") // no testssl.sh in tests
+// no testssl.sh nor real DNS queries in tests
+@SpringBootTest(properties = {"scanner.modules.tls.enabled=false", "scanner.modules.email.enabled=false"})
 @AutoConfigureMockMvc
 @ActiveProfiles({"api", "worker"})
 @Import({TestcontainersConfiguration.class, ScanFlowIntegrationTest.Fakes.class})

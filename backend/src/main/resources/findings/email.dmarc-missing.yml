@@ -1,0 +1,11 @@
+checkId: email.dmarc-missing
+severity: MEDIUM
+owasp: A02:2025
+title: Registro DMARC ausente
+description: Não existe registro TXT em "_dmarc" para o domínio, então os provedores não sabem o que fazer com e-mails que falham no SPF e no DKIM.
+impact: E-mails falsos com o seu domínio no remetente visível podem chegar à caixa de entrada, e você não recebe relatórios de tentativas de falsificação. Gmail e Yahoo exigem DMARC de quem envia em volume.
+remediation:
+  dns: '_dmarc.exemplo.com. TXT "v=DMARC1; p=none; rua=mailto:dmarc@exemplo.com"  (comece com p=none, acompanhe os relatórios e depois suba para quarantine ou reject)'
+references:
+  - https://www.cloudflare.com/pt-br/learning/dns/dns-records/dns-dmarc-record/
+  - https://www.rfc-editor.org/rfc/rfc7489

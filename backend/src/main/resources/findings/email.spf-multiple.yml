@@ -1,0 +1,10 @@
+checkId: email.spf-multiple
+severity: MEDIUM
+owasp: A02:2025
+title: Mais de um registro SPF
+description: O domínio publica mais de um registro TXT começando com "v=spf1". A especificação exige um só.
+impact: Os servidores que recebem e-mail tratam o SPF como erro permanente (permerror), então a proteção deixa de funcionar e e-mails legítimos podem ser rejeitados.
+remediation:
+  dns: 'Junte os mecanismos num único registro, por exemplo: "v=spf1 include:_spf.google.com include:sendgrid.net ~all"'
+references:
+  - https://www.rfc-editor.org/rfc/rfc7208#section-3.2

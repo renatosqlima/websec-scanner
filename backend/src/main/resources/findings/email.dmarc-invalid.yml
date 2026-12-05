@@ -1,0 +1,10 @@
+checkId: email.dmarc-invalid
+severity: MEDIUM
+owasp: A02:2025
+title: Registro DMARC inválido
+description: O registro DMARC está duplicado ou não tem uma política válida na tag "p" (none, quarantine ou reject).
+impact: Os provedores ignoram um DMARC inválido, e o domínio fica como se não tivesse DMARC.
+remediation:
+  dns: 'Mantenha um único registro, com a tag p logo depois de v: _dmarc.exemplo.com. TXT "v=DMARC1; p=quarantine; rua=mailto:dmarc@exemplo.com"'
+references:
+  - https://www.rfc-editor.org/rfc/rfc7489#section-6.3

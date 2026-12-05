@@ -5,10 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.websecscanner.scanner.Fixtures;
 import com.websecscanner.scanner.ModuleFinding;
 import com.websecscanner.scanner.cookies.CookiesAnalyzer;
+import com.websecscanner.scanner.email.EmailAnalyzer;
+import com.websecscanner.scanner.email.FixtureDns;
 import com.websecscanner.scanner.headers.HeadersAnalyzer;
 import java.net.URI;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -25,6 +28,7 @@ class FindingCatalogTest {
         Set<String> checkIds = new HashSet<>(HeadersAnalyzer.CHECK_IDS);
         checkIds.addAll(CookiesAnalyzer.CHECK_IDS);
         checkIds.addAll(com.websecscanner.scanner.tls.TestsslParser.CHECK_IDS);
+        checkIds.addAll(com.websecscanner.scanner.email.EmailAnalyzer.CHECK_IDS);
 
         assertThat(catalog.all().keySet()).containsAll(checkIds);
     }
@@ -67,6 +71,23 @@ class FindingCatalogTest {
                 assertThat(f.severity()).as(f.checkId()).isEqualTo(catalog.find(f.checkId()).orElseThrow().severity());
             }
         }
+    }
+
+    @Test
+    void emailSeveritiesMatchTheCatalog() throws Exception {
+        List<ModuleFinding> emitted = new java.util.ArrayList<>();
+        for (String domain : FixtureDns.DOMAINS) {
+            emitted.addAll(EmailAnalyzer.analyze(domain, FixtureDns.load(domain)));
+        }
+        for (String spf : List.of("v=spf1 +all", "v=spf1 mx ?all", "v=spf1 a a a a a a mx mx mx mx mx -all")) {
+            emitted.addAll(EmailAnalyzer.analyze("e.com", new FixtureDns(Map.of("e.com", List.of(spf),
+                    "_dmarc.e.com", List.of("v=DMARC1; p=bogus")))));
+        }
+        emitted.addAll(EmailAnalyzer.analyze("e.com",
+                new FixtureDns(Map.of("e.com", List.of("v=spf1 -all", "v=spf1 mx -all")))));
+        assertThat(emitted).extracting(ModuleFinding::checkId).containsAll(EmailAnalyzer.CHECK_IDS);
+        emitted.forEach(f ->
+                assertThat(f.severity()).as(f.checkId()).isEqualTo(catalog.find(f.checkId()).orElseThrow().severity()));
     }
 
     @Test

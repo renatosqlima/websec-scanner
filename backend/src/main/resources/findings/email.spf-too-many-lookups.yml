@@ -1,0 +1,10 @@
+checkId: email.spf-too-many-lookups
+severity: MEDIUM
+owasp: A02:2025
+title: SPF com consultas DNS demais
+description: Avaliar o SPF exige mais de 10 consultas DNS (include, a, mx, ptr, exists e redirect, somando os includes aninhados), acima do limite da especificação.
+impact: Os servidores de destino interrompem a avaliação com erro permanente (permerror), e o SPF passa a falhar, inclusive para e-mails legítimos.
+remediation:
+  dns: 'Remova includes de serviços que não usa mais, troque mecanismos "a" e "mx" por "ip4:"/"ip6:" quando os endereços forem fixos, ou use um subdomínio próprio para cada serviço de envio.'
+references:
+  - https://www.rfc-editor.org/rfc/rfc7208#section-4.6.4

@@ -155,6 +155,8 @@ Os módulos passivos leem a página pelo `ctx.page()` (`TargetPage`), que faz o 
 
 O módulo `tls` roda o testssl.sh pelo `ProcessRunner` num `ScanWorkspace` e fixa o IP validado pelo `TargetGuard` com `--ip`, para que uma troca de DNS depois da validação não mude o alvo. A severidade vem das nossas regras no `TestsslParser`, não do campo `severity` do testssl (ele muda entre versões). Um `scanProblem` FATAL vira erro do módulo. Fora do Docker o testssl.sh não existe: desligue com `scanner.modules.tls.enabled=false` ou aponte `scanner.tools.testssl` para o executável.
 
+O módulo `email` consulta só DNS (registros TXT pelo dnsjava, timeout de 5 s, sem cache entre scans), nunca o site. O domínio de e-mail é o host sem o `www.` inicial. O SPF segue `include`/`redirect` contando as consultas até o limite de 10 da RFC 7208 e para assim que passa dele. O DMARC sobe para o domínio pai se o subdomínio não tiver registro (nunca consulta `_dmarc.<tld>`). DKIM só é procurado em seletores comuns (`EmailAnalyzer.DKIM_SELECTORS`), por isso a ausência é INFO; chave com `p=` vazio conta como revogada, e domínios com SPF `v=spf1 -all` (não enviam e-mail) não recebem o achado de DKIM. Nos testes de integração ele fica desligado com `scanner.modules.email.enabled=false`.
+
 O catálogo (`finding/FindingCatalog`) é carregado na inicialização e o app não sobe se uma entrada estiver incompleta, com `owasp` fora do formato `Axx:2025` ou com o nome do arquivo diferente do `checkId`. A API devolve cada achado já com título, descrição, impacto, correção e referências do catálogo.
 
 O orquestrador (`scan/ScanOrchestrator`) recebe `List<ScannerModule>` por injeção e roda os compatíveis com o tipo do scan. O `fingerprint` é o SHA-256 de `módulo + checkId + fingerprintKey`, estável entre scans (base da comparação da Fase 4). Erros de módulo vão para `moduleErrors` com mensagem genérica em pt-BR; o log registra só a classe da exceção.
@@ -250,8 +252,8 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 - [x] `POST /api/scans` (só PASSIVE, anônimo) → fila → worker → status
 - [x] Módulos `headers` e `cookies`
 - [x] Módulo `tls`
-- [ ] Módulo `email`
-- [ ] Catálogo pt-BR dos achados desses módulos
+- [x] Módulo `email`
+- [x] Catálogo pt-BR dos achados desses módulos
 - [x] `GradeCalculator` com testes
 - [ ] Telas: campo de URL → página do scan com progresso → relatório agrupado por severidade e categoria OWASP
 - [ ] Limite de uso por IP (Bucket4j) + Turnstile

@@ -1,0 +1,12 @@
+checkId: email.spf-missing
+severity: MEDIUM
+owasp: A02:2025
+title: Registro SPF ausente
+description: O domínio não publica um registro SPF dizendo quais servidores podem enviar e-mail em nome dele.
+impact: Qualquer pessoa pode enviar e-mails falsos usando o seu domínio como remetente (phishing), e seus e-mails legítimos têm mais chance de cair no spam.
+remediation:
+  dns: 'exemplo.com. TXT "v=spf1 include:_spf.google.com ~all"  (troque o include pelo do seu provedor de e-mail)'
+  sem-email: 'Se o domínio não envia e-mail, publique: exemplo.com. TXT "v=spf1 -all"'
+references:
+  - https://www.cloudflare.com/pt-br/learning/dns/dns-records/dns-spf-record/
+  - https://www.rfc-editor.org/rfc/rfc7208

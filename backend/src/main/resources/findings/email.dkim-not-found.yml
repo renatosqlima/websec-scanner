@@ -1,0 +1,11 @@
+checkId: email.dkim-not-found
+severity: INFO
+owasp: A02:2025
+title: Nenhuma chave DKIM encontrada nos seletores comuns
+description: Não achamos chave DKIM nos seletores mais usados (google, selector1, selector2, default, k1, s1, s2, mail, dkim, smtp). O domínio pode usar outro seletor, que não dá para descobrir só pelo DNS.
+impact: Sem DKIM, os e-mails não têm assinatura que prove que vieram do seu domínio e não foram alterados, e o DMARC depende só do SPF, que falha em encaminhamentos.
+remediation:
+  geral: 'Ative a assinatura DKIM no seu provedor de e-mail (Google Workspace, Microsoft 365, SendGrid etc.) e publique o registro TXT que ele fornecer em <seletor>._domainkey.exemplo.com.'
+references:
+  - https://www.cloudflare.com/pt-br/learning/dns/dns-records/dns-dkim-record/
+  - https://www.rfc-editor.org/rfc/rfc6376

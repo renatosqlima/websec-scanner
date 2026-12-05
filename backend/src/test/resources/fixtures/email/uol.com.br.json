@@ -1,0 +1,54 @@
+{
+  "uol.com.br": [
+    "_csl1pbiadt72dmu2wu954dex48ozox1",
+    "_83pxpdpwjalno6229vnvuiphgnwl0t8",
+    "_z0qdo1ukj0cy5nti4q5w2x4s8lzv50b",
+    "v2xbmyjp43k50d3539mlpp0h8c9ff03t",
+    "_8esp8bv05hm317pw8anflp8qihsth30",
+    "_ffnun6vwm6pebbplsl00ejb62bw3p6p",
+    "_25fxwbp8m76u75nvz9lhz36utr6ctki",
+    "_akamai-host-challenge.dex.eks.stg.robinson.service.uol.com.br",
+    "_icf9558lsj647ovf9awfysrn20b04ae",
+    "_6rkjqy3u3dny2r5f06rp2j1n8xd48fm",
+    "DZC=qvK68EJ",
+    "_d8uyauhlmikic4bbglmqux1fg7fe6pt",
+    "_gt26rfgxlo2uksmgl5rj5burqx2qr64",
+    "v=spf1 include:spf.uol.com.br include:spfexcl.uol.com.br include:relays.uol.com.br -all",
+    "ct2ns2rvjpch04sh4k9f9l301mrm4sxn",
+    "tiktok-developers-site-verification=cQZyYKeV4DmjoVYL0ppx9dBpypMsJeqZ",
+    "tiktok-developers-site-verification=hcamfS4T9Q2PViY2Kuj9DwcMFeZlch4I",
+    "_k1t6hq44koqbgzu2b1og3c96qpgx4js",
+    "_a3xwwbow0izh24kero6i0yf7s1dd0wu",
+    "tiktok-developers-site-verification=LmQuaUqoDf8l8JFG63eAQcbWezOWnNb9",
+    "_of858yhqs4aemuphrsnnuvfzjf1wzwt"
+  ],
+  "spf.uol.com.br": [
+    "v=spf1 ip4:200.147.2.24/29 ip4:200.147.32.248/29 ip4:200.147.33.192/26 ip4:200.147.34.0/25 ip4:200.147.34.176/29 ip4:200.147.41.160/27 ip4:200.147.96.24/29 ip4:200.147.97.8/29 ip4:200.147.97.208/29 ip4:200.147.99.32/29 ip4:200.147.36.15/32 -all"
+  ],
+  "spfexcl.uol.com.br": [
+    "v=spf1 ip4:200.147.34.112/29 ip4:200.147.34.224/27 ip4:200.147.41.0/25 ip4:200.147.98.144/29 ip4:200.147.99.104/29 include:uolspf.uol.com.br -all"
+  ],
+  "uolspf.uol.com.br": [
+    "v=spf1 ip4:5.135.116.0/26 ip4:5.196.150.0/24 ip4:71.19.244.0/24 ip4:92.222.132.224/27 ip4:94.23.77.72/30 ip4:128.127.108.128/26 ip4:128.127.110.192/26 ip4:151.80.72.160/27 ip4:176.31.205.128/27 ip4:185.10.59.192/26 -all"
+  ],
+  "relays.uol.com.br": [
+    "v=spf1 ip4:200.147.34.232/29 ip4:186.234.128.16/29 ip4:200.147.34.240/29 ip4:200.147.2.64/29 ip4:200.147.34.8/29 ip4:35.198.59.192/28 ip4:44.215.145.60/30 ip4:44.218.254.128/30 ip4:186.234.184.10/26 ip4:200.147.84.59/32 -all"
+  ],
+  "_dmarc.uol.com.br": [
+    "v=DMARC1; p=none; sp=none; pct=100; rua=mailto:dmarc@uol.com.br; ruf=mailto:dmarc@uol.com.br; fo=1"
+  ],
+  "google._domainkey.uol.com.br": [],
+  "selector1._domainkey.uol.com.br": [],
+  "selector2._domainkey.uol.com.br": [],
+  "default._domainkey.uol.com.br": [],
+  "k1._domainkey.uol.com.br": [],
+  "s1._domainkey.uol.com.br": [
+    "k=rsa; t=s; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6XOEmlLEjbic6+fZTD4aDinGJ6mV11qYAQBSquTvpJwk+PyQRSU3/nAwLOeWGKZL+2ZbIHRjvy6BLOhTU8OAyNhMYrweMeC5b17aMlPLTfRVleN2r/XQEv5zyg/QmgE/uiR/6TPIDbXxmmuYLaEmMRebNSCrGEZP5H6nRcGtehvsi38mBoYmNzezocYRjZ9RgfLfb65H5f90V68GmXO27KaMWxy8ykJJP2v0EZqL/J9LXbGjT5nYiMsTXwXl2tX+GTkDAIU/qImj868OkBKkrh+uHge7TsUArVJcH74OTRcYqnZCPGgtjYLNKGD1SfyunIPe9lNLiZLPC2+9d3oVLQIDAQAB"
+  ],
+  "s2._domainkey.uol.com.br": [
+    "k=rsa; t=s; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDUvmGzp8zoRrKWiEORGputmlDsx5ghvGZn/rC7l2/8koJ51qXeHW7ewSlUCR9W4gZCG/3tPWBctVf4nI7t4pYGZpM4vuTtfcTpBgCaUV69e2csxOZO7NsR/ojLaVvwHQPCgle6iiXyk2GWUjY9Hu+93JJYMZ6SaSIOzVkuj+QnCwIDAQAB"
+  ],
+  "mail._domainkey.uol.com.br": [],
+  "dkim._domainkey.uol.com.br": [],
+  "smtp._domainkey.uol.com.br": []
+}

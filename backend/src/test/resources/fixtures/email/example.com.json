@@ -1,0 +1,39 @@
+{
+  "example.com": [
+    "v=spf1 -all",
+    "_k2n1y4vw3qtb4skdx9e7dxt97qrmmq9"
+  ],
+  "_dmarc.example.com": [
+    "v=DMARC1;p=reject;sp=reject;adkim=s;aspf=s"
+  ],
+  "google._domainkey.example.com": [
+    "v=DKIM1; p="
+  ],
+  "selector1._domainkey.example.com": [
+    "v=DKIM1; p="
+  ],
+  "selector2._domainkey.example.com": [
+    "v=DKIM1; p="
+  ],
+  "default._domainkey.example.com": [
+    "v=DKIM1; p="
+  ],
+  "k1._domainkey.example.com": [
+    "v=DKIM1; p="
+  ],
+  "s1._domainkey.example.com": [
+    "v=DKIM1; p="
+  ],
+  "s2._domainkey.example.com": [
+    "v=DKIM1; p="
+  ],
+  "mail._domainkey.example.com": [
+    "v=DKIM1; p="
+  ],
+  "dkim._domainkey.example.com": [
+    "v=DKIM1; p="
+  ],
+  "smtp._domainkey.example.com": [
+    "v=DKIM1; p="
+  ]
+}
