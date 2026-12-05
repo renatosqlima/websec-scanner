@@ -1,12 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { Loader2Icon, ShieldCheckIcon } from 'lucide-react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
-import { getGetScanQueryKey, useCreateScan } from '@/api/generated'
+import { getGetScanQueryKey, useCreateScan, useGetPublicConfig } from '@/api/generated'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { TurnstileWidget } from '@/features/turnstile/TurnstileWidget'
 import { errorMessage } from './errors'
 import { scanFormSchema, type ScanFormInput, type ScanFormValues } from './scan-form'
 
@@ -20,8 +22,14 @@ const CHECKS = [
 export function HomePage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const config = useGetPublicConfig({ query: { staleTime: Infinity } })
+  const siteKey = config.data?.turnstileSiteKey
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const [turnstileReset, setTurnstileReset] = useState(0)
   const createScan = useCreateScan({
     mutation: {
+      // A Turnstile token is single use: ask for a new one after any answer.
+      onSettled: () => setTurnstileReset((n) => n + 1),
       onSuccess: (scan) => {
         queryClient.setQueryData(getGetScanQueryKey(scan.id), scan)
         void navigate(`/scans/${scan.id}`)
@@ -34,8 +42,12 @@ export function HomePage() {
   })
   const fieldError = form.formState.errors.url?.message
 
+  const waitingForRobotCheck = config.isPending || (Boolean(siteKey) && !turnstileToken)
+
   const onSubmit = form.handleSubmit((values) =>
-    createScan.mutate({ data: { url: values.url, type: 'PASSIVE' } }),
+    createScan.mutate({
+      data: { url: values.url, type: 'PASSIVE', turnstileToken: turnstileToken ?? undefined },
+    }),
   )
 
   return (
@@ -66,7 +78,11 @@ export function HomePage() {
             aria-describedby={fieldError ? 'url-error' : undefined}
             {...form.register('url')}
           />
-          <Button type="submit" className="h-11 px-6" disabled={createScan.isPending}>
+          <Button
+            type="submit"
+            className="h-11 px-6"
+            disabled={createScan.isPending || waitingForRobotCheck}
+          >
             {createScan.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
             Analisar
           </Button>
@@ -75,6 +91,13 @@ export function HomePage() {
           <p id="url-error" className="text-sm text-destructive">
             {fieldError}
           </p>
+        )}
+        {siteKey && (
+          <TurnstileWidget
+            siteKey={siteKey}
+            onToken={setTurnstileToken}
+            resetKey={turnstileReset}
+          />
         )}
       </form>
 

@@ -24,7 +24,9 @@ spring:
 
 server:
   port: 8080
-  forward-headers-strategy: framework
+  # Tomcat's RemoteIpValve: trusts X-Forwarded-For only from internal proxies (Nginx) and takes the
+  # rightmost external address, so a client cannot fake its IP (the rate limit depends on it).
+  forward-headers-strategy: native
   error:
     include-stacktrace: never
     include-message: never

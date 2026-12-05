@@ -63,6 +63,16 @@
 			<groupId>tools.jackson.dataformat</groupId>
 			<artifactId>jackson-dataformat-yaml</artifactId>
 		</dependency>
+		<!-- Per-IP limit on anonymous scans (token buckets), kept in a bounded Caffeine cache. -->
+		<dependency>
+			<groupId>com.bucket4j</groupId>
+			<artifactId>bucket4j_jdk17-core</artifactId>
+			<version>8.23.0</version>
+		</dependency>
+		<dependency>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
+		</dependency>
 		<!-- TXT lookups for the email module (SPF, DMARC, DKIM) with explicit timeouts and no JVM DNS cache. -->
 		<dependency>
 			<groupId>dnsjava</groupId>

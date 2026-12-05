@@ -2,7 +2,10 @@ package com.websecscanner.config;
 
 import com.websecscanner.scan.ActiveScanNotAllowedException;
 import com.websecscanner.scan.ScanNotFoundException;
+import com.websecscanner.security.RateLimitedException;
 import com.websecscanner.security.TargetRejectedException;
+import com.websecscanner.security.turnstile.TurnstileFailedException;
+import com.websecscanner.security.turnstile.TurnstileUnavailableException;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpHeaders;
@@ -25,6 +28,31 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
         problem.setTitle("Alvo não permitido");
         problem.setProperty("reason", e.reason().name());
+        return problem;
+    }
+
+    @ExceptionHandler(RateLimitedException.class)
+    ResponseEntity<ProblemDetail> rateLimited(RateLimitedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+        problem.setTitle("Limite de scans atingido");
+        problem.setProperty("retryAfterSeconds", e.retryAfter().toSeconds());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.retryAfter().toSeconds()))
+                .body(problem);
+    }
+
+    @ExceptionHandler(TurnstileFailedException.class)
+    ProblemDetail turnstileFailed(TurnstileFailedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        problem.setTitle("Verificação anti-robô recusada");
+        problem.setProperty("reason", "TURNSTILE_FAILED");
+        return problem;
+    }
+
+    @ExceptionHandler(TurnstileUnavailableException.class)
+    ProblemDetail turnstileUnavailable(TurnstileUnavailableException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+        problem.setTitle("Verificação anti-robô indisponível");
         return problem;
     }
 

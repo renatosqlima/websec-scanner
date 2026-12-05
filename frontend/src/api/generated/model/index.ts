@@ -13,6 +13,7 @@ export * from './findingResponseRemediation';
 export * from './findingResponseSeverity';
 export * from './problemDetail';
 export * from './problemDetailProperties';
+export * from './publicConfig';
 export * from './scanResponse';
 export * from './scanResponseModuleErrors';
 export * from './scanResponseStatus';

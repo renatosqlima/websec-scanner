@@ -15,7 +15,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /** Boots the all-in-one mode (api + worker) against real Postgres and RabbitMQ. */
 @Import(TestcontainersConfiguration.class)
-@SpringBootTest
+@SpringBootTest(properties = {"scanner.turnstile.site-key=site", "scanner.turnstile.secret-key=secret"})
 @AutoConfigureMockMvc
 @ActiveProfiles({"api", "worker"})
 class WebsecScannerApplicationTests {

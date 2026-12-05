@@ -74,6 +74,8 @@ React (Nginx) ──/api──▶ Spring [perfil api] ──▶ PostgreSQL
 
 **API do scan anônimo:** `POST /api/scans` responde `202` com o scan e o header `Location`; `GET /api/scans/{id}` só encontra scans sem dono e não expirados. Alvo recusado → `422` com `reason`; scan ativo sem login → `403`.
 
+**Limite de uso e anti-robô (scans anônimos):** o `ScanController` checa, nesta ordem, o limite por cliente (`ScanRateLimiter`, Bucket4j em memória num cache Caffeine limitado; padrão 10 por hora e 30 por dia, `SCAN_RATE_LIMIT_PER_HOUR`/`_PER_DAY`) e o token do Cloudflare Turnstile (`TurnstileGuard` → siteverify). O cliente é o IPv4 ou o /64 do IPv6. Limite estourado → `429` com `Retry-After`; token ausente ou recusado → `400` com `reason: TURNSTILE_FAILED`; Cloudflare fora do ar → `503` (falha fechada). O IP vem de `request.getRemoteAddr()` com `server.forward-headers-strategy: native`, e o Nginx sobrescreve o `X-Forwarded-For` com `$remote_addr`, então o cliente não consegue forjar o próprio IP; não troque para `framework` nem volte a usar `$proxy_add_x_forwarded_for`. O frontend lê a chave pública em `GET /api/config` e carrega o widget de `challenges.cloudflare.com` (liberado no CSP do Nginx). Com o Turnstile ligado (`TURNSTILE_ENABLED`, padrão `true`), o perfil `api` não sobe sem `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY`; o `.env.example` traz as chaves de teste da Cloudflare, que aceitam qualquer token e nunca podem ir para produção. Com várias instâncias da API, cada uma conta o limite separadamente.
+
 **Um só app Spring, dois perfis**
 - `api`: controllers REST, autenticação, publicação na fila.
 - `worker`: `@RabbitListener` e módulos de scanner.
@@ -258,7 +260,7 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 - [x] Catálogo pt-BR dos achados desses módulos
 - [x] `GradeCalculator` com testes
 - [x] Telas: campo de URL → página do scan com progresso → relatório agrupado por severidade e categoria OWASP
-- [ ] Limite de uso por IP (Bucket4j) + Turnstile
+- [x] Limite de uso por IP (Bucket4j) + Turnstile
 - [ ] Expiração de scans anônimos (7 dias)
 
 ### Fase 2: Contas e verificação de domínio

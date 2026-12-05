@@ -5,3 +5,12 @@ springdoc:
   swagger-ui:
     enabled: true
   paths-to-match: /api/**
+
+scanner:
+  rate-limit:
+    scans-per-hour: ${SCAN_RATE_LIMIT_PER_HOUR:10}
+    scans-per-day: ${SCAN_RATE_LIMIT_PER_DAY:30}
+  turnstile:
+    enabled: ${TURNSTILE_ENABLED:true}
+    site-key: ${TURNSTILE_SITE_KEY:}
+    secret-key: ${TURNSTILE_SECRET_KEY:}

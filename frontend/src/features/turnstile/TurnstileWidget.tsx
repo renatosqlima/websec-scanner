@@ -1,0 +1,61 @@
+import { useEffect, useRef, useState } from 'react'
+import { loadTurnstile, type TurnstileApi } from './turnstile-script'
+
+interface Props {
+  siteKey: string
+  /** Receives the token, or null when it expires or fails. */
+  onToken: (token: string | null) => void
+  /** Change it to get a fresh token (tokens are single use). */
+  resetKey: number
+}
+
+export function TurnstileWidget({ siteKey, onToken, resetKey }: Props) {
+  const container = useRef<HTMLDivElement>(null)
+  const api = useRef<{ turnstile: TurnstileApi; id: string } | null>(null)
+  const onTokenRef = useRef(onToken)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    onTokenRef.current = onToken
+  }, [onToken])
+
+  useEffect(() => {
+    let cancelled = false
+    loadTurnstile()
+      .then((turnstile) => {
+        if (cancelled || !container.current) return
+        const id = turnstile.render(container.current, {
+          sitekey: siteKey,
+          action: 'scan',
+          language: 'pt-br',
+          callback: (token) => onTokenRef.current(token),
+          'expired-callback': () => onTokenRef.current(null),
+          'error-callback': () => onTokenRef.current(null),
+        })
+        api.current = { turnstile, id }
+      })
+      .catch(() => !cancelled && setFailed(true))
+    return () => {
+      cancelled = true
+      if (api.current) api.current.turnstile.remove(api.current.id)
+      api.current = null
+    }
+  }, [siteKey])
+
+  useEffect(() => {
+    if (resetKey > 0 && api.current) {
+      onTokenRef.current(null)
+      api.current.turnstile.reset(api.current.id)
+    }
+  }, [resetKey])
+
+  if (failed) {
+    return (
+      <p className="text-sm text-destructive" role="alert">
+        Não foi possível carregar a verificação anti-robô. Desative bloqueadores de conteúdo para
+        este site e recarregue a página.
+      </p>
+    )
+  }
+  return <div ref={container} className="min-h-[65px]" data-testid="turnstile" />
+}

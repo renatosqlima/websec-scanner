@@ -13,4 +13,9 @@ export interface CreateScanRequest {
      */
   url: string;
   type?: CreateScanRequestType;
+  /**
+     * @minLength 0
+     * @maxLength 2048
+     */
+  turnstileToken?: string;
 }

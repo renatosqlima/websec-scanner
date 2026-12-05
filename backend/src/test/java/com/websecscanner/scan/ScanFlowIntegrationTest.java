@@ -14,6 +14,7 @@ import com.websecscanner.scanner.TargetPage;
 import com.websecscanner.scanner.TargetPageFactory;
 import com.websecscanner.security.ValidatedTarget;
 import com.websecscanner.security.HostResolver;
+import com.websecscanner.security.turnstile.TurnstileVerifier;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.time.Duration;
@@ -40,7 +41,9 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** POST /api/scans -> queue -> worker -> GET status, with fake DNS and fake modules. */
 // no testssl.sh nor real DNS queries in tests
-@SpringBootTest(properties = {"scanner.modules.tls.enabled=false", "scanner.modules.email.enabled=false"})
+@SpringBootTest(properties = {"scanner.modules.tls.enabled=false", "scanner.modules.email.enabled=false",
+        "scanner.rate-limit.scans-per-hour=2", "scanner.turnstile.site-key=site-key-teste",
+        "scanner.turnstile.secret-key=secret-teste"})
 @AutoConfigureMockMvc
 @ActiveProfiles({"api", "worker"})
 @Import({TestcontainersConfiguration.class, ScanFlowIntegrationTest.Fakes.class})
@@ -50,6 +53,13 @@ class ScanFlowIntegrationTest {
     static class Fakes {
 
         static final AtomicInteger flakyLookups = new AtomicInteger();
+
+        /** Cloudflare stand-in: only the token "ok" is valid. */
+        @Bean
+        @Primary
+        TurnstileVerifier fakeTurnstile() {
+            return (token, remoteIp) -> token.equals("ok");
+        }
 
         @Bean
         @Primary
@@ -146,8 +156,25 @@ class ScanFlowIntegrationTest {
     @Autowired
     RabbitTemplate rabbit;
 
+    private static final AtomicInteger nextIp = new AtomicInteger(1);
+
+    /** Each call comes from a new client address, so the rate limit only matters where tested. */
     private MvcTestResult post(String json) {
-        return mvc.post().uri("/api/scans").contentType(MediaType.APPLICATION_JSON).content(json).exchange();
+        int n = nextIp.getAndIncrement();
+        return postFrom("198.51." + (n / 250) + "." + (n % 250 + 1), withToken(json));
+    }
+
+    private MvcTestResult postFrom(String remoteAddr, String json) {
+        return mvc.post().uri("/api/scans").contentType(MediaType.APPLICATION_JSON).content(json)
+                .with(request -> {
+                    request.setRemoteAddr(remoteAddr);
+                    return request;
+                })
+                .exchange();
+    }
+
+    private static String withToken(String json) {
+        return json.startsWith("{\"") ? "{\"turnstileToken\":\"ok\"," + json.substring(1) : json;
     }
 
     private UUID createScan(String url) {
@@ -235,6 +262,39 @@ class ScanFlowIntegrationTest {
     void rejectsMalformedJsonInPortuguese() {
         var body = assertThat(post("{not json")).hasStatus(400).bodyJson();
         body.extractingPath("$.title").isEqualTo("Requisição inválida");
+    }
+
+    @Test
+    void limitsScansPerClientAddress() {
+        String body = withToken("{\"url\":\"https://interno.exemplo.com/\"}");
+        assertThat(postFrom("203.0.113.7", body)).hasStatus(422);
+        assertThat(postFrom("203.0.113.7", body)).hasStatus(422);
+
+        MvcTestResult limited = postFrom("203.0.113.7", body);
+        assertThat(limited).hasStatus(429);
+        assertThat(limited).headers().containsHeader("Retry-After");
+        assertThat(limited).bodyJson().extractingPath("$.detail").asString().contains("limite de scans");
+        // Another client is not affected; IPv6 counts per /64.
+        assertThat(postFrom("203.0.113.8", body)).hasStatus(422);
+        assertThat(postFrom("2001:db8:1:2::1", body)).hasStatus(422);
+        assertThat(postFrom("2001:db8:1:2::ffff", body)).hasStatus(422);
+        assertThat(postFrom("2001:db8:1:2:abcd::9", body)).hasStatus(429);
+    }
+
+    @Test
+    void requiresAValidTurnstileToken() {
+        var missing = assertThat(postFrom("203.0.113.20", "{\"url\":\"https://exemplo.com/\"}")).hasStatus(400).bodyJson();
+        missing.extractingPath("$.reason").isEqualTo("TURNSTILE_FAILED");
+        missing.extractingPath("$.detail").asString().contains("robô");
+        assertThat(postFrom("203.0.113.21", "{\"url\":\"https://exemplo.com/\",\"turnstileToken\":\"forjado\"}"))
+                .hasStatus(400);
+    }
+
+    @Test
+    void publicConfigHasTheSiteKeyButNotTheSecret() {
+        var body = assertThat(mvc.get().uri("/api/config")).hasStatusOk().bodyJson();
+        body.extractingPath("$.turnstileSiteKey").isEqualTo("site-key-teste");
+        assertThat(mvc.get().uri("/api/config")).bodyText().doesNotContain("secret-teste");
     }
 
     @Test
