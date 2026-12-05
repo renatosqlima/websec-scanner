@@ -91,6 +91,12 @@ class FindingCatalogTest {
     }
 
     @Test
+    void remediationKeepsTheYamlOrder() {
+        assertThat(catalog.find(HeadersAnalyzer.HSTS_MISSING).orElseThrow().remediation().keySet())
+                .containsExactly("nginx", "apache", "spring", "express");
+    }
+
+    @Test
     void owaspCategoryComesFromTheCatalog() {
         assertThat(catalog.owaspCategory(HeadersAnalyzer.HSTS_MISSING)).isEqualTo("A02:2025");
         assertThat(catalog.owaspCategory("nao.existe")).isNull();

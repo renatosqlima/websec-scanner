@@ -194,6 +194,7 @@ cd frontend
 npm install
 npm run dev                    # http://localhost:5173, proxy /api → :8080
 npm run generate:api           # regenera o cliente a partir de /v3/api-docs; rodar após mudar a API
+                               # (outra porta ou arquivo: OPENAPI_URL=http://localhost:8081/v3/api-docs npm run generate:api)
 npm run lint && npm test
 
 # stack completa
@@ -218,7 +219,8 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 - Cada módulo de scanner tem teste unitário do parser usando saída real da ferramenta salva em `src/test/resources/fixtures/<módulo>/`. Testes unitários nunca executam a ferramenta. Para `headers` e `cookies`, a fixture é a resposta real de `curl -s -o /dev/null -D -`, com o valor dos cookies trocado por `REDACTED`.
 
 **Frontend**
-- Chamadas à API só pelo cliente gerado + hooks do TanStack Query; nada de `fetch` solto.
+- Chamadas à API só pelo cliente gerado + hooks do TanStack Query; nada de `fetch` solto. O orval usa o `src/lib/api-fetch.ts` como mutator: ele envia `X-XSRF-TOKEN` e transforma qualquer resposta fora de 2xx em `ApiError` com o `ProblemDetail`, então erros chegam ao TanStack Query como erro.
+- No backend, os DTOs da API marcam os campos sempre presentes com `@Schema(requiredMode = REQUIRED)` e cada endpoint tem `@Operation(operationId = ...)` e os `@ApiResponse` de erro, para o cliente gerado ter tipos e nomes estáveis (`useCreateScan`, `useGetScan`).
 - Código organizado por feature em `src/features/<feature>`.
 - Nunca editar `src/api/` à mão.
 - Status do scan: polling a cada 2–3 s enquanto `PENDING`/`RUNNING`; parar quando concluir.
@@ -255,7 +257,7 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 - [x] Módulo `email`
 - [x] Catálogo pt-BR dos achados desses módulos
 - [x] `GradeCalculator` com testes
-- [ ] Telas: campo de URL → página do scan com progresso → relatório agrupado por severidade e categoria OWASP
+- [x] Telas: campo de URL → página do scan com progresso → relatório agrupado por severidade e categoria OWASP
 - [ ] Limite de uso por IP (Bucket4j) + Turnstile
 - [ ] Expiração de scans anônimos (7 dias)
 

@@ -1,0 +1,134 @@
+import { InfoIcon, PartyPopperIcon } from 'lucide-react'
+import { Link } from 'react-router'
+import type { ScanResponse } from '@/api/generated/model'
+import { Accordion } from '@/components/ui/accordion'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { cn } from '@/lib/utils'
+import { FindingItem } from './FindingItem'
+import { formatDate, formatDateTime } from './format'
+import { countBySeverity, groupByOwasp, groupBySeverity, type FindingGroup } from './group'
+import { GRADE_CLASS, MODULE_LABEL, SEVERITY_CLASS, SEVERITY_LABEL } from './labels'
+
+export function ScanReport({ scan }: { scan: ScanResponse }) {
+  const moduleErrors = Object.entries(scan.moduleErrors)
+  const grade = scan.grade ?? '?'
+
+  return (
+    <section className="space-y-8">
+      <header className="flex flex-col gap-6 rounded-lg border p-6 sm:flex-row sm:items-center">
+        <div
+          className={cn(
+            'flex size-24 shrink-0 items-center justify-center rounded-xl text-5xl font-bold',
+            GRADE_CLASS[grade] ?? 'bg-muted',
+          )}
+          aria-label={`Nota ${grade}`}
+        >
+          {grade}
+        </div>
+        <div className="min-w-0 flex-1 space-y-2">
+          <h1 className="text-2xl font-semibold break-words">Relatório de {scan.host}</h1>
+          <p className="text-sm text-muted-foreground">
+            Pontuação {scan.score ?? 0} de 100 · concluído em {formatDateTime(scan.finishedAt)}
+          </p>
+          <ul className="flex flex-wrap gap-2" aria-label="Achados por severidade">
+            {countBySeverity(scan.findings).map(({ severity, count }) => (
+              <li
+                key={severity}
+                className={cn(
+                  'rounded-full px-2.5 py-0.5 text-xs font-medium',
+                  count ? SEVERITY_CLASS[severity] : 'bg-muted text-muted-foreground/60',
+                )}
+              >
+                {count} {SEVERITY_LABEL[severity].toLowerCase()}
+                {count === 1 ? '' : 's'}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Button asChild variant="outline" className="self-start sm:self-center">
+          <Link to="/">Novo scan</Link>
+        </Button>
+      </header>
+
+      {moduleErrors.length > 0 && (
+        <Alert>
+          <InfoIcon aria-hidden />
+          <AlertTitle>Algumas verificações não puderam ser feitas</AlertTitle>
+          <AlertDescription>
+            <ul className="list-disc pl-4">
+              {moduleErrors.map(([module, message]) => (
+                <li key={module}>
+                  {MODULE_LABEL[module] ?? module}: {message}
+                </li>
+              ))}
+            </ul>
+            <p>A nota considera só as verificações que terminaram.</p>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {scan.findings.length === 0 ? (
+        <Alert>
+          <PartyPopperIcon aria-hidden />
+          <AlertTitle>Nenhum problema encontrado</AlertTitle>
+          <AlertDescription>
+            As verificações passivas não acharam nada para corrigir neste site.
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <Tabs defaultValue="severity" className="gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-semibold">
+              {scan.findings.length} {scan.findings.length === 1 ? 'achado' : 'achados'}
+            </h2>
+            <TabsList aria-label="Agrupar achados">
+              <TabsTrigger value="severity">Por severidade</TabsTrigger>
+              <TabsTrigger value="owasp">Por categoria OWASP</TabsTrigger>
+            </TabsList>
+          </div>
+          <TabsContent value="severity">
+            <Groups groups={groupBySeverity(scan.findings)} />
+          </TabsContent>
+          <TabsContent value="owasp">
+            <Groups groups={groupByOwasp(scan.findings)} showSeverity />
+          </TabsContent>
+        </Tabs>
+      )}
+
+      <p className="text-xs text-muted-foreground">
+        Este relatório fica disponível até {formatDate(scan.expiresAt)}. Categorias segundo o OWASP
+        Top 10:2025.
+      </p>
+    </section>
+  )
+}
+
+function Groups({
+  groups,
+  showSeverity = false,
+}: {
+  groups: FindingGroup[]
+  showSeverity?: boolean
+}) {
+  return (
+    <div className="space-y-6">
+      {groups.map((group) => (
+        <section key={group.key} aria-labelledby={`group-${group.key}`} className="space-y-2">
+          <h3 id={`group-${group.key}`} className="font-medium">
+            {group.label}{' '}
+            <span className="text-sm font-normal text-muted-foreground">
+              ({group.findings.length})
+            </span>
+          </h3>
+          <Accordion type="multiple" className="rounded-lg border px-4">
+            {group.findings.map((finding) => (
+              <FindingItem key={finding.id} finding={finding} showSeverity={showSeverity} />
+            ))}
+          </Accordion>
+        </section>
+      ))}
+    </div>
+  )
+}

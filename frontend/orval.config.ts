@@ -14,6 +14,11 @@ export default defineConfig({
       baseUrl: '',
       clean: true,
       prettier: true,
+      // Throws ApiError on non-2xx, so TanStack Query sees failures as errors.
+      override: {
+        mutator: { path: 'src/lib/api-fetch.ts', name: 'apiFetch' },
+        fetch: { includeHttpResponseReturnType: false },
+      },
     },
   },
 })

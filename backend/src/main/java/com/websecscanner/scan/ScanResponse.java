@@ -1,24 +1,26 @@
 package com.websecscanner.scan;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 public record ScanResponse(
-        UUID id,
-        String url,
-        String host,
-        ScanType type,
-        ScanStatus status,
-        Integer score,
-        String grade,
-        Map<String, String> moduleErrors,
-        Instant createdAt,
+        @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
+        @Schema(requiredMode = RequiredMode.REQUIRED) String url,
+        @Schema(requiredMode = RequiredMode.REQUIRED) String host,
+        @Schema(requiredMode = RequiredMode.REQUIRED) ScanType type,
+        @Schema(requiredMode = RequiredMode.REQUIRED) ScanStatus status,
+        @Schema(description = "0 a 100; nulo até o scan terminar") Integer score,
+        @Schema(description = "A a F; nulo até o scan terminar") String grade,
+        @Schema(requiredMode = RequiredMode.REQUIRED) Map<String, String> moduleErrors,
+        @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,
         Instant startedAt,
         Instant finishedAt,
-        Instant expiresAt,
-        List<FindingResponse> findings) {
+        @Schema(requiredMode = RequiredMode.REQUIRED) Instant expiresAt,
+        @Schema(requiredMode = RequiredMode.REQUIRED) List<FindingResponse> findings) {
 
     static ScanResponse from(Scan s, List<FindingResponse> findings) {
         return new ScanResponse(

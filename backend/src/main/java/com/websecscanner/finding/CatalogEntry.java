@@ -1,5 +1,7 @@
 package com.websecscanner.finding;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -15,7 +17,8 @@ public record CatalogEntry(
         List<String> references) {
 
     public CatalogEntry {
-        remediation = remediation == null ? Map.of() : Map.copyOf(remediation);
+        // Keeps the YAML order (the report shows the remediations in the order they were written).
+        remediation = remediation == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(remediation));
         references = references == null ? List.of() : List.copyOf(references);
     }
 }
