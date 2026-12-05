@@ -1,0 +1,11 @@
+checkId: tls.cert-hostname-mismatch
+severity: HIGH
+owasp: A04:2025
+title: Certificado não corresponde ao domínio
+description: O certificado apresentado não inclui o domínio analisado entre os nomes válidos (SAN).
+impact: Os navegadores mostram alerta de segurança, e a conexão não pode ser confirmada como sendo do site certo.
+remediation:
+  geral: 'Emita um certificado que inclua este domínio exato (com e sem www, se os dois forem usados).'
+  certbot: 'certbot --nginx -d exemplo.com -d www.exemplo.com'
+references:
+  - https://developer.mozilla.org/docs/Web/Security/Transport_Layer_Security

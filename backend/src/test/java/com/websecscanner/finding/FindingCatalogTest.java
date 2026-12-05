@@ -24,6 +24,7 @@ class FindingCatalogTest {
     void everyCheckIdOfTheModulesHasACatalogEntry() {
         Set<String> checkIds = new HashSet<>(HeadersAnalyzer.CHECK_IDS);
         checkIds.addAll(CookiesAnalyzer.CHECK_IDS);
+        checkIds.addAll(com.websecscanner.scanner.tls.TestsslParser.CHECK_IDS);
 
         assertThat(catalog.all().keySet()).containsAll(checkIds);
     }
@@ -55,6 +56,17 @@ class FindingCatalogTest {
                 HeadersAnalyzer.analyzeHttpVariant(URI.create("http://e.com/"), 200).stream());
         Stream.concat(emitted.stream(), extra).forEach(f ->
                 assertThat(f.severity()).as(f.checkId()).isEqualTo(catalog.find(f.checkId()).orElseThrow().severity()));
+    }
+
+    @Test
+    void tlsSeveritiesMatchTheCatalog() throws Exception {
+        for (String fixture : List.of("github_com.json", "expired_badssl_com.json", "wrong_host_badssl_com.json",
+                "self-signed_badssl_com.json", "tls-v1-0_badssl_com_1010.json")) {
+            for (ModuleFinding f : com.websecscanner.scanner.tls.TestsslParser.parse(
+                    com.websecscanner.scanner.tls.TestsslParserTest.fixture(fixture))) {
+                assertThat(f.severity()).as(f.checkId()).isEqualTo(catalog.find(f.checkId()).orElseThrow().severity());
+            }
+        }
     }
 
     @Test

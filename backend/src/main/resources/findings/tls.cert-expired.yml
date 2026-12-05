@@ -1,0 +1,11 @@
+checkId: tls.cert-expired
+severity: HIGH
+owasp: A04:2025
+title: Certificado expirado
+description: O certificado TLS do site já passou da data de validade.
+impact: Os navegadores mostram um alerta de segurança, e os usuários se acostumam a ignorar avisos, o que facilita ataques de interceptação.
+remediation:
+  geral: 'Renove o certificado e automatize a renovação (por exemplo, certbot renew num agendamento).'
+  nginx: 'ssl_certificate /etc/letsencrypt/live/exemplo.com/fullchain.pem;'
+references:
+  - https://letsencrypt.org/pt-br/docs/

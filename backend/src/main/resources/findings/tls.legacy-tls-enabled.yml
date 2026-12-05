@@ -1,0 +1,13 @@
+checkId: tls.legacy-tls-enabled
+severity: MEDIUM
+owasp: A04:2025
+title: TLS 1.0 ou 1.1 habilitado
+description: O servidor aceita TLS 1.0 ou 1.1, versões obsoletas desde 2021 (RFC 8996) e já recusadas pelos navegadores atuais.
+impact: Clientes antigos podem se conectar com criptografia fraca, e auditorias como PCI DSS reprovam o servidor.
+remediation:
+  nginx: 'ssl_protocols TLSv1.2 TLSv1.3;'
+  apache: 'SSLProtocol -all +TLSv1.2 +TLSv1.3'
+  spring: 'server.ssl.enabled-protocols=TLSv1.2,TLSv1.3'
+references:
+  - https://www.rfc-editor.org/rfc/rfc8996
+  - https://ssl-config.mozilla.org/

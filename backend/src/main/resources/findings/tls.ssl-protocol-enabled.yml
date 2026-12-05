@@ -1,0 +1,13 @@
+checkId: tls.ssl-protocol-enabled
+severity: HIGH
+owasp: A04:2025
+title: SSLv2 ou SSLv3 habilitado
+description: O servidor ainda aceita SSLv2 ou SSLv3, protocolos quebrados há mais de dez anos.
+impact: Ataques conhecidos (como POODLE e DROWN) permitem decifrar parte do tráfego.
+remediation:
+  nginx: 'ssl_protocols TLSv1.2 TLSv1.3;'
+  apache: 'SSLProtocol -all +TLSv1.2 +TLSv1.3'
+  spring: 'server.ssl.enabled-protocols=TLSv1.2,TLSv1.3'
+references:
+  - https://ssl-config.mozilla.org/
+  - https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html

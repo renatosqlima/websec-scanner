@@ -1,0 +1,10 @@
+checkId: tls.cert-expiring-soon
+severity: LOW
+owasp: A04:2025
+title: Certificado perto de expirar
+description: O certificado TLS vence em menos de 30 dias.
+impact: Se não for renovado a tempo, o site passa a mostrar alerta de segurança para todos os visitantes.
+remediation:
+  geral: 'Renove agora e automatize a renovação (certbot renew, cert-manager ou o recurso do seu provedor).'
+references:
+  - https://letsencrypt.org/pt-br/docs/

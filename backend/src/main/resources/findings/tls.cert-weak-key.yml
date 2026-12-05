@@ -1,0 +1,11 @@
+checkId: tls.cert-weak-key
+severity: MEDIUM
+owasp: A04:2025
+title: Chave do certificado pequena
+description: A chave do certificado é menor que o recomendado (RSA abaixo de 2048 bits ou curva elíptica abaixo de 224 bits).
+impact: Chaves pequenas podem ser quebradas com recursos acessíveis, permitindo se passar pelo site.
+remediation:
+  geral: 'Gere uma nova chave RSA de 2048 bits ou mais, ou ECDSA P-256, e emita um novo certificado.'
+  openssl: 'openssl req -new -newkey rsa:2048 -nodes -keyout exemplo.key -out exemplo.csr'
+references:
+  - https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html

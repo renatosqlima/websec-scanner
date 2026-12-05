@@ -1,0 +1,12 @@
+checkId: tls.tls13-not-offered
+severity: INFO
+owasp: A04:2025
+title: TLS 1.3 não oferecido
+description: O servidor não aceita TLS 1.3, a versão mais recente e segura do protocolo.
+impact: Conexões um pouco mais lentas e sem as proteções extras do TLS 1.3. Não é uma falha por si só se o TLS 1.2 estiver bem configurado.
+remediation:
+  nginx: 'ssl_protocols TLSv1.2 TLSv1.3;  # exige OpenSSL 1.1.1 ou mais novo'
+  apache: 'SSLProtocol -all +TLSv1.2 +TLSv1.3'
+  spring: 'server.ssl.enabled-protocols=TLSv1.2,TLSv1.3'
+references:
+  - https://ssl-config.mozilla.org/

@@ -1,0 +1,10 @@
+checkId: tls.cert-weak-signature
+severity: MEDIUM
+owasp: A04:2025
+title: Certificado com assinatura fraca
+description: O certificado é assinado com SHA-1 ou MD5, algoritmos com colisões conhecidas.
+impact: É possível forjar certificados com o mesmo hash, e navegadores atuais recusam essas assinaturas.
+remediation:
+  geral: 'Emita um novo certificado assinado com SHA-256 ou superior.'
+references:
+  - https://shattered.io/

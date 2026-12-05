@@ -153,6 +153,8 @@ record ModuleFinding(String checkId, Severity severity, Map<String, Object> evid
 
 Os módulos passivos leem a página pelo `ctx.page()` (`TargetPage`), que faz o GET uma vez por scan e é compartilhado entre eles; a lógica de análise fica numa classe pura (`HeadersAnalyzer`, `CookiesAnalyzer`), testada com fixtures. A evidência de cookies guarda só nome e atributos, nunca o valor. Se todos os módulos falharem (site inacessível), o scan fica `FAILED` em vez de receber nota.
 
+O módulo `tls` roda o testssl.sh pelo `ProcessRunner` num `ScanWorkspace` e fixa o IP validado pelo `TargetGuard` com `--ip`, para que uma troca de DNS depois da validação não mude o alvo. A severidade vem das nossas regras no `TestsslParser`, não do campo `severity` do testssl (ele muda entre versões). Um `scanProblem` FATAL vira erro do módulo. Fora do Docker o testssl.sh não existe: desligue com `scanner.modules.tls.enabled=false` ou aponte `scanner.tools.testssl` para o executável.
+
 O catálogo (`finding/FindingCatalog`) é carregado na inicialização e o app não sobe se uma entrada estiver incompleta, com `owasp` fora do formato `Axx:2025` ou com o nome do arquivo diferente do `checkId`. A API devolve cada achado já com título, descrição, impacto, correção e referências do catálogo.
 
 O orquestrador (`scan/ScanOrchestrator`) recebe `List<ScannerModule>` por injeção e roda os compatíveis com o tipo do scan. O `fingerprint` é o SHA-256 de `módulo + checkId + fingerprintKey`, estável entre scans (base da comparação da Fase 4). Erros de módulo vão para `moduleErrors` com mensagem genérica em pt-BR; o log registra só a classe da exceção.
@@ -161,7 +163,7 @@ O orquestrador (`scan/ScanOrchestrator`) recebe `List<ScannerModule>` por injeç
 |---|---|---|---|
 | `headers` | PASSIVE | `GuardedHttpClient` | HSTS, CSP, X-Content-Type-Options, frame-ancestors/X-Frame-Options, Referrer-Policy, Permissions-Policy, versão exposta no header `Server`, redirecionamento HTTP→HTTPS |
 | `cookies` | PASSIVE | `GuardedHttpClient` | flags Secure, HttpOnly e SameSite |
-| `tls` | PASSIVE | testssl.sh (`--jsonfile`) | versões de TLS, cifras fracas, certificado |
+| `tls` | PASSIVE | testssl.sh (`-p -s -S --jsonfile --ip <IP validado>`) | versões de TLS, cifras fracas, certificado (sem testes de vulnerabilidade `-U`) |
 | `email` | PASSIVE | dnsjava | SPF, DMARC e DKIM (seletores comuns) |
 | `js-libs` | PASSIVE | retire.js (`--outputformat json`) | bibliotecas JS com falhas conhecidas (baixa só os JS que a página referencia, via `TargetGuard`) |
 | `nuclei` | ACTIVE | Nuclei (`-jsonl`) | tecnologias e versões, CVEs, arquivos e painéis expostos, configurações inseguras |
@@ -247,7 +249,7 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 - [x] `ProcessRunner` com timeout e limite de saída
 - [x] `POST /api/scans` (só PASSIVE, anônimo) → fila → worker → status
 - [x] Módulos `headers` e `cookies`
-- [ ] Módulo `tls`
+- [x] Módulo `tls`
 - [ ] Módulo `email`
 - [ ] Catálogo pt-BR dos achados desses módulos
 - [x] `GradeCalculator` com testes

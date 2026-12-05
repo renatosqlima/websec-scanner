@@ -1,0 +1,12 @@
+checkId: tls.cert-untrusted
+severity: HIGH
+owasp: A04:2025
+title: Certificado não confiável
+description: A cadeia do certificado não termina numa autoridade reconhecida pelos navegadores (certificado autoassinado, raiz desconhecida ou cadeia incompleta).
+impact: Os navegadores mostram alerta, e quem aceita o aviso fica exposto a um atacante que apresente outro certificado no lugar.
+remediation:
+  geral: 'Use um certificado de uma autoridade reconhecida (Let''s Encrypt é gratuito) e envie a cadeia completa.'
+  nginx: 'ssl_certificate /etc/letsencrypt/live/exemplo.com/fullchain.pem;  # fullchain, não só o cert'
+  apache: 'SSLCertificateFile /etc/letsencrypt/live/exemplo.com/fullchain.pem'
+references:
+  - https://letsencrypt.org/pt-br/getting-started/

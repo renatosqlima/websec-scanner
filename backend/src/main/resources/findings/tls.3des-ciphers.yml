@@ -1,0 +1,13 @@
+checkId: tls.3des-ciphers
+severity: MEDIUM
+owasp: A04:2025
+title: Cifras 3DES ou IDEA aceitas
+description: O servidor aceita cifras 3DES ou IDEA, que usam blocos de 64 bits.
+impact: Em conexões longas, o ataque Sweet32 permite recuperar partes do tráfego, como cookies.
+remediation:
+  geral: 'Remova 3DES e IDEA da lista de cifras; use a configuração "Intermediate" da Mozilla.'
+  nginx: 'ssl_ciphers ...:!3DES:!IDEA;'
+  apache: 'SSLCipherSuite ...:!3DES:!IDEA'
+references:
+  - https://sweet32.info/
+  - https://ssl-config.mozilla.org/
