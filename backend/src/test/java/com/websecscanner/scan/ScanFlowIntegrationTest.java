@@ -9,6 +9,10 @@ import com.websecscanner.scanner.ModuleFinding;
 import com.websecscanner.scanner.ScanContext;
 import com.websecscanner.scanner.ScannerException;
 import com.websecscanner.scanner.ScannerModule;
+import com.websecscanner.scanner.Fixtures;
+import com.websecscanner.scanner.TargetPage;
+import com.websecscanner.scanner.TargetPageFactory;
+import com.websecscanner.security.ValidatedTarget;
 import com.websecscanner.security.HostResolver;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -60,6 +64,25 @@ class ScanFlowIntegrationTest {
                     throw new IllegalStateException("resolver down");
                 }
                 default -> throw new UnknownHostException(host);
+            };
+        }
+
+        /** No network: the real headers and cookies modules see a page with strong headers. */
+        @Bean
+        @Primary
+        TargetPageFactory fakePages() {
+            return new TargetPageFactory(null, null) {
+                @Override
+                public TargetPage create(ValidatedTarget target) {
+                    var headers = Fixtures.headers(
+                            "strict-transport-security", "max-age=31536000",
+                            "content-security-policy", "default-src 'self'; frame-ancestors 'none'",
+                            "x-content-type-options", "nosniff",
+                            "referrer-policy", "strict-origin-when-cross-origin",
+                            "permissions-policy", "camera=()",
+                            "set-cookie", "sid=x; Secure; HttpOnly; SameSite=Lax");
+                    return Fixtures.page(Fixtures.response(target.uri().toString(), 200, headers), null);
+                }
             };
         }
 
@@ -160,6 +183,10 @@ class ScanFlowIntegrationTest {
         body.extractingPath("$.score").isEqualTo(80); // 100 - HIGH 15 - MEDIUM 5 (hsts counted once)
         body.extractingPath("$.grade").isEqualTo("B");
         body.extractingPath("$.findings.length()").isEqualTo(2);
+        body.extractingPath("$.findings[?(@.checkId=='headers.hsts-missing')].title").asArray()
+                .containsExactly("Cabeçalho HSTS ausente");
+        body.extractingPath("$.findings[?(@.checkId=='headers.hsts-missing')].owaspCategory").asArray()
+                .containsExactly("A02:2025");
         body.extractingPath("$.expiresAt").isNotNull();
     }
 

@@ -1,0 +1,12 @@
+checkId: headers.https-redirect-missing
+severity: MEDIUM
+owasp: A04:2025
+title: HTTP não redireciona para HTTPS
+description: O site tem HTTPS, mas quem acessa por http:// recebe a página sem criptografia em vez de ser redirecionado.
+impact: Links antigos e endereços digitados sem https:// abrem a versão insegura, que pode ser lida e alterada por um atacante na rede.
+remediation:
+  nginx: 'server { listen 80; server_name exemplo.com; return 301 https://$host$request_uri; }'
+  apache: "RewriteEngine On\nRewriteCond %{HTTPS} off\nRewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]"
+  spring: 'http.redirectToHttps(Customizer.withDefaults())'
+references:
+  - https://developer.mozilla.org/docs/Web/HTTP/Redirections

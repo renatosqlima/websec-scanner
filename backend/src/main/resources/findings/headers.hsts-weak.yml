@@ -1,0 +1,11 @@
+checkId: headers.hsts-weak
+severity: LOW
+owasp: A02:2025
+title: HSTS com duração curta
+description: O cabeçalho HSTS existe, mas o max-age é menor que 180 dias (15552000 segundos).
+impact: A proteção expira rápido, e quem não visita o site com frequência volta a ficar exposto ao rebaixamento para HTTP.
+remediation:
+  nginx: 'add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;'
+  spring: 'http.headers(h -> h.httpStrictTransportSecurity(hsts -> hsts.maxAgeInSeconds(31536000)))'
+references:
+  - https://developer.mozilla.org/docs/Web/HTTP/Headers/Strict-Transport-Security

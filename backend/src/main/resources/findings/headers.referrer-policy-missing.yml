@@ -1,0 +1,12 @@
+checkId: headers.referrer-policy-missing
+severity: INFO
+owasp: A02:2025
+title: Referrer-Policy não definida
+description: O site não define a Referrer-Policy. Os navegadores atuais usam strict-origin-when-cross-origin por padrão, que já é razoável.
+impact: Baixo nos navegadores atuais; em navegadores antigos, o endereço completo da página (com parâmetros) pode ser enviado para outros sites.
+remediation:
+  nginx: 'add_header Referrer-Policy "strict-origin-when-cross-origin" always;'
+  spring: 'http.headers(h -> h.referrerPolicy(r -> r.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)))'
+  express: 'app.use(helmet.referrerPolicy({ policy: "strict-origin-when-cross-origin" }))'
+references:
+  - https://developer.mozilla.org/docs/Web/HTTP/Headers/Referrer-Policy

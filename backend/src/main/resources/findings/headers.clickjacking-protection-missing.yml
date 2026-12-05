@@ -1,0 +1,14 @@
+checkId: headers.clickjacking-protection-missing
+severity: MEDIUM
+owasp: A02:2025
+title: Sem proteção contra clickjacking
+description: O site não diz ao navegador se pode ser exibido dentro de um iframe de outro site (falta frame-ancestors na CSP ou X-Frame-Options).
+impact: Um site malicioso pode carregar a página escondida num iframe e induzir o usuário a clicar em botões sem perceber.
+remediation:
+  nginx: 'add_header Content-Security-Policy "frame-ancestors ''self''" always;  # ou: add_header X-Frame-Options "SAMEORIGIN" always;'
+  apache: 'Header always set X-Frame-Options "SAMEORIGIN"'
+  spring: 'http.headers(h -> h.frameOptions(f -> f.sameOrigin()))'
+  express: 'app.use(helmet.frameguard({ action: "sameorigin" }))'
+references:
+  - https://developer.mozilla.org/docs/Web/HTTP/Headers/Content-Security-Policy/frame-ancestors
+  - https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html

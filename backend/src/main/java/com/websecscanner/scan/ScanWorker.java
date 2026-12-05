@@ -1,10 +1,12 @@
 package com.websecscanner.scan;
 
 import com.websecscanner.finding.Finding;
+import com.websecscanner.finding.FindingCatalog;
 import com.websecscanner.finding.FindingRepository;
 import com.websecscanner.finding.Grade;
 import com.websecscanner.finding.GradeCalculator;
 import com.websecscanner.finding.GradeCalculator.ScoredCheck;
+import com.websecscanner.scanner.TargetPageFactory;
 import com.websecscanner.scanner.ScanContext;
 import com.websecscanner.security.TargetGuard;
 import com.websecscanner.security.TargetRejectedException;
@@ -31,6 +33,7 @@ public class ScanWorker {
         GAVE_UP
     }
 
+    static final String UNREACHABLE_MESSAGE = "Não foi possível acessar o site para analisá-lo.";
     static final String GAVE_UP_MESSAGE = "Não foi possível concluir o scan depois de várias tentativas.";
 
     private final ScanRepository scans;
@@ -38,16 +41,21 @@ public class ScanWorker {
     private final ScanOrchestrator orchestrator;
     private final GradeCalculator gradeCalculator;
     private final TargetGuard targetGuard;
+    private final TargetPageFactory pageFactory;
+    private final FindingCatalog catalog;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     public ScanWorker(ScanRepository scans, FindingRepository findings, ScanOrchestrator orchestrator,
-            GradeCalculator gradeCalculator, TargetGuard targetGuard, TransactionTemplate tx, Clock clock) {
+            GradeCalculator gradeCalculator, TargetGuard targetGuard, TargetPageFactory pageFactory,
+            FindingCatalog catalog, TransactionTemplate tx, Clock clock) {
         this.scans = scans;
         this.findings = findings;
         this.orchestrator = orchestrator;
         this.gradeCalculator = gradeCalculator;
         this.targetGuard = targetGuard;
+        this.pageFactory = pageFactory;
+        this.catalog = catalog;
         this.tx = tx;
         this.clock = clock;
     }
@@ -88,7 +96,13 @@ public class ScanWorker {
             return Result.DONE;
         }
 
-        ScanOrchestrator.Outcome outcome = orchestrator.run(new ScanContext(scanId, scan.getType(), target));
+        ScanOrchestrator.Outcome outcome = orchestrator.run(new ScanContext(
+                scanId, scan.getType(), target, pageFactory.create(target)));
+        if (outcome.allModulesFailed()) {
+            tx.executeWithoutResult(status -> scans.findById(scanId)
+                    .ifPresent(s -> s.markFailed("target", UNREACHABLE_MESSAGE, clock.instant())));
+            return Result.DONE;
+        }
         Grade grade = gradeCalculator.calculate(outcome.findings().stream()
                 .map(d -> new ScoredCheck(d.finding().checkId(), d.finding().severity()))
                 .toList());
@@ -99,7 +113,7 @@ public class ScanWorker {
             findings.flush();
             findings.saveAll(outcome.findings().stream()
                     .map(d -> new Finding(scanId, d.module(), d.finding().checkId(), d.finding().severity(),
-                            null, d.finding().evidence(), d.fingerprint()))
+                            catalog.owaspCategory(d.finding().checkId()), d.finding().evidence(), d.fingerprint()))
                     .toList());
             s.markCompleted(grade.score(), grade.letter(), outcome.moduleErrors(), clock.instant());
         });

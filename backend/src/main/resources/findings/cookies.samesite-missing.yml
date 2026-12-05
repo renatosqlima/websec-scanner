@@ -1,0 +1,14 @@
+checkId: cookies.samesite-missing
+severity: LOW
+owasp: A01:2025
+title: Cookie sem o atributo SameSite
+description: O cookie não diz se pode ser enviado em requisições iniciadas por outros sites.
+impact: Sem SameSite, a proteção contra CSRF depende do padrão de cada navegador, e o cookie pode acompanhar requisições forjadas por outro site.
+remediation:
+  geral: 'Use SameSite=Lax na maioria dos cookies e Strict nos mais sensíveis. SameSite=None só com Secure e quando o cookie precisa ir em contexto de terceiros.'
+  nginx: 'proxy_cookie_flags ~ samesite=lax;'
+  spring: 'server.servlet.session.cookie.same-site=lax'
+  express: 'res.cookie("nome", valor, { sameSite: "lax" })'
+references:
+  - https://developer.mozilla.org/docs/Web/HTTP/Headers/Set-Cookie#samesitesamesite-value
+  - https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html

@@ -1,0 +1,14 @@
+checkId: cookies.httponly-missing
+severity: LOW
+owasp: A02:2025
+title: Cookie sem a flag HttpOnly
+description: O cookie pode ser lido por JavaScript na página. Isso é necessário para alguns cookies de interface, mas nunca para cookies de sessão.
+impact: Uma falha de XSS permite roubar o cookie e, se for de sessão, entrar na conta da vítima.
+remediation:
+  geral: 'Adicione HttpOnly aos cookies que o JavaScript não precisa ler, principalmente os de sessão.'
+  nginx: 'proxy_cookie_flags ~ httponly;'
+  spring: 'server.servlet.session.cookie.http-only=true'
+  express: 'res.cookie("nome", valor, { httpOnly: true })'
+references:
+  - https://developer.mozilla.org/docs/Web/HTTP/Cookies#restrict_access_to_cookies
+  - https://owasp.org/www-community/HttpOnly

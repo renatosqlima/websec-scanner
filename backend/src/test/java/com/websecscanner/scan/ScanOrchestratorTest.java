@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class ScanOrchestratorTest {
 
     private static final ScanContext PASSIVE = new ScanContext(UUID.randomUUID(), ScanType.PASSIVE,
-            new ValidatedTarget(URI.create("https://exemplo.com/"), "exemplo.com", 443, List.of()));
+            new ValidatedTarget(URI.create("https://exemplo.com/"), "exemplo.com", 443, List.of()), null);
 
     private static ScannerModule module(String id, Set<ScanType> types, List<ModuleFinding> result) {
         return new ScannerModule() {
@@ -84,6 +84,15 @@ class ScanOrchestratorTest {
         assertThat(outcome.findings()).hasSize(1);
         assertThat(outcome.moduleErrors()).containsOnlyKeys("broken", "crashing");
         assertThat(outcome.moduleErrors().values()).allMatch(msg -> !msg.contains("secret"));
+        assertThat(outcome.modulesRun()).isEqualTo(3);
+        assertThat(outcome.allModulesFailed()).isFalse();
+    }
+
+    @Test
+    void reportsWhenEveryModuleFailed() {
+        var outcome = new ScanOrchestrator(List.of(failing("a", null), failing("b", null))).run(PASSIVE);
+        assertThat(outcome.allModulesFailed()).isTrue();
+        assertThat(new ScanOrchestrator(List.of()).run(PASSIVE).allModulesFailed()).isFalse();
     }
 
     @Test

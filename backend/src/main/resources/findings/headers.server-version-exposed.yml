@@ -1,0 +1,13 @@
+checkId: headers.server-version-exposed
+severity: LOW
+owasp: A02:2025
+title: Versão do software exposta nos cabeçalhos
+description: Cabeçalhos como Server ou X-Powered-By informam o software e a versão usados no servidor.
+impact: Facilita para um atacante achar falhas conhecidas daquela versão exata.
+remediation:
+  nginx: 'server_tokens off;'
+  apache: "ServerTokens Prod\nServerSignature Off"
+  php: 'expose_php = Off  # no php.ini'
+  express: 'app.disable("x-powered-by")'
+references:
+  - https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html

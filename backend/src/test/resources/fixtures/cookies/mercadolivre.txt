@@ -1,0 +1,40 @@
+HTTP/2 200 
+content-type: text/html; charset=utf-8
+content-length: 311254
+date: Sat, 05 Dec 2026 21:24:22 GMT
+x-d2id: 7128542d-9e92-4d38-abd7-5fe40d00ac6c
+server: nginx
+set-cookie: _d2id=REDACTED; SameSite=None; Secure; Path=/; Domain=.mercadolivre.com.br; Expires=Sun, 05 Dec 2027 21:24:22 GMT
+set-cookie: _csrf=REDACTED; Path=/; HttpOnly; Secure; SameSite=None
+set-cookie: _mldataSessionId=REDACTED; Max-Age=1800; Domain=mercadolivre.com.br; Path=/; Expires=Sat, 05 Dec 2026 21:54:22 GMT; Secure
+set-cookie: x-theme=REDACTED; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=None
+set-cookie: c_1IWAJ7=REDACTED; Domain=www.mercadolivre.com.br; Path=/; Expires=Mon, 04 Jan 2027 21:24:22 GMT; HttpOnly; Secure; SameSite=None
+set-cookie: cp=REDACTED; Max-Age=2592000; Domain=.mercadolivre.com.br; Path=/; Expires=Mon, 04 Jan 2027 21:24:22 GMT; HttpOnly; Secure; SameSite=None
+set-cookie: inferredZipcode=REDACTED; Max-Age=2592000; Domain=.mercadolivre.com.br; Path=/; Expires=Mon, 04 Jan 2027 21:24:22 GMT; HttpOnly; Secure; SameSite=None
+set-cookie: cp=REDACTED; Max-Age=2592000; Domain=.mercadolivre.com.br; Path=/; Expires=Mon, 04 Jan 2027 21:24:22 GMT; HttpOnly; Secure; SameSite=None
+set-cookie: inferredZipcode=REDACTED; Max-Age=2592000; Domain=.mercadolivre.com.br; Path=/; Expires=Mon, 04 Jan 2027 21:24:22 GMT; HttpOnly; Secure; SameSite=None
+referrer-policy: no-referrer-when-downgrade
+strict-transport-security: max-age=63072000; includeSubDomains; preload
+x-content-type-options: nosniff
+x-dns-prefetch-control: on
+x-download-options: noopen
+x-permitted-cross-domain-policies: none
+x-xss-protection: 1; mode=block
+accept-ch: device-memory, dpr, viewport-width, rtt, downlink, ect, save-data, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version, Sec-CH-UA-Model
+accept-ch-lifetime: 60
+content-security-policy: script-src 'nonce-oM0aPhV+H/rLgiodq4Bg/A==' 'strict-dynamic' 'unsafe-eval' https: 'unsafe-inline' 'report-sample'; base-uri 'none'; report-uri https://events.mercadolibre.com/csp/reports?identifier=Avyj0s3p2xLmT5-RgQyIZUpiMPPIj-yXZLCxxnrr3OyTIo4PSsnS5jU9g3thAQWKptWJ&policy_id=95&user_id=&request_id=7128542d-9e92-4d38-abd7-5fe40d00ac6c; report-to csp-endpoint-avyjspxlmtrgqyizupimppijyxzlcxxnrroytiopssnsjugthaqwkptwj; object-src https://http2.mlstatic.com/ https://mlstaticquic-a.akamaihd.net/, script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: mercadolibre.com.ar *.mercadolibre.com.ar mercadolibre.com.mx *.mercadolibre.com.mx mercadolibre.com.co *.mercadolibre.com.co mercadopago.com *.mercadopago.com credithub.com.br *.credithub.com.br gstatic.com *.gstatic.com js-agent.newrelic.com *.js-agent.newrelic.com siteintercept.qualtrics.com *.siteintercept.qualtrics.com google-analytics.com *.google-analytics.com facebook.net *.facebook.net googletagmanager.com *.googletagmanager.com criteo.com *.criteo.com googleapis.com *.googleapis.com cloudflare.com *.cloudflare.com jsdelivr.net *.jsdelivr.net mercadolibre.com.ec *.mercadolibre.com.ec hotjar.com *.hotjar.com youtube.com *.youtube.com tiktok.com *.tiktok.com jquery.com *.jquery.com creativecdn.com *.creativecdn.com bing.com *.bing.com liftoffintl.io *.liftoffintl.io datadoghq-browser-agent.com *.datadoghq-browser-agent.com ads-twitter.com *.ads-twitter.com mercadolibre.com.pa *.mercadolibre.com.pa mercadolibre.com.do *.mercadolibre.com.do mercadolibre.com.py *.mercadolibre.com.py mercadolibre.co.cr *.mercadolibre.co.cr segreencolumn.com *.segreencolumn.com googlesyndication.com *.googlesyndication.com pinimg.com *.pinimg.com mercadolibre.com *.mercadolibre.com pinterest.com *.pinterest.com http2.mlstatic.com *.http2.mlstatic.com mercadolivre.com.br *.mercadolivre.com.br googleadservices.com *.googleadservices.com doubleclick.net *.doubleclick.net googletagservices.com *.googletagservices.com mercadolibre.com.uy *.mercadolibre.com.uy mercadolibre.cl *.mercadolibre.cl mercadolibre.com.ve *.mercadolibre.com.ve mercadolibre.com.pe *.mercadolibre.com.pe mercadolibre.com.bo *.mercadolibre.com.bo mercadolibre.com.gt *.mercadolibre.com.gt mercadolibre.com.hn *.mercadolibre.com.hn mercadolibre.com.sv *.mercadolibre.com.sv mercadolibre.com.ni *.mercadolibre.com.ni newrelic.com *.newrelic.com google.com *.google.com adsafeprotected.com *.adsafeprotected.com doubleverify.com *.doubleverify.com fullstory.com *.fullstory.com; report-uri https://events.mercadolibre.com/csp/reports?identifier=Avyj0s3p2xLmT5-RgQyIZUpiMPPIj-yXZLCxxnrr3OyTIo4PSsnS5jU9g3thAQWKptWJ&policy_id=34182&user_id=&request_id=7128542d-9e92-4d38-abd7-5fe40d00ac6c; report-to csp-endpoint-avyjspxlmtrgqyizupimppijyxzlcxxnrroytiopssnsjugthaqwkptwj
+content-security-policy-report-only: script-src 'nonce-oM0aPhV+H/rLgiodq4Bg/A==' 'strict-dynamic' 'unsafe-eval' 'unsafe-inline' https: 'report-sample'; base-uri 'none'; report-uri https://events.mercadolibre.com/csp/reports?identifier=Avyj0s3p2xLmT5-RgQyIZUpiMPPIj-yXZLCxxnrr3OyTIo4PSsnS5jU9g3thAQWKptWJ&policy_id=28711&user_id=&request_id=7128542d-9e92-4d38-abd7-5fe40d00ac6c; report-to csp-endpoint-avyjspxlmtrgqyizupimppijyxzlcxxnrroytiopssnsjugthaqwkptwj; object-src https://http2.mlstatic.com/ https://mlstaticquic-a.akamaihd.net/; frame-ancestors 'self' https://*.mercadolibre.cl:* https://*.mercadolibre.com:* https://*.mercadolibre.com.ve:* https://*.mercadolibre.com.ar:* https://*.mercadolivre.com.br:* https://*.mercadolibre.com.co:* https://*.mercadolibre.com.ec:* https://*.mercadolibre.com.mx:* https://*.mercadolibre.com.pe:* https://*.mercadolibre.com.uy:* https://*.mercadopago.cl:* https://*.mercadopago.com.ar:* https://*.mercadopago.com.br:* https://*.mercadopago.com.co:* https://*.mercadopago.com.mx:* https://*.mercadopago.com.pe:* https://*.mercadopago.com.uy:* https://*.mercadopago.com.ve:* https://*.mercadopago.com:* https://*.adminml.com:* https://*.mercadolibre.co.cr:* https://*.mercadolibre.com.pa:* https://*.mercadolibre.com.do:* https://*.mercadolibre.com.bo:* https://*.mercadolibre.com.py:* https://*.mercadolibre.com.gt:* https://*.mercadolibre.com.hn:* https://*.mercadolibre.com.ni:* https://*.mercadolibre.com.sv:* https://*.mercadopago.com.ec:* https://*.portalinmobiliario.com:* https://*.mercadolivre.com:*
+reporting-endpoints: csp-endpoint-avyjspxlmtrgqyizupimppijyxzlcxxnrroytiopssnsjugthaqwkptwj="https://events.mercadolibre.com/csp/v2/reports?identifier=Avyj0s3p2xLmT5-RgQyIZUpiMPPIj-yXZLCxxnrr3OyTIo4PSsnS5jU9g3thAQWKptWJ&user_id=&request_id=7128542d-9e92-4d38-abd7-5fe40d00ac6c"
+cache-control: private, max-age=0, no-cache, no-store, must-revalidate
+etag: W/"4bfd6-1T11eJAcASgtj874m/KM92kgEZw"
+vary: Accept-Encoding
+x-envoy-upstream-service-time: 216
+x-api-server-segment: legacy
+x-request-id: 7128542d-9e92-4d38-abd7-5fe40d00ac6c
+x-request-device-id: 7128542d-9e92-4d38-abd7-5fe40d00ac6c
+x-cache: Miss from cloudfront
+via: 1.1 ebc3ef89757e6411cff52dda2646da78.cloudfront.net (CloudFront)
+x-amz-cf-pop: GIG52-P3
+alt-svc: h3=":443"; ma=86400
+x-amz-cf-id: KnT3eLIWx_AnUwAjNbV0ja_Drck3DWG-hd4UfB-GHFsh_Lz3nP8yAA==
+

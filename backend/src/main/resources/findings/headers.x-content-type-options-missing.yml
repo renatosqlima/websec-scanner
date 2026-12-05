@@ -1,0 +1,13 @@
+checkId: headers.x-content-type-options-missing
+severity: LOW
+owasp: A02:2025
+title: X-Content-Type-Options ausente
+description: Falta o cabeçalho X-Content-Type-Options com o valor nosniff.
+impact: O navegador pode tentar adivinhar o tipo de um arquivo e executar como script algo que foi enviado como texto ou imagem.
+remediation:
+  nginx: 'add_header X-Content-Type-Options "nosniff" always;'
+  apache: 'Header always set X-Content-Type-Options "nosniff"'
+  spring: 'Ativo por padrão no Spring Security: http.headers(h -> h.contentTypeOptions(Customizer.withDefaults()))'
+  express: 'app.use(helmet.noSniff())'
+references:
+  - https://developer.mozilla.org/docs/Web/HTTP/Headers/X-Content-Type-Options

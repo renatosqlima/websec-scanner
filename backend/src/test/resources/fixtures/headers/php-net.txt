@@ -1,0 +1,25 @@
+HTTP/2 200 
+date: Sat, 05 Dec 2026 21:24:20 GMT
+content-type: text/html; charset=utf-8
+content-length: 69732
+vary: Accept-Encoding
+server: BunnyCDN-BS1-967
+cdn-pullzone: 5992589
+cdn-requestcountrycode: BR
+cache-control: public, max-age=300
+content-language: en
+last-modified: Sat, 05 Dec 2026 21:10:16 GMT
+strict-transport-security: max-age=15768000
+permissions-policy: interest-cohort=()
+x-frame-options: SAMEORIGIN
+link: <https://www.php.net/index>; rel=shorturl
+cdn-proxyver: 1.74
+cdn-requestpullcode: 200
+cdn-requestpullsuccess: True
+cdn-edgestorageid: 1317, 967
+cdn-cachedat: 12/05/2026 21:23:59
+cdn-status: 200
+cdn-requesttime: 0
+cdn-requestid: e4d7f3559380d922c1356dd329b84cdc
+cdn-cache: HIT
+

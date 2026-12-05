@@ -44,7 +44,12 @@ public class GuardedHttpClient {
         List<URI> visited = new ArrayList<>();
         ValidatedTarget current = target;
         while (true) {
-            HttpRequest request = HttpRequest.newBuilder(current.uri())
+            HttpRequest.Builder builder = HttpRequest.newBuilder(current.uri());
+            if ("http".equals(current.uri().getScheme())) {
+                // The JDK tries an h2c upgrade on plain HTTP, which some servers never answer.
+                builder.version(HttpClient.Version.HTTP_1_1);
+            }
+            HttpRequest request = builder
                     .GET()
                     .timeout(REQUEST_TIMEOUT)
                     .header("User-Agent", USER_AGENT)

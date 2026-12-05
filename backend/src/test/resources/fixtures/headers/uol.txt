@@ -1,0 +1,19 @@
+HTTP/2 200 
+content-type: text/html;charset=UTF-8
+content-length: 719150
+date: Sat, 05 Dec 2026 21:24:19 GMT
+server: marrakesh 1.25.0
+referrer-policy: no-referrer-when-downgrade
+content-security-policy: frame-ancestors 'self' *.intranet *.uolinc.com;
+strict-transport-security: max-age=31536000; includeSubDomains
+cache-control: no-transform, max-age=10, must-revalidate, proxy-revalidate
+last-modified: Sat, 05 Dec 2026 21:24:13 GMT
+expires: Sat, 05 Dec 2026 21:24:29 GMT
+etag: "3b4c34d64e14b8b44b0a55c5aac2aab2"
+vary: Accept-Encoding,User-Agent
+x-cache: Hit from cloudfront
+via: 1.1 278ff3e07431b719559cb030d32efde6.cloudfront.net (CloudFront)
+x-amz-cf-pop: GIG52-P2
+x-amz-cf-id: UFoM3x1aIGQ0Yzk6jJ6f5Xlaif2xOO9fcww7Dp2YApGoOrnnpHigJQ==
+age: 3
+

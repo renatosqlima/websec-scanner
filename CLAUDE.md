@@ -151,12 +151,16 @@ public interface ScannerModule {
 record ModuleFinding(String checkId, Severity severity, Map<String, Object> evidence, String fingerprintKey)
 ```
 
+Os módulos passivos leem a página pelo `ctx.page()` (`TargetPage`), que faz o GET uma vez por scan e é compartilhado entre eles; a lógica de análise fica numa classe pura (`HeadersAnalyzer`, `CookiesAnalyzer`), testada com fixtures. A evidência de cookies guarda só nome e atributos, nunca o valor. Se todos os módulos falharem (site inacessível), o scan fica `FAILED` em vez de receber nota.
+
+O catálogo (`finding/FindingCatalog`) é carregado na inicialização e o app não sobe se uma entrada estiver incompleta, com `owasp` fora do formato `Axx:2025` ou com o nome do arquivo diferente do `checkId`. A API devolve cada achado já com título, descrição, impacto, correção e referências do catálogo.
+
 O orquestrador (`scan/ScanOrchestrator`) recebe `List<ScannerModule>` por injeção e roda os compatíveis com o tipo do scan. O `fingerprint` é o SHA-256 de `módulo + checkId + fingerprintKey`, estável entre scans (base da comparação da Fase 4). Erros de módulo vão para `moduleErrors` com mensagem genérica em pt-BR; o log registra só a classe da exceção.
 
 | Módulo | Tipo | Ferramenta | Verifica |
 |---|---|---|---|
-| `headers` | PASSIVE | HttpClient | HSTS, CSP, X-Content-Type-Options, frame-ancestors/X-Frame-Options, Referrer-Policy, Permissions-Policy, versão exposta no header `Server`, redirecionamento HTTP→HTTPS |
-| `cookies` | PASSIVE | HttpClient | flags Secure, HttpOnly e SameSite |
+| `headers` | PASSIVE | `GuardedHttpClient` | HSTS, CSP, X-Content-Type-Options, frame-ancestors/X-Frame-Options, Referrer-Policy, Permissions-Policy, versão exposta no header `Server`, redirecionamento HTTP→HTTPS |
+| `cookies` | PASSIVE | `GuardedHttpClient` | flags Secure, HttpOnly e SameSite |
 | `tls` | PASSIVE | testssl.sh (`--jsonfile`) | versões de TLS, cifras fracas, certificado |
 | `email` | PASSIVE | dnsjava | SPF, DMARC e DKIM (seletores comuns) |
 | `js-libs` | PASSIVE | retire.js (`--outputformat json`) | bibliotecas JS com falhas conhecidas (baixa só os JS que a página referencia, via `TargetGuard`) |
@@ -207,7 +211,7 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 - Erros da API em `ProblemDetail` (RFC 9457), com mensagens em pt-BR.
 - Entidades JPA nunca saem pela API: sempre mapear para DTO.
 - Toda mudança de banco é uma migration Flyway nova; nunca editar uma migration já aplicada.
-- Cada módulo de scanner tem teste unitário do parser usando saída real da ferramenta salva em `src/test/resources/fixtures/<módulo>/`. Testes unitários nunca executam a ferramenta.
+- Cada módulo de scanner tem teste unitário do parser usando saída real da ferramenta salva em `src/test/resources/fixtures/<módulo>/`. Testes unitários nunca executam a ferramenta. Para `headers` e `cookies`, a fixture é a resposta real de `curl -s -o /dev/null -D -`, com o valor dos cookies trocado por `REDACTED`.
 
 **Frontend**
 - Chamadas à API só pelo cliente gerado + hooks do TanStack Query; nada de `fetch` solto.
@@ -242,7 +246,7 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 - [x] `TargetGuard` com testes cobrindo cada faixa bloqueada e redirecionamentos
 - [x] `ProcessRunner` com timeout e limite de saída
 - [x] `POST /api/scans` (só PASSIVE, anônimo) → fila → worker → status
-- [ ] Módulos `headers` e `cookies`
+- [x] Módulos `headers` e `cookies`
 - [ ] Módulo `tls`
 - [ ] Módulo `email`
 - [ ] Catálogo pt-BR dos achados desses módulos

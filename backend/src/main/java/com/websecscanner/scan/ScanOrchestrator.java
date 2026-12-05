@@ -30,7 +30,13 @@ public class ScanOrchestrator {
     public record DetectedFinding(String module, ModuleFinding finding, String fingerprint) {
     }
 
-    public record Outcome(List<DetectedFinding> findings, Map<String, String> moduleErrors) {
+    /** @param modulesRun how many modules supported the scan type and were started */
+    public record Outcome(List<DetectedFinding> findings, Map<String, String> moduleErrors, int modulesRun) {
+
+        /** Every module failed (usually the site could not be reached): there is no result to grade. */
+        public boolean allModulesFailed() {
+            return modulesRun > 0 && moduleErrors.size() == modulesRun;
+        }
     }
 
     private final List<ScannerModule> modules;
@@ -42,10 +48,12 @@ public class ScanOrchestrator {
     public Outcome run(ScanContext ctx) {
         Map<String, DetectedFinding> byFingerprint = new LinkedHashMap<>();
         Map<String, String> moduleErrors = new LinkedHashMap<>();
+        int modulesRun = 0;
         for (ScannerModule module : modules) {
             if (!module.supportedTypes().contains(ctx.type())) {
                 continue;
             }
+            modulesRun++;
             try {
                 List<ModuleFinding> found = module.scan(ctx);
                 for (ModuleFinding f : found == null ? List.<ModuleFinding>of() : found) {
@@ -58,7 +66,7 @@ public class ScanOrchestrator {
                 moduleErrors.put(module.id(), MODULE_ERROR_MESSAGE);
             }
         }
-        return new Outcome(List.copyOf(byFingerprint.values()), moduleErrors);
+        return new Outcome(List.copyOf(byFingerprint.values()), moduleErrors, modulesRun);
     }
 
     static String fingerprint(String module, ModuleFinding finding) {

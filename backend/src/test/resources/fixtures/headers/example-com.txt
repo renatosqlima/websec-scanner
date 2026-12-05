@@ -1,0 +1,12 @@
+HTTP/2 200 
+date: Sat, 05 Dec 2026 21:24:20 GMT
+content-type: text/html; charset=utf-8
+server: cloudflare
+last-modified: Fri, 04 Dec 2026 18:02:55 GMT
+allow: GET, HEAD
+accept-ranges: bytes
+age: 7455
+cf-cache-status: HIT
+cf-ray: a6561df9bc9c629b-BSB
+alt-svc: h3=":443"; ma=86400
+

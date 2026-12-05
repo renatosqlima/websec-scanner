@@ -1,0 +1,12 @@
+checkId: headers.csp-unsafe
+severity: LOW
+owasp: A02:2025
+title: CSP permissiva para scripts
+description: A política de segurança de conteúdo existe, mas libera scripts de forma ampla, com 'unsafe-inline' sem nonce ou hash, 'unsafe-eval', curingas como * e https:, ou sem nenhuma regra para scripts.
+impact: Um script injetado por XSS continua podendo rodar, e a CSP perde boa parte do efeito.
+remediation:
+  geral: 'Troque scripts inline por arquivos ou use nonce/hash com ''strict-dynamic''; remova ''unsafe-eval'' e curingas de script-src.'
+  nginx: 'add_header Content-Security-Policy "script-src ''self''; object-src ''none''; base-uri ''self''" always;'
+references:
+  - https://developer.mozilla.org/docs/Web/HTTP/Headers/Content-Security-Policy/script-src
+  - https://csp-evaluator.withgoogle.com/

@@ -1,5 +1,6 @@
 package com.websecscanner.scan;
 
+import com.websecscanner.finding.FindingCatalog;
 import com.websecscanner.finding.FindingRepository;
 import com.websecscanner.security.TargetGuard;
 import com.websecscanner.security.ValidatedTarget;
@@ -22,14 +23,16 @@ public class ScanService {
     private final ScanRepository scans;
     private final FindingRepository findings;
     private final ApplicationEventPublisher events;
+    private final FindingCatalog catalog;
     private final Clock clock;
 
     public ScanService(TargetGuard targetGuard, ScanRepository scans, FindingRepository findings,
-            ApplicationEventPublisher events, Clock clock) {
+            ApplicationEventPublisher events, FindingCatalog catalog, Clock clock) {
         this.targetGuard = targetGuard;
         this.scans = scans;
         this.findings = findings;
         this.events = events;
+        this.catalog = catalog;
         this.clock = clock;
     }
 
@@ -51,7 +54,9 @@ public class ScanService {
     @Transactional(readOnly = true)
     public ScanResponse getAnonymous(UUID id) {
         Scan scan = scans.findAnonymousById(id, clock.instant()).orElseThrow(ScanNotFoundException::new);
-        var found = findings.findByScanId(id).stream().map(FindingResponse::from).toList();
+        var found = findings.findByScanId(id).stream()
+                .map(f -> FindingResponse.from(f, catalog.find(f.getCheckId()).orElse(null)))
+                .toList();
         return ScanResponse.from(scan, found);
     }
 }

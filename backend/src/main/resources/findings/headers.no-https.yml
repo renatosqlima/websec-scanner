@@ -1,0 +1,13 @@
+checkId: headers.no-https
+severity: HIGH
+owasp: A04:2025
+title: Site sem HTTPS
+description: A página é servida por HTTP, sem criptografia, e não redireciona para HTTPS.
+impact: Qualquer pessoa na mesma rede (Wi-Fi público, provedor, proxy) pode ler e alterar o que trafega, inclusive senhas e cookies de sessão.
+remediation:
+  geral: 'Emita um certificado gratuito (Let''s Encrypt, por exemplo com o certbot) e sirva o site em HTTPS.'
+  nginx: 'server { listen 80; server_name exemplo.com; return 301 https://$host$request_uri; }'
+  spring: 'server.ssl.* no application.yml, ou TLS no proxy reverso com server.forward-headers-strategy=framework'
+references:
+  - https://letsencrypt.org/pt-br/getting-started/
+  - https://developer.mozilla.org/docs/Web/Security/Transport_Layer_Security

@@ -1,0 +1,13 @@
+checkId: cookies.secure-missing
+severity: MEDIUM
+owasp: A02:2025
+title: Cookie sem a flag Secure
+description: O cookie pode ser enviado pelo navegador também em conexões HTTP, sem criptografia.
+impact: Se alguém acessar o site por http://, o cookie trafega em texto aberto e pode ser capturado, inclusive cookies de sessão.
+remediation:
+  geral: 'Adicione o atributo Secure a todos os cookies de um site HTTPS.'
+  nginx: 'proxy_cookie_flags ~ secure;'
+  spring: 'server.servlet.session.cookie.secure=true'
+  express: 'res.cookie("nome", valor, { secure: true })'
+references:
+  - https://developer.mozilla.org/docs/Web/HTTP/Cookies#restrict_access_to_cookies

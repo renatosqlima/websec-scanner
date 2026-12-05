@@ -1,0 +1,25 @@
+HTTP/2 200 
+date: Sat, 05 Dec 2026 08:04:16 GMT
+cache-control: s-maxage=86400, must-revalidate, max-age=3600
+server: ATS/9.2.16
+etag: W/"1dd93-660f44c3396c0"
+last-modified: Mon, 23 Nov 2026 16:43:47 GMT
+content-type: text/html
+age: 48007
+accept-ranges: bytes
+x-cache: cp7006 miss, cp7006 hit/126879
+x-cache-status: hit-front
+strict-transport-security: max-age=106384710; includeSubDomains; preload
+report-to: { "group": "wm_nel", "max_age": 604800, "endpoints": [{ "url": "https://intake-logging.wikimedia.org/v1/events?stream=w3c.reportingapi.network_error&schema_uri=/w3c/reportingapi/network_error/1.0.0" }] }
+nel: { "report_to": "wm_nel", "max_age": 604800, "failure_fraction": 0.05, "success_fraction": 0.0}
+set-cookie: WMF-Last-Access=REDACTED;Path=/;HttpOnly;secure;Expires=Wed, 06 Jan 2027 12:00:00 GMT
+set-cookie: WMF-Last-Access-Global=REDACTED;Path=/;Domain=.wikipedia.org;HttpOnly;secure;Expires=Wed, 06 Jan 2027 12:00:00 GMT
+x-client-ip: 2804:14c:65d0:8344:b19a:a966:9610:a3f8
+set-cookie: GeoIP=REDACTED; Path=/; secure; Domain=.wikipedia.org
+set-cookie: NetworkProbeLimit=REDACTED;Path=/;Secure;SameSite=None;Max-Age=3600
+set-cookie: WMF-Uniq=REDACTED;Domain=.wikipedia.org;Path=/;HttpOnly;secure;SameSite=None;Expires=Sun, 05 Dec 2027 00:00:00 GMT
+content-length: 122259
+x-request-id: db803551-9c35-4ae0-956d-806dab461b33
+x-analytics: 
+server-timing: cache;desc="hit-front", host;desc="cp7006",co_id;desc="C3A87EEA0C359085C3CDFD845FF5F8D20CB022C6"
+

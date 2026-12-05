@@ -1,0 +1,11 @@
+checkId: headers.permissions-policy-missing
+severity: INFO
+owasp: A02:2025
+title: Permissions-Policy não definida
+description: O site não restringe recursos do navegador, como câmera, microfone e geolocalização.
+impact: Se um script de terceiros for comprometido, ele pode pedir acesso a esses recursos em nome do site.
+remediation:
+  nginx: 'add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;'
+  spring: 'http.headers(h -> h.permissionsPolicyHeader(p -> p.policy("camera=(), microphone=(), geolocation=()")))'
+references:
+  - https://developer.mozilla.org/docs/Web/HTTP/Headers/Permissions-Policy

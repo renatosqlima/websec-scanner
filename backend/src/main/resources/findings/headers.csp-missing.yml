@@ -1,0 +1,14 @@
+checkId: headers.csp-missing
+severity: MEDIUM
+owasp: A02:2025
+title: Content Security Policy (CSP) ausente
+description: O site não define uma política de segurança de conteúdo, que diz ao navegador de onde scripts, estilos e outros recursos podem vir.
+impact: Se houver uma falha de XSS, o navegador executa qualquer script injetado, sem uma segunda camada de defesa.
+remediation:
+  geral: 'Comece com Content-Security-Policy-Report-Only para ver o que seria bloqueado e depois troque para Content-Security-Policy.'
+  nginx: 'add_header Content-Security-Policy "default-src ''self''; object-src ''none''; base-uri ''self''; frame-ancestors ''self''" always;'
+  spring: 'http.headers(h -> h.contentSecurityPolicy(csp -> csp.policyDirectives("default-src ''self''; object-src ''none''")))'
+  express: 'app.use(helmet.contentSecurityPolicy())'
+references:
+  - https://developer.mozilla.org/docs/Web/HTTP/CSP
+  - https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html

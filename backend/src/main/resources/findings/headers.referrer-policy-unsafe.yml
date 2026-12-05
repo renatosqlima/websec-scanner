@@ -1,0 +1,11 @@
+checkId: headers.referrer-policy-unsafe
+severity: LOW
+owasp: A02:2025
+title: Referrer-Policy permissiva
+description: A Referrer-Policy está como unsafe-url ou no-referrer-when-downgrade, que enviam o endereço completo da página para outros sites.
+impact: Tokens, IDs e outros dados na URL podem vazar para sites de terceiros (anúncios, analytics, links externos).
+remediation:
+  nginx: 'add_header Referrer-Policy "strict-origin-when-cross-origin" always;'
+  spring: 'http.headers(h -> h.referrerPolicy(r -> r.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)))'
+references:
+  - https://developer.mozilla.org/docs/Web/HTTP/Headers/Referrer-Policy
