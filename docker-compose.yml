@@ -1,0 +1,118 @@
+# Full stack:                 docker compose up --build
+# Local dev dependencies only: docker compose up -d postgres rabbitmq zap
+#
+# Networks:
+#   backend-net -> postgres, rabbitmq, backend
+#   scan-net    -> zap, backend (ZAP never reaches Postgres or RabbitMQ)
+#   web         -> nginx, backend
+# Only nginx is published to the outside. The other ports bind to 127.0.0.1, for local dev only.
+name: websec-scanner
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks: [backend-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4.2-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?set in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?set in .env}
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitdata:/var/lib/rabbitmq
+    networks: [backend-net]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  zap:
+    image: zaproxy/zap-stable:2.17.1
+    command:
+      - zap.sh
+      - -daemon
+      - -host
+      - 0.0.0.0
+      - -port
+      - "8090"
+      - -config
+      - api.key=${ZAP_API_KEY:?set in .env}
+      - -config
+      - api.addrs.addr.name=.*
+      - -config
+      - api.addrs.addr.regex=true
+    ports:
+      - "127.0.0.1:8090:8090"
+    networks: [scan-net]
+    healthcheck:
+      # The image's default check targets port 8080.
+      test: ["CMD-SHELL", "curl --silent --output /dev/null --fail http://localhost:8090/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
+
+  backend:
+    # All-in-one mode (api + worker). The worker target carries the scanner tools.
+    build:
+      context: ./backend
+      target: worker
+    environment:
+      SPRING_PROFILES_ACTIVE: api,worker
+      SPRING_FLYWAY_ENABLED: "true"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+      ZAP_URL: http://zap:8090
+      ZAP_API_KEY: ${ZAP_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [backend-net, scan-net, web]
+    restart: unless-stopped
+
+  nginx:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "80:80"
+    depends_on: [backend]
+    networks: [web]
+    restart: unless-stopped
+
+networks:
+  backend-net:
+  scan-net:
+  web:
+
+volumes:
+  pgdata:
+  rabbitdata:

@@ -1,0 +1,278 @@
+# CLAUDE.md — websec-scanner
+
+> Nome provisório. Plataforma gratuita (projeto de estudo) que testa a segurança de aplicações web e gera um relatório em português com o que precisa ser corrigido.
+
+## Visão geral
+
+O usuário informa a URL da aplicação. A plataforma roda uma série de verificações (módulos), junta os resultados num formato único de achado, calcula uma nota de A a F e mostra um relatório (tela + PDF) com explicação e correção para cada problema.
+
+- Projeto sem cobrança: nada de planos, pagamentos ou billing.
+- Público: devs, freelancers, pequenas empresas e agências.
+- Textos para o usuário (UI, relatórios, catálogo de achados) em **pt-BR**. Código, nomes de classes, variáveis e commits em **inglês**.
+- Referência de categorias: **OWASP Top 10:2025** (`A01:2025` ... `A10:2025`).
+
+## Regras de segurança (não negociáveis)
+
+Esta ferramenta envia tráfego para sites de terceiros. Estas regras valem para todo o código, sempre. Nunca enfraqueça uma delas para "fazer um teste passar". Em dúvida entre uma funcionalidade e estas regras, as regras vencem: pergunte antes.
+
+1. **Scan ativo só em domínio verificado.** Scans `ACTIVE` exigem que o usuário prove ser dono do host, por registro DNS TXT em `_websec-verify.<host>` ou pelo arquivo `https://<host>/.well-known/websec-verify.txt`, contendo o token gerado para ele. A verificação vale para o host exato (`www.exemplo.com` ≠ `exemplo.com`) e é checada de novo no worker imediatamente antes de cada scan ativo. Scans `PASSIVE` (só o que um navegador comum buscaria) podem rodar em qualquer URL pública, com limite de uso.
+2. **Proteção contra SSRF.** Todo alvo passa pelo `TargetGuard` na API **e** no worker:
+   - aceitar só `http`/`https` nas portas 80/443;
+   - resolver o DNS e rejeitar se *qualquer* IP for loopback, privado (`10/8`, `172.16/12`, `192.168/16`), link-local (`169.254/16`, inclui metadados de nuvem), CGNAT (`100.64/10`), multicast, `0.0.0.0` ou equivalentes IPv6 (`::1`, `fc00::/7`, `fe80::/10`);
+   - revalidar a cada redirecionamento;
+   - o container do ZAP fica numa rede Docker separada (`scan-net`), sem acesso a Postgres e RabbitMQ.
+   - Única exceção: no perfil `test`, a propriedade `scanner.test-allowlist` libera o host do alvo de testes (Juice Shop). Nunca habilitar fora dos testes.
+3. **Processos externos** só pelo `ProcessRunner`: `ProcessBuilder` com lista de argumentos (nunca `sh -c` nem concatenação de strings), alvo já normalizado pelo `TargetGuard`, timeout obrigatório com `destroyForcibly()`, limite de tamanho da saída e diretório temporário por scan, apagado ao final.
+4. **Intensidade controlada.** Um scan por worker (`prefetch = 1`), timeout global de 30 min por scan, rate limit nas ferramentas (Nuclei `-rate-limit`, poucas threads no ZAP), nenhum template de DoS ou intrusivo do Nuclei, política de scan ativo do ZAP conservadora e spider restrito ao host do alvo.
+5. **Isolamento entre usuários.** Toda consulta a `Target`, `Scan` e `Finding` filtra pelo dono autenticado. Scans anônimos só são acessíveis pelo ID (UUID aleatório) e expiram em 7 dias. Todo endpoint novo precisa de teste provando que o usuário A não acessa dados do usuário B.
+6. **Sessão e CSRF.** Login OAuth2 no Spring Security com cookie de sessão `HttpOnly`, `Secure` e `SameSite=Lax`. CSRF ativo com `CookieCsrfTokenRepository`; o frontend envia o header `X-XSRF-TOKEN`. Nunca guardar tokens em `localStorage`.
+7. **Segredos** só por variável de ambiente. `.env` nunca vai para o git; manter `.env.example` com placeholders.
+8. **Serviços internos fechados.** Postgres, RabbitMQ (inclusive o painel), API do ZAP e a porta 8080 do Spring nunca ficam expostos à internet; só o Nginx (80/443). A API do ZAP exige `ZAP_API_KEY`.
+9. **Logs** sem tokens, cookies, headers de autorização ou corpo de respostas dos alvos. Evidência fica no banco, não no log.
+
+## Stack
+
+**Backend:** Java 25 · Spring Boot 4.x (última estável) · Maven (`./mvnw`)
+- Spring Web, Spring Data JPA, PostgreSQL, Flyway
+- Spring AMQP + RabbitMQ
+- Spring Security (OAuth2 login com GitHub e Google)
+- springdoc-openapi (contrato da API, usado para gerar o cliente TS)
+- Bucket4j (limite de uso) · Cloudflare Turnstile (anti-robô nos scans anônimos)
+- dnsjava (verificação de domínio, SPF/DMARC/DKIM)
+- zap-clientapi (controle do ZAP)
+- OpenHTMLtoPDF + Thymeleaf (**apenas** para o template do PDF, não para telas)
+- Testes: JUnit 5, AssertJ, Testcontainers (Postgres, RabbitMQ)
+
+**Ferramentas no worker:** Nuclei · testssl.sh · retire.js (Node) · OWASP ZAP (container próprio, modo daemon)
+
+**Frontend:** Vite + React + TypeScript 6.0 (o typescript-eslint ainda não suporta o TS 7) · React Router · TanStack Query · Tailwind + shadcn/ui · Recharts · React Hook Form + Zod · orval (cliente gerado do OpenAPI) · Vitest + Testing Library · ESLint + Prettier
+
+**Infra:** Docker Compose · Nginx (serve o React e faz proxy de `/api`) · OWASP Juice Shop como alvo vulnerável para testes
+
+## Arquitetura
+
+```
+React (Nginx) ──/api──▶ Spring [perfil api] ──▶ PostgreSQL
+                              │ publica ScanRequestedMessage(scanId)
+                              ▼
+                     RabbitMQ: scan.requested  (+ scan.requested.dlq)
+                              │ prefetch=1, ack manual
+                              ▼
+                     Spring [perfil worker] ──▶ ScannerModules ──▶ Nuclei / testssl.sh / retire.js / ZAP
+                              │ salva achados + nota
+                              ▼
+                          PostgreSQL ◀── React consulta o status (polling)
+```
+
+**Fluxo de um scan**
+1. `POST /api/scans` → `TargetGuard` valida o alvo → checa limite de uso e, se for ativo, a verificação do domínio → cria `Scan` com status `PENDING` → publica só o `scanId` na fila.
+2. O worker consome a mensagem. Se o scan não estiver `PENDING`, ignora (idempotência). Senão, muda para `RUNNING` e roda os módulos compatíveis com o tipo do scan. Se um módulo falhar, o erro é registrado em `moduleErrors` e os outros seguem.
+3. Os achados são deduplicados por `fingerprint`, a nota é calculada, o status vira `COMPLETED` e a mensagem recebe ack.
+4. Depois de 3 falhas, a mensagem vai para `scan.requested.dlq` e o scan fica `FAILED`.
+
+**Um só app Spring, dois perfis**
+- `api`: controllers REST, autenticação, publicação na fila.
+- `worker`: `@RabbitListener` e módulos de scanner.
+- Os dois perfis juntos formam o modo "tudo em um" (dev local e VPS de 4 GB). Com 8 GB, sobem dois containers da mesma base com perfis diferentes; o container worker roda com `SPRING_FLYWAY_ENABLED=false`.
+- `backend/Dockerfile` é multi-stage, com os targets `api` (só JRE) e `worker` (JRE + Nuclei, testssl.sh e Node/retire.js).
+
+## Estrutura do repositório
+
+```
+.
+├── CLAUDE.md
+├── docker-compose.yml           # stack completa
+├── docker-compose.test.yml      # Juice Shop como alvo de testes
+├── .env.example
+├── backend/
+│   ├── pom.xml
+│   ├── Dockerfile               # targets: api, worker
+│   └── src/main/
+│       ├── java/com/websecscanner/   # pacote base provisório
+│       │   ├── auth/            # OAuth2, usuário, sessão
+│       │   ├── target/          # alvos e verificação de domínio
+│       │   ├── scan/            # Scan, producer/consumer da fila, orquestrador
+│       │   ├── finding/         # Finding, catálogo, GradeCalculator
+│       │   ├── scanner/         # ScannerModule + um subpacote por módulo
+│       │   ├── report/          # geração do PDF
+│       │   ├── security/        # TargetGuard, ProcessRunner, rate limit
+│       │   └── config/
+│       └── resources/
+│           ├── db/migration/    # Flyway: V1__..., V2__...
+│           ├── findings/        # catálogo pt-BR, um YAML por checkId
+│           └── templates/pdf/   # Thymeleaf só para o PDF
+├── frontend/
+│   └── src/
+│       ├── api/                 # gerado pelo orval, não editar à mão
+│       ├── features/            # scan, report, targets, auth
+│       ├── components/ui/       # shadcn/ui
+│       └── routes/
+└── infra/
+    └── nginx/
+```
+
+## Modelo de domínio
+
+- **User:** id, provider, providerId, email, name, createdAt
+- **Target:** id, ownerId, host (exato, normalizado, minúsculo), verificationToken, verificationMethod (`DNS_TXT` | `WELL_KNOWN_FILE`), verifiedAt
+- **Scan:** id (UUID), ownerId (nulo se anônimo), url, host, type (`PASSIVE` | `ACTIVE`), status (`PENDING` | `RUNNING` | `COMPLETED` | `FAILED`), score, grade, moduleErrors (JSONB), createdAt, startedAt, finishedAt, expiresAt
+- **Finding:** id, scanId, module, checkId, severity (`CRITICAL` | `HIGH` | `MEDIUM` | `LOW` | `INFO`), owaspCategory (ex.: `A02:2025`), evidence (JSONB), fingerprint
+
+**Formato único de achado.** O módulo devolve só `checkId`, severidade e evidência. Título, explicação, impacto e correção vêm do catálogo `findings/<checkId>.yml` e nunca são escritos dentro do módulo:
+
+```yaml
+checkId: headers.hsts-missing
+severity: MEDIUM
+owasp: A02:2025
+title: Cabeçalho HSTS ausente
+description: O site não obriga o navegador a usar sempre HTTPS.
+impact: Um atacante na mesma rede pode forçar a conexão sem criptografia.
+remediation:
+  nginx: 'add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;'
+  spring: 'http.headers(h -> h.httpStrictTransportSecurity(...))'
+references:
+  - https://developer.mozilla.org/docs/Web/HTTP/Headers/Strict-Transport-Security
+```
+
+## Módulos de scanner
+
+```java
+public interface ScannerModule {
+    String id();                      // "headers", "tls", "nuclei"...
+    Set<ScanType> supportedTypes();   // PASSIVE, ACTIVE
+    List<Finding> scan(ScanContext ctx) throws ScannerException;
+}
+```
+
+O orquestrador recebe `List<ScannerModule>` por injeção e roda os compatíveis com o tipo do scan.
+
+| Módulo | Tipo | Ferramenta | Verifica |
+|---|---|---|---|
+| `headers` | PASSIVE | HttpClient | HSTS, CSP, X-Content-Type-Options, frame-ancestors/X-Frame-Options, Referrer-Policy, Permissions-Policy, versão exposta no header `Server`, redirecionamento HTTP→HTTPS |
+| `cookies` | PASSIVE | HttpClient | flags Secure, HttpOnly e SameSite |
+| `tls` | PASSIVE | testssl.sh (`--jsonfile`) | versões de TLS, cifras fracas, certificado |
+| `email` | PASSIVE | dnsjava | SPF, DMARC e DKIM (seletores comuns) |
+| `js-libs` | PASSIVE | retire.js (`--outputformat json`) | bibliotecas JS com falhas conhecidas (baixa só os JS que a página referencia, via `TargetGuard`) |
+| `nuclei` | ACTIVE | Nuclei (`-jsonl`) | tecnologias e versões, CVEs, arquivos e painéis expostos, configurações inseguras |
+| `zap` | ACTIVE | ZAP (spider + active scan) | injeção, XSS e demais testes de aplicação |
+| `safe-browsing` | PASSIVE | Google Safe Browsing API | site em lista de bloqueio (fase 5) |
+
+## Nota (A–F)
+
+Regra inicial: a pontuação começa em 100 e cada `checkId` distinto desconta uma vez: CRITICAL −40, HIGH −15, MEDIUM −5, LOW −1, INFO 0 (mínimo 0). Nota: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, F < 60. Se a regra mudar, atualizar aqui e nos testes do `GradeCalculator`.
+
+## Comandos
+
+Criados na Fase 0.
+
+```bash
+# dependências locais
+docker compose up -d postgres rabbitmq zap
+
+# backend em modo "tudo em um"
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=api,worker
+./mvnw verify                  # rodar antes de concluir qualquer tarefa
+
+# frontend
+cd frontend
+npm install
+npm run dev                    # http://localhost:5173, proxy /api → :8080
+npm run generate:api           # regenera o cliente a partir de /v3/api-docs; rodar após mudar a API
+npm run lint && npm test
+
+# stack completa
+docker compose up --build
+
+# alvo vulnerável para testes de integração
+docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localhost:3000
+```
+
+**Configuração local:** `cp .env.example .env` e troque os valores. O backend lê o `.env` da raiz (`spring.config.import`); no Docker as mesmas chaves chegam como variáveis de ambiente. Redes do Compose: `backend-net` (Postgres, RabbitMQ, backend), `scan-net` (ZAP, backend) e `web` (Nginx, backend). Fora o Nginx, as portas só escutam em `127.0.0.1`.
+
+**Portas:** Spring 8080 · Vite 5173 · ZAP 8090 (interna) · RabbitMQ 5672 / painel 15672 (só local) · Postgres 5432 (só local) · Juice Shop 3000.
+
+## Convenções
+
+**Java**
+- Pacotes por funcionalidade (como na estrutura acima), não por camada.
+- Records para DTOs e mensagens da fila; injeção por construtor; sem Lombok.
+- Erros da API em `ProblemDetail` (RFC 9457), com mensagens em pt-BR.
+- Entidades JPA nunca saem pela API: sempre mapear para DTO.
+- Toda mudança de banco é uma migration Flyway nova; nunca editar uma migration já aplicada.
+- Cada módulo de scanner tem teste unitário do parser usando saída real da ferramenta salva em `src/test/resources/fixtures/<módulo>/`. Testes unitários nunca executam a ferramenta.
+
+**Frontend**
+- Chamadas à API só pelo cliente gerado + hooks do TanStack Query; nada de `fetch` solto.
+- Código organizado por feature em `src/features/<feature>`.
+- Nunca editar `src/api/` à mão.
+- Status do scan: polling a cada 2–3 s enquanto `PENDING`/`RUNNING`; parar quando concluir.
+
+**Geral**
+- Commits no padrão Conventional Commits (`feat:`, `fix:`, `chore:`, `test:`...).
+- Não adicionar dependência nova sem explicar o motivo.
+
+## Como trabalhar neste repositório
+
+- Seguir o roadmap fase por fase; não adiantar fases sem pedido.
+- Antes de concluir uma tarefa, `./mvnw verify` e `npm run lint && npm test` precisam passar.
+- Ao concluir um item do roadmap, marcar o checkbox abaixo.
+- Para adicionar um módulo de scanner: (1) implementar `ScannerModule`; (2) escrever o parser com teste usando fixture; (3) criar as entradas no catálogo `findings/`; (4) adicionar a linha na tabela de módulos acima.
+- Se uma decisão de arquitetura mudar, atualizar este arquivo no mesmo commit.
+
+## Roadmap
+
+### Fase 0: Fundação
+- [x] Estrutura do repositório (backend Maven + frontend Vite)
+- [x] docker-compose com Postgres, RabbitMQ e ZAP (rede `scan-net`); `.env.example`
+- [x] Spring Boot com perfis `api` e `worker`; health check (Actuator)
+- [x] Flyway V1 (tabelas `scan` e `finding`)
+- [x] Filas `scan.requested` e `scan.requested.dlq` declaradas
+- [x] React com rotas, Tailwind e shadcn/ui; proxy `/api` no Vite
+- [x] CI no GitHub Actions rodando build, lint e testes
+
+### Fase 1: Primeiro scan passivo (sem login)
+- [ ] `TargetGuard` com testes cobrindo cada faixa bloqueada e redirecionamentos
+- [ ] `ProcessRunner` com timeout e limite de saída
+- [ ] `POST /api/scans` (só PASSIVE, anônimo) → fila → worker → status
+- [ ] Módulos `headers` e `cookies`
+- [ ] Módulo `tls`
+- [ ] Módulo `email`
+- [ ] Catálogo pt-BR dos achados desses módulos
+- [ ] `GradeCalculator` com testes
+- [ ] Telas: campo de URL → página do scan com progresso → relatório agrupado por severidade e categoria OWASP
+- [ ] Limite de uso por IP (Bucket4j) + Turnstile
+- [ ] Expiração de scans anônimos (7 dias)
+
+### Fase 2: Contas e verificação de domínio
+- [ ] Login OAuth2 (GitHub e Google), sessão + CSRF
+- [ ] Cadastro de alvos e verificação por DNS TXT e `.well-known`
+- [ ] Histórico de scans do usuário
+- [ ] Testes de isolamento entre usuários em todos os endpoints
+
+### Fase 3: Scan ativo
+- [ ] Revalidação da verificação no worker antes de cada scan ativo
+- [ ] Módulo `js-libs`
+- [ ] Módulo `nuclei` (sem templates de DoS ou intrusivos, com rate limit)
+- [ ] Módulo `zap` (spider restrito ao host, política conservadora)
+- [ ] Timeout global, retry e DLQ testados
+- [ ] Testes de integração contra o Juice Shop (perfil `test`)
+
+### Fase 4: Relatório
+- [ ] PDF do relatório
+- [ ] Gráfico de evolução da nota (Recharts)
+- [ ] Comparação entre scans: achados novos, corrigidos e persistentes
+
+### Fase 5: Extras (opcional)
+- [ ] Módulo `safe-browsing`
+- [ ] Lighthouse (desempenho e acessibilidade)
+- [ ] Progresso em tempo real via SSE
+- [ ] Scans agendados (monitoramento semanal)
+- [ ] Scan autenticado (controle de acesso com duas contas)
+
+## Fora de escopo
+
+- Cobrança, planos e pagamentos
+- Teste de carga ou DDoS (só no futuro, com opt-in explícito do dono do site)
+- Scan de redes, IPs ou portas arbitrárias: apenas aplicações web em 80/443
+- App mobile

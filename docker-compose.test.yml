@@ -1,0 +1,9 @@
+# Vulnerable target for integration tests (Spring profile `test` only): http://localhost:3000
+# Bound to localhost: never expose it.
+name: websec-scanner-test
+
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    ports:
+      - "127.0.0.1:3000:3000"

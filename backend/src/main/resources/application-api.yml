@@ -1,0 +1,7 @@
+# Profile `api`: REST controllers, authentication and queue publishing.
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+  paths-to-match: /api/**

@@ -1,0 +1,9 @@
+# Profile `worker`: @RabbitListener consumers and scanner modules.
+spring:
+  rabbitmq:
+    listener:
+      simple:
+        prefetch: 1
+        acknowledge-mode: manual
+        concurrency: 1
+        max-concurrency: 1

@@ -1,0 +1,47 @@
+# Shared configuration for every profile.
+# Activate `api`, `worker` or both (all-in-one mode): -Dspring-boot.run.profiles=api,worker
+spring:
+  application:
+    name: websec-scanner
+  config:
+    # Local dev: reads the root .env (never committed). In containers the same keys come as env vars.
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:websec}
+    username: ${POSTGRES_USER:websec}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_DEFAULT_USER:websec}
+    password: ${RABBITMQ_DEFAULT_PASS:}
+
+server:
+  port: 8080
+  forward-headers-strategy: framework
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
