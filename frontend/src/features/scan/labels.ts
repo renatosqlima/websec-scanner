@@ -52,6 +52,7 @@ export const MODULE_LABEL: Record<string, string> = {
   'js-secrets': 'Chaves expostas no JavaScript',
   content: 'Conteúdo da página (SRI e conteúdo misto)',
   dns: 'DNS (CAA e DNSSEC)',
+  cors: 'CORS',
   nuclei: 'Nuclei',
   zap: 'ZAP',
   'safe-browsing': 'Google Safe Browsing',

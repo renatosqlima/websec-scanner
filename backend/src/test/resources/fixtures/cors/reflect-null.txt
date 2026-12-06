@@ -1,0 +1,8 @@
+HTTP/1.0 200 OK
+Server: BaseHTTP/0.6 Python/3.9.6
+Date: Sun, 06 Dec 2026 16:09:53 GMT
+Content-Type: application/json
+Access-Control-Allow-Origin: null
+Access-Control-Allow-Credentials: true
+Vary: Origin
+

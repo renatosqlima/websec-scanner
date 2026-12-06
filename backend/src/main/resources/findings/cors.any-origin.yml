@@ -1,0 +1,10 @@
+checkId: cors.any-origin
+severity: LOW
+owasp: A01:2025
+title: CORS repete qualquer origem (sem credenciais)
+description: O site devolve em Access-Control-Allow-Origin qualquer origem recebida, mas sem permitir credenciais. A evidência mostra a URL e a resposta.
+impact: Outros sites conseguem ler essas respostas, mas sem os cookies do visitante. O risco existe se a resposta tiver dados que dependem da rede de quem acessa (intranet, IP liberado) ou se um dia as credenciais forem liberadas.
+remediation:
+  geral: 'Se a resposta é pública, prefira Access-Control-Allow-Origin * (que nunca vale com cookies). Se não é, permita só uma lista fixa de origens.'
+references:
+  - https://developer.mozilla.org/docs/Web/HTTP/CORS

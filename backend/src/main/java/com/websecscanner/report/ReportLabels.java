@@ -34,6 +34,7 @@ public final class ReportLabels {
             Map.entry("js-secrets", "Chaves expostas no JavaScript"),
             Map.entry("content", "Conteúdo da página (SRI e conteúdo misto)"),
             Map.entry("dns", "DNS (CAA e DNSSEC)"),
+            Map.entry("cors", "CORS"),
             Map.entry("nuclei", "Nuclei"),
             Map.entry("zap", "ZAP"),
             Map.entry("safe-browsing", "Google Safe Browsing"),
