@@ -153,6 +153,21 @@ class ZapModuleSessionTest {
     }
 
     @Test
+    void openApiOperationsAreSentToZapBeforeTheSpider() throws Exception {
+        server.createContext("/v3/api-docs", ex -> send(ex, """
+                {"openapi":"3.0.0","paths":{"/api/items/{id}":{"get":{},"delete":{}},
+                 "/api/items":{"post":{"requestBody":{"content":{"application/json":{"schema":
+                   {"properties":{"name":{"type":"string"}}}}}}}},"/api/logout":{"post":{}}}}"""));
+
+        module.scan(context(null));
+
+        assertThat(named("core/sendRequest")).extracting(c -> c.params().get("request").lines().findFirst().orElseThrow())
+                .containsExactly("GET " + base + "/api/items/1 HTTP/1.1", "POST " + base + "/api/items HTTP/1.1");
+        List<String> order = calls.stream().map(Call::name).toList();
+        assertThat(order.lastIndexOf("core/sendRequest")).isLessThan(order.indexOf("spider/scan"));
+    }
+
+    @Test
     void riskyUrlsAreExcluded() {
         Pattern risky = Pattern.compile(ZapModule.riskyRegex("https://loja.exemplo.com"));
         assertThat(risky.matcher("https://loja.exemplo.com/logout").matches()).isTrue();

@@ -11,6 +11,7 @@ import com.websecscanner.scanner.access.ScanCredentials;
 import com.websecscanner.scanner.access.SessionLogin;
 import com.websecscanner.scanner.access.SessionLogin.Session;
 import com.websecscanner.security.GuardedHttpClient;
+import com.websecscanner.security.GuardedResponse;
 import com.websecscanner.security.TargetGuard;
 import com.websecscanner.security.TargetRejectedException;
 import com.websecscanner.security.ValidatedTarget;
@@ -47,6 +48,11 @@ import tools.jackson.databind.JsonNode;
  * or password/e-mail changes are excluded from the context, the spider and the active scan, and the
  * spider does not submit POST forms. The session never goes to the database or the log, ZAP gets
  * it by POST, and the rule is removed at the end (and any left over, before each scan).
+ *
+ * <p>When the site publishes an OpenAPI/Swagger document at a usual path (fetched by the worker
+ * through the guarded client, same origin only), its GET, POST, PUT and PATCH operations become
+ * sample requests in ZAP before the spiders run, so the active scan also attacks API endpoints no
+ * link points to. DELETE operations and risky URLs are left out.
  */
 @Component
 @Profile("worker")
@@ -76,6 +82,8 @@ public class ZapModule implements ScannerModule {
     /** Paths and parameters an authenticated scan never touches: they end the session or change the account. */
     static final String RISKY_WORDS = "log-?out|sign-?out|log-?off|sair|delete|remove|destroy|excluir|apagar"
             + "|deactivate|desativar|unsubscribe|password|passwd|senha|reset|change-?email|alterar-?email";
+
+    static final Duration OPENAPI_BUDGET = Duration.ofMinutes(2);
 
     private final ZapClient zap;
     private final GuardedHttpClient http;
@@ -134,6 +142,8 @@ public class ZapModule implements ScannerModule {
                     zap.action("core", "accessUrl", params("url", page, "followRedirects", "false"));
                 }
             }
+
+            seedOpenApi(origin);
 
             String spiderId = zap.action("spider", "scan", params("url", url, "maxChildren", "50", "recurse", "true",
                     "contextName", contextName, "subtreeOnly", "false")).path("scan").asString();
@@ -197,6 +207,51 @@ public class ZapModule implements ScannerModule {
             }
         }
         return pages;
+    }
+
+    /** Sends the sample requests of the site's OpenAPI document to ZAP, if there is one. */
+    private void seedOpenApi(String origin) throws ScannerException {
+        Instant deadline = Instant.now().plus(OPENAPI_BUDGET);
+        Optional<JsonNode> spec = findSpec(origin, deadline);
+        if (spec.isEmpty()) {
+            return;
+        }
+        List<OpenApiSeeds.Seed> seeds = OpenApiSeeds.from(spec.get(), origin, Pattern.compile(riskyRegex(origin)));
+        log.info("OpenAPI document found: {} sample requests", seeds.size());
+        for (OpenApiSeeds.Seed seed : seeds) {
+            if (Instant.now().isAfter(deadline)) {
+                return;
+            }
+            try {
+                zap.action("core", "sendRequest", params("request", seed.raw(), "followRedirects", "false"));
+            } catch (ScannerException e) {
+                // One request ZAP could not send does not stop the scan.
+            }
+        }
+    }
+
+    private Optional<JsonNode> findSpec(String origin, Instant deadline) throws ScannerException {
+        for (String path : OpenApiSeeds.SPEC_PATHS) {
+            if (Instant.now().isAfter(deadline)) {
+                break;
+            }
+            try {
+                GuardedResponse response = http.exchange(guard.validate(origin + path), "GET",
+                        Map.of("Accept", "application/json, application/yaml;q=0.9, */*;q=0.5"), null);
+                if (response.statusCode() == 200) {
+                    Optional<JsonNode> spec = OpenApiSeeds.parse(response.body());
+                    if (spec.isPresent()) {
+                        return spec;
+                    }
+                }
+            } catch (IOException | TargetRejectedException e) {
+                // try the next path
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new ScannerException("Interrupted", e);
+            }
+        }
+        return Optional.empty();
     }
 
     /** URLs of the origin whose path or query has a risky word. */
@@ -328,7 +383,7 @@ public class ZapModule implements ScannerModule {
         }
         try {
             // Drops the site's history and alerts, so the next scan of the same host starts clean.
-            zap.action("core", "deleteSiteNode", params("url", origin + "/"));
+            zap.action("core", "deleteSiteNode", params("url", origin));
         } catch (ScannerException e) {
             log.warn("Could not clear ZAP site data: {}", e.getClass().getSimpleName());
         }
