@@ -8,6 +8,7 @@ export interface TurnstileApi {
       'expired-callback'?: () => void
       'error-callback'?: () => void
       language?: string
+      theme?: 'light' | 'dark' | 'auto'
       action?: string
     },
   ): string

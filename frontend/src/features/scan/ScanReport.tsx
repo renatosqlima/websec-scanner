@@ -46,7 +46,9 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
             {SCAN_TYPE_LABEL[scan.type] ?? 'Scan'}
             {scan.authenticated ? ' autenticado' : ''}
           </p>
-          <h1 className="page-title break-words">Relatório de {scan.host}</h1>
+          <h1 className="font-display text-3xl leading-tight font-light tracking-[-0.03em] break-words sm:text-4xl">
+            Relatório de {scan.host}
+          </h1>
           <p className="text-sm text-muted-foreground">
             Pontuação {scan.score ?? 0} de 100 · concluído em {formatDateTime(scan.finishedAt)}
           </p>

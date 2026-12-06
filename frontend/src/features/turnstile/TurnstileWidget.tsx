@@ -28,6 +28,7 @@ export function TurnstileWidget({ siteKey, onToken, resetKey }: Props) {
           sitekey: siteKey,
           action: 'scan',
           language: 'pt-br',
+          theme: 'dark',
           callback: (token) => onTokenRef.current(token),
           'expired-callback': () => onTokenRef.current(null),
           'error-callback': () => onTokenRef.current(null),
