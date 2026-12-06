@@ -33,6 +33,7 @@ public final class ReportLabels {
             "js-libs", "Bibliotecas JavaScript",
             "nuclei", "Nuclei",
             "zap", "ZAP",
+            "safe-browsing", "Google Safe Browsing",
             "domain", "Verificação do domínio");
 
     public static final Map<String, String> SCAN_TYPE = Map.of(

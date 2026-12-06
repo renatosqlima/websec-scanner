@@ -176,6 +176,8 @@ O módulo `nuclei` (só ACTIVE) usa os templates fixados na imagem (`NUCLEI_TEMP
 
 O módulo `zap` (só ACTIVE) fala com a API JSON do ZAP por um cliente próprio (`ZapClient`, JDK HttpClient; o `zap-clientapi` não foi usado para não trazer mais uma dependência por meia dúzia de chamadas). Cada scan cria um contexto `websec-<scanId>` que inclui só a origem exata do alvo, roda o spider tradicional (2 min) e o AJAX spider (2 min, 1 navegador; necessário em SPAs, desligável com `scanner.modules.zap.ajax-spider=false`) e o scan ativo com a política `websec-conservative` (força LOW, limiar MEDIUM, 2 threads, 100 ms entre requisições, 10 min no máximo) sem as regras de `ZapModule.DISABLED_RULES` (DoS, Heartbleed, SQLi por tempo, XSS persistente, Log4Shell/OAST, metadados de nuvem, alfa/beta). No fim, o contexto e os dados do site são apagados do ZAP. As opções do ZAP são globais: um ZAP por worker. O `ZapAlertParser` ignora confiança baixa e os alertas passivos que repetem `headers`/`cookies`; ataques viram achado por regra + caminho + parâmetro (SQLi e injeção de código com risco alto são CRITICAL); outros alertas médios/altos viram um `zap.other` por regra, com o número de ocorrências.
 
+O módulo `safe-browsing` (PASSIVE e ACTIVE) consulta só o Google, nunca o site: um `GET https://safebrowsing.googleapis.com/v5/urls:search` com a URL do scan e a página inicial do host, chave no header `X-Goog-Api-Key` (fora da URL e dos logs). Ameaça encontrada vira um único `safe-browsing.listed` CRITICAL com os tipos e as URLs marcadas; resposta diferente de 200 vira erro do módulo, sem registrar o corpo. Sem `SAFE_BROWSING_API_KEY` o bean nem é criado e os scans seguem sem essa verificação (`scanner.modules.safe-browsing.enabled=false` também desliga). A API do Safe Browsing é para uso não comercial; se o projeto virar comercial, trocar pela Web Risk API. As fixtures seguem o formato documentado da v5 (ainda não há chave para capturar uma resposta real).
+
 O `JuiceShopIntegrationTest` (`@Tag("juice-shop")`) fica fora do `./mvnw verify` e só roda pelo perfil Maven `juice-shop`, dentro da pilha `--profile it` do `docker-compose.test.yml`: imagem `it` do Dockerfile (JDK + as mesmas ferramentas do worker), Postgres, RabbitMQ e ZAP descartáveis, redes `it-data` (interna) e `it-scan`. Ele usa o perfil Spring `test` com `scanner.test-allowlist=juice-shop,juice-shop:3000`, cadastra e verifica o alvo (DNS falso devolvendo o token do usuário) e roda um scan ACTIVE de verdade, exigindo `COMPLETED`, nenhum erro de módulo e achados de `headers`, `nuclei` e `zap`.
 
 O catálogo (`finding/FindingCatalog`) é carregado na inicialização e o app não sobe se uma entrada estiver incompleta, com `owasp` fora do formato `Axx:2025` ou com o nome do arquivo diferente do `checkId`. A API devolve cada achado já com título, descrição, impacto, correção e referências do catálogo.
@@ -191,7 +193,7 @@ O orquestrador (`scan/ScanOrchestrator`) recebe `List<ScannerModule>` por injeç
 | `js-libs` | PASSIVE | retire.js (`--outputformat json`) | bibliotecas JS com falhas conhecidas (baixa só os JS que a página referencia, via `TargetGuard`) |
 | `nuclei` | ACTIVE | Nuclei (`-jsonl`) | tecnologias e versões, CVEs, arquivos e painéis expostos, configurações inseguras |
 | `zap` | ACTIVE | ZAP (spider + AJAX spider + active scan) | injeção, XSS e demais testes de aplicação |
-| `safe-browsing` | PASSIVE | Google Safe Browsing API | site em lista de bloqueio (fase 5) |
+| `safe-browsing` | PASSIVE | Google Safe Browsing API v5 (`urls:search`) | site em lista de bloqueio do Google (malware, phishing, software indesejado) |
 
 ## Nota (A–F)
 
@@ -304,7 +306,7 @@ docker compose -f docker-compose.test.yml --profile it up --build --exit-code-fr
 - [x] Comparação entre scans: achados novos, corrigidos e persistentes
 
 ### Fase 5: Extras (opcional)
-- [ ] Módulo `safe-browsing`
+- [x] Módulo `safe-browsing`
 - [ ] Lighthouse (desempenho e acessibilidade)
 - [ ] Progresso em tempo real via SSE
 - [ ] Scans agendados (monitoramento semanal)

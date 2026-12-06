@@ -1,0 +1,12 @@
+checkId: safe-browsing.listed
+severity: CRITICAL
+owasp: A08:2025
+title: Site na lista de bloqueio do Google Safe Browsing
+description: O Google Safe Browsing classifica este site como perigoso (malware, phishing ou software indesejado). A evidência mostra o tipo de ameaça e os endereços marcados.
+impact: Chrome, Firefox, Safari e o buscador do Google mostram um aviso em tela cheia para quem tenta abrir o site, e o tráfego cai quase a zero. Em geral isso indica que o site foi invadido e está servindo conteúdo malicioso.
+remediation:
+  geral: 'Trate como incidente: procure arquivos e scripts que você não reconhece, troque as senhas de administração e as chaves do servidor, atualize CMS, plugins e dependências e restaure de um backup limpo se preciso. Depois peça a revisão no Google Search Console, em Segurança e ações manuais > Problemas de segurança.'
+references:
+  - https://developers.google.com/safe-browsing
+  - https://support.google.com/webmasters/answer/9044101
+  - https://transparencyreport.google.com/safe-browsing/search

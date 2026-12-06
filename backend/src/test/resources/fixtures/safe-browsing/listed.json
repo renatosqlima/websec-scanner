@@ -1,0 +1,13 @@
+{
+  "threats": [
+    {
+      "url": "https://testsafebrowsing.appspot.com/s/malware.html",
+      "threatTypes": ["MALWARE"]
+    },
+    {
+      "url": "https://testsafebrowsing.appspot.com/s/malware.html",
+      "threatTypes": ["UNWANTED_SOFTWARE", "MALWARE"]
+    }
+  ],
+  "cacheDuration": "300s"
+}

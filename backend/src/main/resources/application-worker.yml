@@ -15,3 +15,6 @@ scanner:
     # Local dev: docker compose publishes ZAP on 127.0.0.1:8090.
     url: ${ZAP_URL:http://localhost:8090}
     api-key: ${ZAP_API_KEY:}
+  safe-browsing:
+    # Google Safe Browsing (non-commercial use). Empty: the safe-browsing module is off.
+    api-key: ${SAFE_BROWSING_API_KEY:}

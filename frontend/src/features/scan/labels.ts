@@ -51,6 +51,7 @@ export const MODULE_LABEL: Record<string, string> = {
   'js-libs': 'Bibliotecas JavaScript',
   nuclei: 'Nuclei',
   zap: 'ZAP',
+  'safe-browsing': 'Google Safe Browsing',
   domain: 'Verificação do domínio',
 }
 
