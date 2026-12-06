@@ -47,6 +47,11 @@ public class AccessControlModule implements ScannerModule {
     static final Duration BUDGET = Duration.ofMinutes(5);
     static final long PAUSE_MILLIS = 100;
     private static final JsonMapper JSON = JsonMapper.builder().build();
+    static final Map<String, Severity> JWT_SEVERITY = Map.of(
+            JwtAnalyzer.UNSIGNED, Severity.CRITICAL,
+            JwtAnalyzer.WEAK_SECRET, Severity.CRITICAL,
+            JwtAnalyzer.SENSITIVE_CLAIMS, Severity.MEDIUM,
+            JwtAnalyzer.LONG_LIVED, Severity.LOW);
 
     private final GuardedHttpClient http;
     private final TargetGuard guard;
@@ -90,6 +95,12 @@ public class AccessControlModule implements ScannerModule {
             Session anonymous = new Session(Map.of());
 
             List<ModuleFinding> findings = new ArrayList<>();
+            Optional<JwtAnalyzer.Jwt> jwt = JwtAnalyzer.find(a.headers().values());
+            jwt.ifPresent(token -> JwtAnalyzer.inspect(token).forEach(issue -> findings.add(
+                    new ModuleFinding(issue.checkId(), JWT_SEVERITY.get(issue.checkId()), issue.evidence(), issue.checkId()))));
+            // A page that A reads and an anonymous visitor does not: where an unsigned token is tried.
+            ValidatedTarget privatePage = null;
+            AccessControlAnalyzer.Response privateAsA = null;
             int readable = 0;
             for (String url : creds.urls().stream().limit(MAX_URLS).toList()) {
                 if (Instant.now().isAfter(deadline)) {
@@ -106,8 +117,15 @@ public class AccessControlModule implements ScannerModule {
                     findings.add(finding(UNAUTHENTICATED, page, open.get()));
                     continue; // B reading it too is the same problem
                 }
+                if (privatePage == null) {
+                    privatePage = page;
+                    privateAsA = asA;
+                }
                 AccessControlAnalyzer.compare(asA, read(page, b))
                         .ifPresent(leak -> findings.add(finding(OTHER_ACCOUNT, page, leak)));
+            }
+            if (jwt.isPresent() && privatePage != null && !JwtAnalyzer.findingsContain(findings, JwtAnalyzer.UNSIGNED)) {
+                noneAccepted(a, jwt.get(), privatePage, privateAsA).ifPresent(findings::add);
             }
             if (readable == 0) {
                 throw ScannerException.forUser("A conta A não conseguiu abrir nenhuma das páginas informadas "
@@ -122,6 +140,26 @@ public class AccessControlModule implements ScannerModule {
             Thread.currentThread().interrupt();
             throw new ScannerException("Interrupted", e);
         }
+    }
+
+    /**
+     * Sends A's own claims once more with {@code alg: none} and no signature. A site that answers with
+     * A's page did not check the signature: anyone can forge a token for any user.
+     */
+    private Optional<ModuleFinding> noneAccepted(Session a, JwtAnalyzer.Jwt jwt, ValidatedTarget page,
+            AccessControlAnalyzer.Response asA) throws IOException, InterruptedException {
+        String forged = JwtAnalyzer.unsignedCopy(jwt);
+        Map<String, String> headers = new LinkedHashMap<>();
+        a.headers().forEach((name, value) -> headers.put(name, value.replace(jwt.raw(), forged)));
+        Optional<AccessControlAnalyzer.Leak> accepted = AccessControlAnalyzer.compare(asA, read(page, new Session(headers)));
+        return accepted.map(leak -> {
+            Map<String, Object> evidence = new LinkedHashMap<>();
+            evidence.put("url", page.uri().toString());
+            evidence.put("originalAlg", jwt.alg());
+            evidence.put("unsignedTokenStatus", leak.otherStatus());
+            evidence.put("similarity", leak.similarity());
+            return new ModuleFinding(JwtAnalyzer.NONE_ACCEPTED, Severity.CRITICAL, evidence, JwtAnalyzer.NONE_ACCEPTED);
+        });
     }
 
     private ValidatedTarget sameHost(ScanContext ctx, String url) throws ScannerException {

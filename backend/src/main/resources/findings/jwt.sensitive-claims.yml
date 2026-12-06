@@ -1,0 +1,11 @@
+checkId: jwt.sensitive-claims
+severity: MEDIUM
+owasp: A04:2025
+title: JWT carrega dados sensíveis
+description: O conteúdo do token traz campos como senha, hash de senha, segredo de 2FA ou documento pessoal. O JWT só é codificado em base64, não cifrado, então qualquer um que veja o token lê esses dados. A evidência mostra só os nomes dos campos.
+impact: Quem obtém o token (XSS, logs, extensões do navegador, proxy) leva junto o hash da senha ou o segredo de 2FA, que podem ser quebrados ou usados para entrar na conta.
+remediation:
+  geral: 'Coloque no token só o necessário para autorizar (id do usuário, papel, expiração). Busque os outros dados no servidor quando precisar.'
+references:
+  - https://datatracker.ietf.org/doc/html/rfc7519#section-12
+  - https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html

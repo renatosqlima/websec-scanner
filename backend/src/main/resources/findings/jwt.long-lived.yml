@@ -1,0 +1,11 @@
+checkId: jwt.long-lived
+severity: LOW
+owasp: A07:2025
+title: JWT sem expiração ou com validade muito longa
+description: O token do login não tem o campo "exp" ou vale por mais de 7 dias.
+impact: Um token roubado (por XSS, log ou computador compartilhado) continua funcionando por muito tempo, às vezes para sempre, mesmo depois que o usuário sai ou troca a senha.
+remediation:
+  geral: 'Defina "exp" curto no token de acesso (de 15 minutos a algumas horas) e use um refresh token que possa ser revogado no servidor.'
+  express: 'jwt.sign(dados, chave, { algorithm: "RS256", expiresIn: "15m" })'
+references:
+  - https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html#token-explicit-revocation-by-the-user

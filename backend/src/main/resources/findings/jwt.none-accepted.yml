@@ -1,0 +1,13 @@
+checkId: jwt.none-accepted
+severity: CRITICAL
+owasp: A07:2025
+title: O site aceita JWT sem assinatura (alg none)
+description: Reenviamos o token da conta A com "alg" trocado para "none" e sem assinatura, e o site respondeu com a página da conta A como se o token fosse válido. A evidência mostra a página usada no teste.
+impact: Qualquer pessoa consegue se passar por qualquer usuário, inclusive administradores, só editando o token no navegador. É uma falha conhecida de bibliotecas JWT antigas ou mal configuradas.
+remediation:
+  geral: 'Na validação, informe a lista de algoritmos aceitos (só o que o site usa) e recuse "none". Atualize a biblioteca de JWT para a versão mais recente.'
+  spring: 'NimbusJwtDecoder.withPublicKey(chavePublica).signatureAlgorithm(SignatureAlgorithm.RS256).build()'
+  express: 'jwt.verify(token, chavePublica, { algorithms: ["RS256"] })   // jsonwebtoken 9 ou mais novo'
+references:
+  - https://portswigger.net/web-security/jwt
+  - https://datatracker.ietf.org/doc/html/rfc8725#section-3.1

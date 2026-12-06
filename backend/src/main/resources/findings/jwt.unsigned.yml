@@ -1,0 +1,13 @@
+checkId: jwt.unsigned
+severity: CRITICAL
+owasp: A07:2025
+title: O login devolve um JWT sem assinatura
+description: O token que o site entrega no login usa "alg" igual a "none" ou não tem assinatura. Nada garante que o conteúdo do token foi gerado pelo servidor.
+impact: Qualquer pessoa pode escrever um token com o id ou o papel de outro usuário (inclusive administrador) e o site não tem como perceber a fraude.
+remediation:
+  geral: 'Assine todo token com um algoritmo forte (RS256, ES256 ou HS256 com segredo aleatório de 32 bytes ou mais) e, ao validar, aceite só o algoritmo esperado.'
+  spring: 'NimbusJwtDecoder.withPublicKey(chavePublica).signatureAlgorithm(SignatureAlgorithm.RS256).build()'
+  express: 'jwt.verify(token, chavePublica, { algorithms: ["RS256"] })'
+references:
+  - https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html
+  - https://datatracker.ietf.org/doc/html/rfc8725

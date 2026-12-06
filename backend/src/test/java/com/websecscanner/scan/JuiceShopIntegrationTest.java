@@ -140,6 +140,9 @@ class JuiceShopIntegrationTest {
                 "nuclei.exposed-data",          // /metrics (Prometheus) and /api-docs
                 "nuclei.technology",
                 "zap.other",                    // CORS: Access-Control-Allow-Origin: *
-                "access-control.other-account"); // Jim reads the admin's basket
+                "access-control.other-account", // Jim reads the admin's basket
+                "jwt.none-accepted",            // an alg "none" copy of the token still reads the basket
+                "jwt.long-lived",               // no exp claim
+                "jwt.sensitive-claims");        // the password hash rides in the token
     }
 }
