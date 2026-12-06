@@ -28,7 +28,7 @@ export function ScanPage() {
     return (
       <Problem title={notFound ? 'Scan não encontrado' : 'Não foi possível carregar o scan'}>
         {notFound
-          ? 'O endereço pode estar errado, ou o relatório já expirou (scans anônimos ficam disponíveis por 7 dias).'
+          ? 'O endereço pode estar errado, o relatório já expirou (scans anônimos ficam disponíveis por 7 dias) ou ele pertence a outra conta.'
           : errorMessage(scan.error)}
       </Problem>
     )

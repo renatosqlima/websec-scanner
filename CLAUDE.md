@@ -72,6 +72,8 @@ React (Nginx) ──/api──▶ Spring [perfil api] ──▶ PostgreSQL
 3. Os achados são deduplicados por `fingerprint`, a nota é calculada, o status vira `COMPLETED` e a mensagem recebe ack.
 4. Depois de 3 falhas, a mensagem vai para `scan.requested.dlq` e o scan fica `FAILED`. As tentativas ficam na coluna `scan.attempts`; uma falha faz `nack` com requeue, e um scan `RUNNING` só é retomado se a mensagem vier marcada como `redelivered` (senão é duplicata e recebe ack). Mensagens ilegíveis vão direto para a DLQ (`default-requeue-rejected: false`).
 
+**API de scans:** com login, `POST /api/scans` cria o scan com dono e sem expiração, dispensa o Turnstile e conta o limite por conta (mesmos valores do limite por IP); `GET /api/scans` lista os 100 scans mais recentes do usuário (sem achados) e `GET /api/scans/{id}` devolve o scan do próprio usuário ou um anônimo não expirado. Scan de outro usuário → `404` (nunca `403`). O `ApiEndpointInventoryTest` lista todos os endpoints de `/api`: um endpoint novo só entra nele depois de ganhar o teste de isolamento (regra 5).
+
 **API do scan anônimo:** `POST /api/scans` responde `202` com o scan e o header `Location`; `GET /api/scans/{id}` só encontra scans sem dono e não expirados. O `ExpiredScanCleanup` (perfil `api`, de hora em hora, `scanner.cleanup.cron`) apaga em lotes os scans anônimos expirados que não estão `RUNNING`, e os achados vão junto (`ON DELETE CASCADE`). Alvo recusado → `422` com `reason`; scan ativo sem login → `403`.
 
 **Login (Fase 2):** `config/SecurityConfig` lista os endpoints públicos (`GET /api/config`, `/api/auth/providers`, `/api/me`, `POST /api/scans`, `GET /api/scans/*`, health, docs e o fluxo `/oauth2/**` e `/login/oauth2/**`); o resto de `/api/**` exige login e qualquer outro caminho é negado. Erros de segurança saem em `ProblemDetail` pt-BR (`401` sem login, `403` com CSRF inválido). Os provedores vêm de `GITHUB_CLIENT_ID/SECRET` e `GOOGLE_CLIENT_ID/SECRET`; provedor sem as duas chaves não aparece e, sem nenhum, o app sobe sem login (`OAuthClients`). No login, `LoginUserServices` grava ou atualiza o `AppUser` (tabela `app_user`, único por `provider` + `provider_id`: o `id` numérico do GitHub ou o `sub` do Google; o e-mail do Google só é guardado se verificado). `UserAccounts.current(authentication)` devolve o usuário de uma requisição. `GET /api/me` responde `204` sem login. O logout é `POST /api/auth/logout` (`204`). A sessão (cookie `WEBSEC_SESSION`, 8 h) fica na memória do processo: reiniciar a API desloga todo mundo, e duas instâncias da API precisariam de Spring Session. O Nginx e o Vite repassam `/oauth2` e `/login/oauth2` ao Spring; a URL de callback é `<origem>/login/oauth2/code/<github|google>`.
@@ -270,8 +272,8 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 ### Fase 2: Contas e verificação de domínio
 - [x] Login OAuth2 (GitHub e Google), sessão + CSRF
 - [x] Cadastro de alvos e verificação por DNS TXT e `.well-known`
-- [ ] Histórico de scans do usuário
-- [ ] Testes de isolamento entre usuários em todos os endpoints
+- [x] Histórico de scans do usuário
+- [x] Testes de isolamento entre usuários em todos os endpoints
 
 ### Fase 3: Scan ativo
 - [ ] Revalidação da verificação no worker antes de cada scan ativo

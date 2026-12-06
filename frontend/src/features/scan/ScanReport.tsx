@@ -98,8 +98,10 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
       )}
 
       <p className="text-xs text-muted-foreground">
-        Este relatório fica disponível até {formatDate(scan.expiresAt)}. Categorias segundo o OWASP
-        Top 10:2025.
+        {scan.expiresAt
+          ? `Este relatório fica disponível até ${formatDate(scan.expiresAt)}. `
+          : 'Este relatório fica salvo no seu histórico. '}
+        Categorias segundo o OWASP Top 10:2025.
       </p>
     </section>
   )

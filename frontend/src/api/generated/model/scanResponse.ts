@@ -23,6 +23,7 @@ export interface ScanResponse {
   createdAt: string;
   startedAt?: string;
   finishedAt?: string;
-  expiresAt: string;
+  /** Só scans anônimos expiram; nulo nos scans de usuários */
+  expiresAt?: string;
   findings: FindingResponse[];
 }

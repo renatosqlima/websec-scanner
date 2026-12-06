@@ -8,6 +8,7 @@ import { getGetScanQueryKey, useCreateScan, useGetPublicConfig } from '@/api/gen
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useCurrentUser } from '@/features/auth/session'
 import { TurnstileWidget } from '@/features/turnstile/TurnstileWidget'
 import { errorMessage } from './errors'
 import { scanFormSchema, type ScanFormInput, type ScanFormValues } from './scan-form'
@@ -23,7 +24,9 @@ export function HomePage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const config = useGetPublicConfig({ query: { staleTime: Infinity } })
-  const siteKey = config.data?.turnstileSiteKey
+  const { user } = useCurrentUser()
+  // Logged-in users skip the anti-robot check (their scans count per account).
+  const siteKey = user ? undefined : config.data?.turnstileSiteKey
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
   const [turnstileReset, setTurnstileReset] = useState(0)
   const createScan = useCreateScan({
@@ -118,7 +121,10 @@ export function HomePage() {
         </ul>
         <p className="text-xs text-muted-foreground">
           O scan é passivo: só lemos o que um navegador comum veria. Nenhum ataque é feito contra o
-          site. O relatório fica disponível por 7 dias.
+          site.{' '}
+          {user
+            ? 'O relatório fica salvo no seu histórico.'
+            : 'O relatório fica disponível por 7 dias; entre com sua conta para guardar o histórico.'}
         </p>
       </div>
     </section>

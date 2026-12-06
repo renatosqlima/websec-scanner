@@ -1,6 +1,7 @@
 package com.websecscanner.scan;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,4 +16,8 @@ public interface ScanRepository extends JpaRepository<Scan, UUID> {
               and (s.expiresAt is null or s.expiresAt > :now)
             """)
     Optional<Scan> findAnonymousById(UUID id, Instant now);
+
+    Optional<Scan> findByIdAndOwnerId(UUID id, UUID ownerId);
+
+    List<Scan> findTop100ByOwnerIdOrderByCreatedAtDesc(UUID ownerId);
 }

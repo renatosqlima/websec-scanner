@@ -79,6 +79,13 @@ public class Scan {
         return scan;
     }
 
+    /** Scan of a logged-in user: kept in the history, no expiry. */
+    public static Scan owned(UUID ownerId, String url, String host, ScanType type, Instant now) {
+        Scan scan = anonymous(url, host, type, now, null);
+        scan.ownerId = Objects.requireNonNull(ownerId);
+        return scan;
+    }
+
     public void markRunning(Instant now) {
         status = ScanStatus.RUNNING;
         attempts++;

@@ -33,6 +33,9 @@ function UserNav() {
   }
   return (
     <nav className="flex items-center gap-3 text-sm" aria-label="Conta">
+      <Link to="/historico" className="hover:underline">
+        Histórico
+      </Link>
       <Link to="/sites" className="hover:underline">
         Meus sites
       </Link>

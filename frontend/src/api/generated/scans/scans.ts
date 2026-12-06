@@ -26,7 +26,8 @@ import type {
 import type {
   CreateScanRequest,
   ProblemDetail,
-  ScanResponse
+  ScanResponse,
+  ScanSummary
 } from '../model';
 
 import { apiFetch } from '../../../lib/api-fetch';
@@ -72,6 +73,106 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getListScansUrl = () => {
+
+
+
+
+  return `/api/scans`
+}
+
+/**
+ * @summary Histórico de scans do usuário (os 100 mais recentes)
+ */
+export const listScans = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ScanSummary[]> => {
+
+  return apiFetch<ScanSummary[]>(getListScansUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListScansQueryKey = () => {
+    return [
+    `/api/scans`
+    ] as const;
+    }
+
+
+export const getListScansQueryOptions = <TData = Awaited<ReturnType<typeof listScans>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listScans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListScansQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listScans>>> = ({ signal }) => listScans({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listScans>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListScansQueryResult = NonNullable<Awaited<ReturnType<typeof listScans>>>
+export type ListScansQueryError = ErrorType<unknown>
+
+
+/** @summary Histórico de scans do usuário (os 100 mais recentes) */
+export function useListScans<TData = Awaited<ReturnType<typeof listScans>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listScans>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listScans>>,
+          TError,
+          Awaited<ReturnType<typeof listScans>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Histórico de scans do usuário (os 100 mais recentes) */
+export function useListScans<TData = Awaited<ReturnType<typeof listScans>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listScans>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listScans>>,
+          TError,
+          Awaited<ReturnType<typeof listScans>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Histórico de scans do usuário (os 100 mais recentes) */
+export function useListScans<TData = Awaited<ReturnType<typeof listScans>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listScans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Histórico de scans do usuário (os 100 mais recentes) */
+export function useListScans<TData = Awaited<ReturnType<typeof listScans>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listScans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListScansQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 export const getCreateScanUrl = () => {
 
 
@@ -81,7 +182,7 @@ export const getCreateScanUrl = () => {
 }
 
 /**
- * @summary Cria um scan passivo anônimo
+ * @summary Cria um scan passivo (anônimo ou do usuário logado)
  */
 export const createScan = async (createScanRequest: CreateScanRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ScanResponse> => {
 
@@ -132,7 +233,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateScanMutationError = ErrorType<ProblemDetail>
     export type CreateScanMutationVariables = {data: CreateScanRequest}
 
-    /** @summary Cria um scan passivo anônimo */
+    /** @summary Cria um scan passivo (anônimo ou do usuário logado) */
 export const useCreateScan = <TError = ErrorType<ProblemDetail>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createScan>>, TError,CreateScanMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -152,7 +253,7 @@ export const useCreateScan = <TError = ErrorType<ProblemDetail>,
 }
 
 /**
- * @summary Consulta um scan anônimo e seus achados
+ * @summary Consulta um scan (anônimo ou do usuário logado) e seus achados
  */
 export const getScan = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ScanResponse> => {
 
@@ -198,7 +299,7 @@ export type GetScanQueryResult = NonNullable<Awaited<ReturnType<typeof getScan>>
 export type GetScanQueryError = ErrorType<ProblemDetail>
 
 
-/** @summary Consulta um scan anônimo e seus achados */
+/** @summary Consulta um scan (anônimo ou do usuário logado) e seus achados */
 export function useGetScan<TData = Awaited<ReturnType<typeof getScan>>, TError = ErrorType<ProblemDetail>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScan>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -209,7 +310,7 @@ export function useGetScan<TData = Awaited<ReturnType<typeof getScan>>, TError =
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Consulta um scan anônimo e seus achados */
+/** @summary Consulta um scan (anônimo ou do usuário logado) e seus achados */
 export function useGetScan<TData = Awaited<ReturnType<typeof getScan>>, TError = ErrorType<ProblemDetail>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScan>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -220,12 +321,12 @@ export function useGetScan<TData = Awaited<ReturnType<typeof getScan>>, TError =
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Consulta um scan anônimo e seus achados */
+/** @summary Consulta um scan (anônimo ou do usuário logado) e seus achados */
 export function useGetScan<TData = Awaited<ReturnType<typeof getScan>>, TError = ErrorType<ProblemDetail>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScan>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Consulta um scan anônimo e seus achados */
+/** @summary Consulta um scan (anônimo ou do usuário logado) e seus achados */
 export function useGetScan<TData = Awaited<ReturnType<typeof getScan>>, TError = ErrorType<ProblemDetail>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScan>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient

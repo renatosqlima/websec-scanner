@@ -19,7 +19,7 @@ public record ScanResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,
         Instant startedAt,
         Instant finishedAt,
-        @Schema(requiredMode = RequiredMode.REQUIRED) Instant expiresAt,
+        @Schema(description = "Só scans anônimos expiram; nulo nos scans de usuários") Instant expiresAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) List<FindingResponse> findings) {
 
     static ScanResponse from(Scan s, List<FindingResponse> findings) {

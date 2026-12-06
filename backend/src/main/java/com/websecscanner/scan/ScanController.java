@@ -5,15 +5,19 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import com.websecscanner.auth.AppUser;
+import com.websecscanner.auth.UserAccounts;
 import com.websecscanner.security.ScanRateLimiter;
 import com.websecscanner.security.turnstile.TurnstileGuard;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,16 +34,23 @@ public class ScanController {
     private final ScanService scanService;
     private final ScanRateLimiter rateLimiter;
     private final TurnstileGuard turnstile;
+    private final UserAccounts accounts;
 
-    public ScanController(ScanService scanService, ScanRateLimiter rateLimiter, TurnstileGuard turnstile) {
+    public ScanController(ScanService scanService, ScanRateLimiter rateLimiter, TurnstileGuard turnstile,
+            UserAccounts accounts) {
         this.scanService = scanService;
         this.rateLimiter = rateLimiter;
         this.turnstile = turnstile;
+        this.accounts = accounts;
     }
 
-    /** Queues an anonymous passive scan. Returns 202 with the scan; poll GET /api/scans/{id}. */
+    /**
+     * Queues a passive scan. Returns 202 with the scan; poll GET /api/scans/{id}. Anonymous scans
+     * need a Turnstile token and count per IP; a logged-in user's scan counts per user and goes to
+     * the history.
+     */
     @PostMapping
-    @Operation(operationId = "createScan", summary = "Cria um scan passivo anônimo")
+    @Operation(operationId = "createScan", summary = "Cria um scan passivo (anônimo ou do usuário logado)")
     @ApiResponse(responseCode = "202", description = "Scan criado e na fila")
     @ApiResponse(responseCode = "400", description = "Dados inválidos ou verificação anti-robô recusada (reason TURNSTILE_FAILED)",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -52,20 +63,31 @@ public class ScanController {
     @ApiResponse(responseCode = "422", description = "Alvo não permitido (campo reason)",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     public ResponseEntity<ScanResponse> create(@Valid @RequestBody CreateScanRequest request,
-            HttpServletRequest http) {
-        // Cheapest check first: the limit also caps how many siteverify calls a client can cause.
-        rateLimiter.consume(http.getRemoteAddr());
-        turnstile.check(request.turnstileToken(), http.getRemoteAddr());
-        ScanResponse scan = scanService.createAnonymous(request);
+            HttpServletRequest http, Authentication auth) {
+        UUID userId = accounts.current(auth).map(AppUser::getId).orElse(null);
+        if (userId != null) {
+            rateLimiter.consumeForUser(userId);
+        } else {
+            // Cheapest check first: the limit also caps how many siteverify calls a client can cause.
+            rateLimiter.consume(http.getRemoteAddr());
+            turnstile.check(request.turnstileToken(), http.getRemoteAddr());
+        }
+        ScanResponse scan = scanService.create(request, userId);
         return ResponseEntity.accepted().location(URI.create("/api/scans/" + scan.id())).body(scan);
     }
 
+    @GetMapping
+    @Operation(operationId = "listScans", summary = "Histórico de scans do usuário (os 100 mais recentes)")
+    public List<ScanSummary> history(Authentication auth) {
+        return scanService.history(accounts.requireId(auth));
+    }
+
     @GetMapping("/{id}")
-    @Operation(operationId = "getScan", summary = "Consulta um scan anônimo e seus achados")
+    @Operation(operationId = "getScan", summary = "Consulta um scan (anônimo ou do usuário logado) e seus achados")
     @ApiResponse(responseCode = "200", description = "Scan com os achados")
     @ApiResponse(responseCode = "404", description = "Scan não encontrado ou expirado",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    public ScanResponse get(@PathVariable UUID id) {
-        return scanService.getAnonymous(id);
+    public ScanResponse get(@PathVariable UUID id, Authentication auth) {
+        return scanService.get(id, accounts.current(auth).map(AppUser::getId).orElse(null));
     }
 }
