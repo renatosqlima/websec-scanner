@@ -182,7 +182,7 @@ export const getCreateScanUrl = () => {
 }
 
 /**
- * @summary Cria um scan passivo (anônimo ou do usuário logado)
+ * @summary Cria um scan passivo (anônimo ou do usuário logado) ou ativo (usuário logado, domínio verificado)
  */
 export const createScan = async (createScanRequest: CreateScanRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ScanResponse> => {
 
@@ -233,7 +233,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateScanMutationError = ErrorType<ProblemDetail>
     export type CreateScanMutationVariables = {data: CreateScanRequest}
 
-    /** @summary Cria um scan passivo (anônimo ou do usuário logado) */
+    /** @summary Cria um scan passivo (anônimo ou do usuário logado) ou ativo (usuário logado, domínio verificado) */
 export const useCreateScan = <TError = ErrorType<ProblemDetail>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createScan>>, TError,CreateScanMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<

@@ -9,7 +9,13 @@ import { cn } from '@/lib/utils'
 import { FindingItem } from './FindingItem'
 import { formatDate, formatDateTime } from './format'
 import { countBySeverity, groupByOwasp, groupBySeverity, type FindingGroup } from './group'
-import { GRADE_CLASS, MODULE_LABEL, SEVERITY_CLASS, SEVERITY_LABEL } from './labels'
+import {
+  GRADE_CLASS,
+  MODULE_LABEL,
+  SCAN_TYPE_LABEL,
+  SEVERITY_CLASS,
+  SEVERITY_LABEL,
+} from './labels'
 
 export function ScanReport({ scan }: { scan: ScanResponse }) {
   const moduleErrors = Object.entries(scan.moduleErrors)
@@ -30,7 +36,8 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
         <div className="min-w-0 flex-1 space-y-2">
           <h1 className="text-2xl font-semibold break-words">Relatório de {scan.host}</h1>
           <p className="text-sm text-muted-foreground">
-            Pontuação {scan.score ?? 0} de 100 · concluído em {formatDateTime(scan.finishedAt)}
+            {SCAN_TYPE_LABEL[scan.type] ?? 'Scan'} · pontuação {scan.score ?? 0} de 100 · concluído
+            em {formatDateTime(scan.finishedAt)}
           </p>
           <ul className="flex flex-wrap gap-2" aria-label="Achados por severidade">
             {countBySeverity(scan.findings).map(({ severity, count }) => (
@@ -74,7 +81,7 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
           <PartyPopperIcon aria-hidden />
           <AlertTitle>Nenhum problema encontrado</AlertTitle>
           <AlertDescription>
-            As verificações passivas não acharam nada para corrigir neste site.
+            As verificações não acharam nada para corrigir neste site.
           </AlertDescription>
         </Alert>
       ) : (

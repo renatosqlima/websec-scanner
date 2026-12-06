@@ -1,6 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2Icon, Loader2Icon, Trash2Icon } from 'lucide-react'
-import { getListTargetsQueryKey, useDeleteTarget, useVerifyTarget } from '@/api/generated'
+import { CheckCircle2Icon, Loader2Icon, RadarIcon, Trash2Icon } from 'lucide-react'
+import { useNavigate } from 'react-router'
+import {
+  getGetScanQueryKey,
+  getListTargetsQueryKey,
+  useCreateScan,
+  useDeleteTarget,
+  useVerifyTarget,
+} from '@/api/generated'
 import type { TargetResponse, VerifyTargetRequestMethod } from '@/api/generated/model'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -18,6 +25,17 @@ export function TargetCard({ target }: { target: TargetResponse }) {
   const refresh = () => queryClient.invalidateQueries({ queryKey: getListTargetsQueryKey() })
   const verify = useVerifyTarget({ mutation: { onSuccess: refresh } })
   const remove = useDeleteTarget({ mutation: { onSuccess: refresh } })
+  const navigate = useNavigate()
+  const activeScan = useCreateScan({
+    mutation: {
+      onSuccess: (scan) => {
+        queryClient.setQueryData(getGetScanQueryKey(scan.id), scan)
+        void navigate(`/scans/${scan.id}`)
+      },
+      // The worker checks the proof again: a failure may mean the site is no longer verified.
+      onError: refresh,
+    },
+  })
 
   const runVerify = (method: VerifyTargetRequestMethod) =>
     verify.mutate({ id: target.id, data: { method } })
@@ -51,6 +69,30 @@ export function TargetCard({ target }: { target: TargetResponse }) {
         </Button>
       </header>
 
+      {target.verified && (
+        <div className="space-y-2 text-sm">
+          <p className="text-muted-foreground">
+            O scan ativo procura falhas de aplicação (injeção, XSS, arquivos expostos, bibliotecas
+            com falhas conhecidas). Ele envia requisições de teste ao site e pode levar até 30
+            minutos. A verificação do domínio é checada de novo antes de começar.
+          </p>
+          <Button
+            size="sm"
+            onClick={() =>
+              activeScan.mutate({ data: { url: `https://${target.host}/`, type: 'ACTIVE' } })
+            }
+            disabled={activeScan.isPending}
+          >
+            {activeScan.isPending ? (
+              <Loader2Icon className="animate-spin" aria-hidden />
+            ) : (
+              <RadarIcon aria-hidden />
+            )}
+            Rodar scan ativo
+          </Button>
+        </div>
+      )}
+
       {!target.verified && (
         <Tabs defaultValue="dns" className="gap-3">
           <TabsList aria-label="Método de verificação">
@@ -83,6 +125,11 @@ export function TargetCard({ target }: { target: TargetResponse }) {
       {verify.isError && (
         <Alert variant="destructive" role="alert">
           <AlertDescription>{errorMessage(verify.error)}</AlertDescription>
+        </Alert>
+      )}
+      {activeScan.isError && (
+        <Alert variant="destructive" role="alert">
+          <AlertDescription>{errorMessage(activeScan.error)}</AlertDescription>
         </Alert>
       )}
       {remove.isError && (

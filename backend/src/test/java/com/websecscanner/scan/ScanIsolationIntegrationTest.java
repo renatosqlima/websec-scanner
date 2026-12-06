@@ -137,8 +137,9 @@ class ScanIsolationIntegrationTest {
     }
 
     @Test
-    void activeScanIsStillRefused() {
+    void activeScanOnAnUnverifiedHostIsRefused() {
         assertThat(mvc.post().uri("/api/scans").with(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"url\":\"https://exemplo.com/\",\"type\":\"ACTIVE\"}")).hasStatus(403);
+                .content("{\"url\":\"https://exemplo.com/\",\"type\":\"ACTIVE\"}")).hasStatus(403).bodyJson()
+                .extractingPath("$.reason").isEqualTo("DOMAIN_NOT_VERIFIED");
     }
 }

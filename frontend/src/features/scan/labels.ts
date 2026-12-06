@@ -48,6 +48,12 @@ export const MODULE_LABEL: Record<string, string> = {
   cookies: 'Cookies',
   tls: 'TLS e certificado',
   email: 'E-mail (SPF, DMARC e DKIM)',
+  domain: 'Verificação do domínio',
+}
+
+export const SCAN_TYPE_LABEL: Record<string, string> = {
+  PASSIVE: 'Scan passivo',
+  ACTIVE: 'Scan ativo',
 }
 
 export const REMEDIATION_LABEL: Record<string, string> = {

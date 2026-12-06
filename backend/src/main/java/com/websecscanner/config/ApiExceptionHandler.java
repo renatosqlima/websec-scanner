@@ -85,6 +85,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail activeNotAllowed(ActiveScanNotAllowedException e) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
         problem.setTitle("Scan ativo não permitido");
+        problem.setProperty("reason", e.reason().name());
         return problem;
     }
 

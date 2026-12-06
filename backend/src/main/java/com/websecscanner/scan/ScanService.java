@@ -4,6 +4,8 @@ import com.websecscanner.finding.FindingCatalog;
 import com.websecscanner.finding.FindingRepository;
 import com.websecscanner.security.TargetGuard;
 import com.websecscanner.security.ValidatedTarget;
+import com.websecscanner.target.Target;
+import com.websecscanner.target.TargetRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -23,15 +25,17 @@ public class ScanService {
 
     private final TargetGuard targetGuard;
     private final ScanRepository scans;
+    private final TargetRepository targets;
     private final FindingRepository findings;
     private final ApplicationEventPublisher events;
     private final FindingCatalog catalog;
     private final Clock clock;
 
-    public ScanService(TargetGuard targetGuard, ScanRepository scans, FindingRepository findings,
-            ApplicationEventPublisher events, FindingCatalog catalog, Clock clock) {
+    public ScanService(TargetGuard targetGuard, ScanRepository scans, TargetRepository targets,
+            FindingRepository findings, ApplicationEventPublisher events, FindingCatalog catalog, Clock clock) {
         this.targetGuard = targetGuard;
         this.scans = scans;
+        this.targets = targets;
         this.findings = findings;
         this.events = events;
         this.catalog = catalog;
@@ -45,11 +49,18 @@ public class ScanService {
     @Transactional
     public ScanResponse create(CreateScanRequest request, UUID ownerId) {
         ScanType type = request.type() == null ? ScanType.PASSIVE : request.type();
-        if (type != ScanType.PASSIVE) {
-            // Phase 3: logged-in users with a verified target.
-            throw new ActiveScanNotAllowedException();
+        if (type == ScanType.ACTIVE && ownerId == null) {
+            throw new ActiveScanNotAllowedException(ActiveScanNotAllowedException.Reason.LOGIN_REQUIRED);
         }
         ValidatedTarget target = targetGuard.validate(request.url());
+        if (type == ScanType.ACTIVE) {
+            // Exact host: www.exemplo.com and exemplo.com are verified separately. The worker checks the
+            // proof again right before the scan runs.
+            boolean verified = targets.findByOwnerIdAndHost(ownerId, target.host()).map(Target::isVerified).orElse(false);
+            if (!verified) {
+                throw new ActiveScanNotAllowedException(ActiveScanNotAllowedException.Reason.DOMAIN_NOT_VERIFIED);
+            }
+        }
         Instant now = clock.instant();
         String url = target.uri().toString();
         Scan scan = scans.save(ownerId == null

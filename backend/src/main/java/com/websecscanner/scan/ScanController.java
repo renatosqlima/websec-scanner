@@ -45,16 +45,16 @@ public class ScanController {
     }
 
     /**
-     * Queues a passive scan. Returns 202 with the scan; poll GET /api/scans/{id}. Anonymous scans
+     * Queues a scan. Returns 202 with the scan; poll GET /api/scans/{id}. Anonymous scans
      * need a Turnstile token and count per IP; a logged-in user's scan counts per user and goes to
      * the history.
      */
     @PostMapping
-    @Operation(operationId = "createScan", summary = "Cria um scan passivo (anônimo ou do usuário logado)")
+    @Operation(operationId = "createScan", summary = "Cria um scan passivo (anônimo ou do usuário logado) ou ativo (usuário logado, domínio verificado)")
     @ApiResponse(responseCode = "202", description = "Scan criado e na fila")
     @ApiResponse(responseCode = "400", description = "Dados inválidos ou verificação anti-robô recusada (reason TURNSTILE_FAILED)",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "403", description = "Scan ativo sem login",
+    @ApiResponse(responseCode = "403", description = "Scan ativo sem login (reason LOGIN_REQUIRED) ou em host não verificado (reason DOMAIN_NOT_VERIFIED)",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "429", description = "Limite de scans atingido (header Retry-After)",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -65,6 +65,10 @@ public class ScanController {
     public ResponseEntity<ScanResponse> create(@Valid @RequestBody CreateScanRequest request,
             HttpServletRequest http, Authentication auth) {
         UUID userId = accounts.current(auth).map(AppUser::getId).orElse(null);
+        if (userId == null && request.type() == ScanType.ACTIVE) {
+            // Before the rate limit and Turnstile: a request that can never run should cost nothing.
+            throw new ActiveScanNotAllowedException(ActiveScanNotAllowedException.Reason.LOGIN_REQUIRED);
+        }
         if (userId != null) {
             rateLimiter.consumeForUser(userId);
         } else {

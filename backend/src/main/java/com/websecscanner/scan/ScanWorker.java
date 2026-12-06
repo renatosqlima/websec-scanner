@@ -12,6 +12,7 @@ import com.websecscanner.security.TargetGuard;
 import com.websecscanner.security.TargetRejectedException;
 import com.websecscanner.security.ValidatedTarget;
 import java.time.Clock;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -42,13 +43,15 @@ public class ScanWorker {
     private final GradeCalculator gradeCalculator;
     private final TargetGuard targetGuard;
     private final TargetPageFactory pageFactory;
+    private final ActiveScanAuthorizer activeAuthorizer;
     private final FindingCatalog catalog;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     public ScanWorker(ScanRepository scans, FindingRepository findings, ScanOrchestrator orchestrator,
             GradeCalculator gradeCalculator, TargetGuard targetGuard, TargetPageFactory pageFactory,
-            FindingCatalog catalog, TransactionTemplate tx, Clock clock) {
+            ActiveScanAuthorizer activeAuthorizer, FindingCatalog catalog, TransactionTemplate tx, Clock clock) {
+        this.activeAuthorizer = activeAuthorizer;
         this.scans = scans;
         this.findings = findings;
         this.orchestrator = orchestrator;
@@ -93,6 +96,13 @@ public class ScanWorker {
         } catch (TargetRejectedException e) {
             tx.executeWithoutResult(status -> scans.findById(scanId)
                     .ifPresent(s -> s.markFailed("target", e.getMessage(), clock.instant())));
+            return Result.DONE;
+        }
+
+        Optional<String> refusal = activeAuthorizer.refusal(scan);
+        if (refusal.isPresent()) {
+            tx.executeWithoutResult(status -> scans.findById(scanId)
+                    .ifPresent(s -> s.markFailed("domain", refusal.get(), clock.instant())));
             return Result.DONE;
         }
 

@@ -93,4 +93,44 @@ describe('TargetsPage', () => {
     expect(await screen.findByText(/Verificado por registro DNS/)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Verificar DNS' })).not.toBeInTheDocument()
   })
+
+  it('starts an active scan on a verified site', async () => {
+    const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
+      if (url === '/api/scans' && init.method === 'POST') {
+        return jsonResponse(202, {
+          id: 's1',
+          url: 'https://exemplo.com/',
+          host: 'exemplo.com',
+          type: 'ACTIVE',
+          status: 'PENDING',
+          moduleErrors: {},
+          createdAt: '2026-12-05T22:00:00Z',
+          findings: [],
+        })
+      }
+      if (url === '/api/scans/s1') {
+        return jsonResponse(404, { title: 'Não encontrado' })
+      }
+      return jsonResponse(200, [
+        target({
+          verified: true,
+          verificationMethod: 'DNS_TXT',
+          verifiedAt: '2026-12-05T22:00:00Z',
+        }),
+      ])
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const { router } = renderRoute('/sites', USER)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Rodar scan ativo' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/scans/s1'))
+    const post = fetchMock.mock.calls.find(
+      ([url, init]) => url === '/api/scans' && init?.method === 'POST',
+    )
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({
+      url: 'https://exemplo.com/',
+      type: 'ACTIVE',
+    })
+  })
 })
