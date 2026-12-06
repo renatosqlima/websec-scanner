@@ -25,6 +25,7 @@ import type {
 
 import type {
   CreateTargetRequest,
+  MonitoringRequest,
   ProblemDetail,
   TargetResponse,
   VerifyTargetRequest
@@ -73,7 +74,79 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getListTargetsUrl = () => {
+export const getSetTargetMonitoringUrl = (id: string,) => {
+
+
+
+
+  return `/api/targets/${id}/monitoring`
+}
+
+/**
+ * @summary Liga (com o tipo do scan) ou desliga o scan semanal de um site verificado
+ */
+export const setTargetMonitoring = async (id: string,
+    monitoringRequest: MonitoringRequest, options?: Parameters<typeof apiFetch>[1]): Promise<TargetResponse> => {
+
+  return apiFetch<TargetResponse>(getSetTargetMonitoringUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(monitoringRequest)
+  }
+);}
+
+
+
+
+
+export const getSetTargetMonitoringMutationKey = () => ['setTargetMonitoring'] as const;
+
+export const getSetTargetMonitoringMutationOptions = <TError = ErrorType<ProblemDetail>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setTargetMonitoring>>, TError,SetTargetMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setTargetMonitoring>>, TError,SetTargetMonitoringMutationVariables, TContext> => {
+
+const mutationKey = getSetTargetMonitoringMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setTargetMonitoring>>, SetTargetMonitoringMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setTargetMonitoring(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetTargetMonitoringMutationResult = NonNullable<Awaited<ReturnType<typeof setTargetMonitoring>>>
+    export type SetTargetMonitoringMutationBody = MonitoringRequest
+    export type SetTargetMonitoringMutationError = ErrorType<ProblemDetail>
+    export type SetTargetMonitoringMutationVariables = {id: string;data: MonitoringRequest}
+
+    /** @summary Liga (com o tipo do scan) ou desliga o scan semanal de um site verificado */
+export const useSetTargetMonitoring = <TError = ErrorType<ProblemDetail>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setTargetMonitoring>>, TError,SetTargetMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setTargetMonitoring>>,
+        TError,
+        SetTargetMonitoringMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetTargetMonitoringMutationOptions(options), queryClient);
+    }
+    export const getListTargetsUrl = () => {
 
 
 

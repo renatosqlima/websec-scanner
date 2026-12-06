@@ -133,4 +133,28 @@ describe('TargetsPage', () => {
       type: 'ACTIVE',
     })
   })
+
+  it('turns weekly monitoring on for a verified site', async () => {
+    let list: TargetResponse[] = [
+      target({ verified: true, verificationMethod: 'DNS_TXT', verifiedAt: '2026-12-05T21:05:00Z' }),
+    ]
+    const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
+      if (url === '/api/targets/t1/monitoring' && init.method === 'PUT') {
+        list = [{ ...list[0], monitorType: 'PASSIVE', nextScanAt: '2026-12-06T04:10:00Z' }]
+        return jsonResponse(200, list[0])
+      }
+      return jsonResponse(200, list)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderRoute('/sites', USER)
+
+    const select = await screen.findByLabelText('Monitoramento semanal')
+    expect(select).toHaveValue('')
+    await userEvent.selectOptions(select, 'PASSIVE')
+
+    expect(await screen.findByText(/Próximo scan:/)).toBeVisible()
+    expect(screen.getByLabelText('Monitoramento semanal')).toHaveValue('PASSIVE')
+    const put = fetchMock.mock.calls.find(([, i]) => i?.method === 'PUT')
+    expect(JSON.parse(String(put?.[1]?.body))).toEqual({ type: 'PASSIVE' })
+  })
 })

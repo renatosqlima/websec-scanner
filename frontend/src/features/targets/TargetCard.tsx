@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { errorMessage } from '@/features/scan/errors'
 import { formatDateTime } from '@/features/scan/format'
+import { MonitoringControl } from './MonitoringControl'
 
 const METHOD_LABEL: Record<string, string> = {
   DNS_TXT: 'registro DNS',
@@ -92,6 +93,8 @@ export function TargetCard({ target }: { target: TargetResponse }) {
           </Button>
         </div>
       )}
+
+      {target.verified && <MonitoringControl target={target} />}
 
       {!target.verified && (
         <Tabs defaultValue="dns" className="gap-3">

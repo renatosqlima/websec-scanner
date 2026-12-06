@@ -1,5 +1,6 @@
 package com.websecscanner.target;
 
+import com.websecscanner.scan.ScanType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -39,6 +40,14 @@ public class Target {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    /** Scan type of the weekly monitoring; null when monitoring is off. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "monitor_type", length = 16)
+    private ScanType monitorType;
+
+    @Column(name = "next_scan_at")
+    private Instant nextScanAt;
+
     protected Target() {
     }
 
@@ -62,10 +71,35 @@ public class Target {
         this.verifiedAt = now;
     }
 
-    /** The proof is gone (checked again before active scans). */
+    /** The proof is gone (checked again before active scans): monitoring stops too. */
     public void markUnverified() {
         this.verificationMethod = null;
         this.verifiedAt = null;
+        disableMonitoring();
+    }
+
+    /** Weekly scans of this type; the first one runs at the next scheduler tick. */
+    public void enableMonitoring(ScanType type, Instant now) {
+        this.monitorType = type;
+        this.nextScanAt = now;
+    }
+
+    public void disableMonitoring() {
+        this.monitorType = null;
+        this.nextScanAt = null;
+    }
+
+    /** Pushes the next monitoring scan to {@code next}. */
+    public void scheduleNext(Instant next) {
+        this.nextScanAt = next;
+    }
+
+    public ScanType getMonitorType() {
+        return monitorType;
+    }
+
+    public Instant getNextScanAt() {
+        return nextScanAt;
     }
 
     public boolean isVerified() {

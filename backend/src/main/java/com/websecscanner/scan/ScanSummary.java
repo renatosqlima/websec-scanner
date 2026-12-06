@@ -15,11 +15,12 @@ public record ScanSummary(
         Integer score,
         String grade,
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,
-        Instant finishedAt) {
+        Instant finishedAt,
+        @Schema(requiredMode = RequiredMode.REQUIRED, description = "Iniciado pelo monitoramento semanal") boolean scheduled) {
 
     static ScanSummary from(Scan s) {
         return new ScanSummary(s.getId(), s.getUrl(), s.getHost(), s.getType(), s.getStatus(),
                 s.getScore() == null ? null : s.getScore().intValue(), s.getGrade(), s.getCreatedAt(),
-                s.getFinishedAt());
+                s.getFinishedAt(), s.isScheduled());
     }
 }

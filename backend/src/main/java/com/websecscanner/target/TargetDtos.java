@@ -1,5 +1,6 @@
 package com.websecscanner.target;
 
+import com.websecscanner.scan.ScanType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import jakarta.validation.constraints.NotBlank;
@@ -44,11 +45,18 @@ public final class TargetDtos {
             VerificationMethod verificationMethod,
             Instant verifiedAt,
             @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,
-            @Schema(requiredMode = RequiredMode.REQUIRED) VerificationInstructions instructions) {
+            @Schema(requiredMode = RequiredMode.REQUIRED) VerificationInstructions instructions,
+            @Schema(description = "Tipo do scan semanal; nulo com o monitoramento desligado") ScanType monitorType,
+            @Schema(description = "Quando roda o próximo scan do monitoramento") Instant nextScanAt) {
 
         static TargetResponse from(Target t) {
             return new TargetResponse(t.getId(), t.getHost(), t.isVerified(), t.getVerificationMethod(),
-                    t.getVerifiedAt(), t.getCreatedAt(), VerificationInstructions.of(t));
+                    t.getVerifiedAt(), t.getCreatedAt(), VerificationInstructions.of(t), t.getMonitorType(),
+                    t.getNextScanAt());
         }
+    }
+
+    /** @param type scan type of the weekly monitoring; null turns monitoring off */
+    public record MonitoringRequest(ScanType type) {
     }
 }

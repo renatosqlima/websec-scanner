@@ -2,6 +2,7 @@ package com.websecscanner.target;
 
 import com.websecscanner.auth.UserAccounts;
 import com.websecscanner.target.TargetDtos.CreateTargetRequest;
+import com.websecscanner.target.TargetDtos.MonitoringRequest;
 import com.websecscanner.target.TargetDtos.TargetResponse;
 import com.websecscanner.target.TargetDtos.VerifyTargetRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -76,6 +78,18 @@ public class TargetController {
     public TargetResponse verify(@PathVariable UUID id, @Valid @RequestBody VerifyTargetRequest request,
             Authentication auth) {
         return service.verify(accounts.requireId(auth), id, request.method());
+    }
+
+    @PutMapping(path = "/{id}/monitoring", consumes = "application/json")
+    @Operation(operationId = "setTargetMonitoring", summary = "Liga (com o tipo do scan) ou desliga o scan semanal de um site verificado")
+    @ApiResponse(responseCode = "200", description = "Monitoramento atualizado")
+    @ApiResponse(responseCode = "404", description = "Não encontrado",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Site não verificado",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    public TargetResponse setMonitoring(@PathVariable UUID id, @RequestBody MonitoringRequest request,
+            Authentication auth) {
+        return service.setMonitoring(accounts.requireId(auth), id, request.type());
     }
 
     @DeleteMapping("/{id}")

@@ -26,6 +26,8 @@ export interface ScanResponse {
   finishedAt?: string;
   /** Só scans anônimos expiram; nulo nos scans de usuários */
   expiresAt?: string;
+  /** Iniciado pelo monitoramento semanal */
+  scheduled: boolean;
   findings: FindingResponse[];
   /** Comparação com o scan anterior do mesmo site (só scans concluídos de usuários com um scan anterior) */
   comparison?: ScanComparison;

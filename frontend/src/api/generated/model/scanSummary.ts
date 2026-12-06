@@ -17,4 +17,6 @@ export interface ScanSummary {
   grade?: string;
   createdAt: string;
   finishedAt?: string;
+  /** Iniciado pelo monitoramento semanal */
+  scheduled: boolean;
 }

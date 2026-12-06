@@ -40,7 +40,7 @@ class ReportPdfRendererTest {
     private static ScanResponse scan(List<FindingResponse> findings, ScanComparison comparison) {
         return new ScanResponse(UUID.randomUUID(), "https://loja.exemplo.com/", "loja.exemplo.com", ScanType.PASSIVE,
                 ScanStatus.COMPLETED, 80, "B", Map.of("tls", "A verificação excedeu o tempo limite."),
-                FINISHED.minusSeconds(60), FINISHED.minusSeconds(50), FINISHED, null, findings, comparison);
+                FINISHED.minusSeconds(60), FINISHED.minusSeconds(50), FINISHED, null, false, findings, comparison);
     }
 
     private static String text(byte[] pdf) throws IOException {

@@ -36,6 +36,7 @@ class ApiEndpointInventoryTest {
             "POST /api/targets",               // TargetIntegrationTest
             "GET /api/targets/{id}",           // TargetIntegrationTest
             "POST /api/targets/{id}/verify",   // TargetIntegrationTest
+            "PUT /api/targets/{id}/monitoring", // MonitoringIntegrationTest
             "DELETE /api/targets/{id}");       // TargetIntegrationTest
 
     @Autowired

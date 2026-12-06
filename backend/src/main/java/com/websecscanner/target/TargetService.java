@@ -1,5 +1,6 @@
 package com.websecscanner.target;
 
+import com.websecscanner.scan.ScanType;
 import com.websecscanner.security.TargetGuard;
 import com.websecscanner.security.TokenBuckets;
 import com.websecscanner.target.TargetDtos.TargetResponse;
@@ -66,6 +67,20 @@ public class TargetService {
         }
         target.markVerified(method, clock.instant());
         return TargetResponse.from(targets.save(target));
+    }
+
+    /** Turns weekly monitoring on (verified sites only) or off ({@code type} null). */
+    @Transactional
+    public TargetResponse setMonitoring(UUID ownerId, UUID id, ScanType type) {
+        Target target = find(ownerId, id);
+        if (type == null) {
+            target.disableMonitoring();
+        } else if (!target.isVerified()) {
+            throw new TargetConflictException("Verifique o site antes de ligar o monitoramento.");
+        } else if (type != target.getMonitorType()) {
+            target.enableMonitoring(type, clock.instant());
+        }
+        return TargetResponse.from(target);
     }
 
     @Transactional

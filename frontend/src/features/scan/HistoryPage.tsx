@@ -53,7 +53,14 @@ export function HistoryPage() {
                   {scan.grade ?? '–'}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{scan.host}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="truncate font-medium">{scan.host}</span>
+                    {scan.scheduled && (
+                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                        agendado
+                      </span>
+                    )}
+                  </span>
                   <span className="block truncate text-xs text-muted-foreground">{scan.url}</span>
                 </span>
                 <span className="text-right text-xs text-muted-foreground">

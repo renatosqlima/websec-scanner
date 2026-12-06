@@ -4,6 +4,7 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { TargetResponseMonitorType } from './targetResponseMonitorType';
 import type { TargetResponseVerificationMethod } from './targetResponseVerificationMethod';
 import type { VerificationInstructions } from './verificationInstructions';
 
@@ -15,4 +16,8 @@ export interface TargetResponse {
   verifiedAt?: string;
   createdAt: string;
   instructions: VerificationInstructions;
+  /** Tipo do scan semanal; nulo com o monitoramento desligado */
+  monitorType?: TargetResponseMonitorType;
+  /** Quando roda o próximo scan do monitoramento */
+  nextScanAt?: string;
 }

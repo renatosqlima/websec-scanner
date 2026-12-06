@@ -63,6 +63,10 @@ public class Scan {
     @Column(name = "expires_at")
     private Instant expiresAt;
 
+    /** Started by the weekly monitoring, not by the user. */
+    @Column(nullable = false)
+    private boolean scheduled;
+
     protected Scan() {
     }
 
@@ -84,6 +88,17 @@ public class Scan {
         Scan scan = anonymous(url, host, type, now, null);
         scan.ownerId = Objects.requireNonNull(ownerId);
         return scan;
+    }
+
+    /** Scan started by the weekly monitoring of one of the user's verified sites. */
+    public static Scan scheduled(UUID ownerId, String url, String host, ScanType type, Instant now) {
+        Scan scan = owned(ownerId, url, host, type, now);
+        scan.scheduled = true;
+        return scan;
+    }
+
+    public boolean isScheduled() {
+        return scheduled;
     }
 
     public void markRunning(Instant now) {
