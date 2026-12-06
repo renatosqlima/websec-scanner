@@ -1,0 +1,11 @@
+checkId: zap.open-redirect
+severity: MEDIUM
+owasp: A01:2025
+title: Redirecionamento aberto
+description: Um parâmetro da aplicação define para onde o usuário é redirecionado, e ela aceita endereços de outros sites.
+impact: Atacantes usam o domínio do site para dar credibilidade a links de phishing que levam a páginas falsas.
+remediation:
+  geral: 'Redirecione só para caminhos internos ou para uma lista de destinos permitidos; rejeite URLs absolutas vindas do usuário.'
+references:
+  - https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/
+  - https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html

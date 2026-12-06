@@ -1,0 +1,11 @@
+checkId: nuclei.known-cve
+severity: HIGH
+owasp: A03:2025
+title: Vulnerabilidade conhecida (CVE) detectada
+description: O Nuclei encontrou sinais de um software com uma vulnerabilidade pública (CVE). A evidência traz o nome da verificação, o CVE e o endereço onde ela foi confirmada.
+impact: Vulnerabilidades com CVE têm detalhes públicos e, muitas vezes, exploração automatizada. Dependendo da falha, um atacante pode ler dados, executar código ou derrubar o serviço.
+remediation:
+  geral: 'Atualize o software afetado para a versão corrigida indicada no CVE. Se não for possível agora, aplique a mitigação do fabricante ou bloqueie o caminho vulnerável no proxy até atualizar.'
+references:
+  - https://www.cve.org/
+  - https://owasp.org/Top10/2025/A03_2025-Software_Supply_Chain_Failures/

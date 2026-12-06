@@ -1,0 +1,13 @@
+checkId: nuclei.exposed-data
+severity: MEDIUM
+owasp: A02:2025
+title: Arquivo ou informação sensível exposta
+description: Um arquivo, listagem de diretório, log, backup ou página de depuração que não deveria ser público está acessível pela internet.
+impact: Esses arquivos costumam revelar senhas, chaves, código-fonte ou a estrutura interna da aplicação, o que facilita outros ataques.
+remediation:
+  geral: 'Remova o arquivo do diretório público ou bloqueie o caminho no servidor. Se ele continha senhas ou chaves, troque-as: considere que já foram vistas.'
+  nginx: 'location ~ /\.(git|env|svn) { deny all; }  autoindex off;'
+  apache: 'Options -Indexes'
+references:
+  - https://owasp.org/Top10/2025/A02_2025-Security_Misconfiguration/
+  - https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html

@@ -49,6 +49,8 @@ export const MODULE_LABEL: Record<string, string> = {
   tls: 'TLS e certificado',
   email: 'E-mail (SPF, DMARC e DKIM)',
   'js-libs': 'Bibliotecas JavaScript',
+  nuclei: 'Nuclei',
+  zap: 'ZAP',
   domain: 'Verificação do domínio',
 }
 

@@ -1,9 +1,10 @@
 # syntax=docker/dockerfile:1
 # Multi-stage build with two final targets:
 #   api    -> JRE only (SPRING_PROFILES_ACTIVE=api)
-#   worker -> JRE + Nuclei, testssl.sh and Node/retire.js (also used for the all-in-one mode)
+#   worker -> JRE + Nuclei (with pinned templates), testssl.sh and Node/retire.js (also used for the all-in-one mode)
 
 ARG NUCLEI_VERSION=3.11.1
+ARG NUCLEI_TEMPLATES_VERSION=v10.5.4
 ARG TESTSSL_VERSION=3.2.5
 ARG RETIRE_VERSION=6.1.2
 
@@ -28,6 +29,16 @@ RUN curl -fsSLO "https://github.com/projectdiscovery/nuclei/releases/download/v$
     && grep " nuclei_${NUCLEI_VERSION}_linux_${TARGETARCH}.zip$" "nuclei_${NUCLEI_VERSION}_checksums.txt" | sha256sum -c - \
     && unzip -q "nuclei_${NUCLEI_VERSION}_linux_${TARGETARCH}.zip" nuclei \
     && install -m 0755 nuclei /usr/local/bin/nuclei
+
+# Pinned templates, baked into the image: scans never download templates at run time. Only the
+# http/ templates are kept (the module runs HTTP templates only).
+FROM debian:trixie-slim AS nuclei-templates
+ARG NUCLEI_TEMPLATES_VERSION
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git
+RUN git clone --depth 1 --branch "${NUCLEI_TEMPLATES_VERSION}" https://github.com/projectdiscovery/nuclei-templates.git /tmp/t \
+    && mkdir -p /opt/nuclei-templates \
+    && mv /tmp/t/http /opt/nuclei-templates/http \
+    && rm -rf /tmp/t
 
 FROM debian:trixie-slim AS testssl
 ARG TESTSSL_VERSION
@@ -55,6 +66,7 @@ RUN apt-get update \
     && apt-get clean
 COPY --from=testssl --exclude=.git /opt/testssl /opt/testssl
 COPY --from=nuclei /usr/local/bin/nuclei /usr/local/bin/nuclei
+COPY --from=nuclei-templates /opt/nuclei-templates /opt/nuclei-templates
 COPY --from=retire /usr/local/bin/node /usr/local/bin/node
 COPY --from=retire /usr/local/lib/node_modules/retire /usr/local/lib/node_modules/retire
 RUN ln -s /opt/testssl/testssl.sh /usr/local/bin/testssl.sh \

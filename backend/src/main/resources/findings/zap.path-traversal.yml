@@ -1,0 +1,11 @@
+checkId: zap.path-traversal
+severity: HIGH
+owasp: A01:2025
+title: Acesso a arquivos fora do permitido (path traversal)
+description: Um parâmetro que indica um arquivo aceita caminhos como ../ ou endereços externos, e a aplicação devolveu um arquivo que não deveria. A evidência traz a URL, o parâmetro e o teste usado.
+impact: Um atacante pode ler arquivos do servidor, como configurações com senhas, ou incluir código de outro endereço.
+remediation:
+  geral: 'Não monte caminhos de arquivo com entrada do usuário. Use uma lista de arquivos permitidos ou identificadores, normalize o caminho e confira se ele continua dentro da pasta esperada.'
+references:
+  - https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/
+  - https://owasp.org/www-community/attacks/Path_Traversal

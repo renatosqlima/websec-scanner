@@ -1,0 +1,10 @@
+checkId: zap.other
+severity: MEDIUM
+owasp: A02:2025
+title: Outro problema detectado pelo ZAP
+description: O ZAP encontrou um problema de risco médio ou alto que não se encaixa nas outras categorias, como vazamento de informação ou CORS permissivo. A evidência traz o nome do teste e onde ele foi confirmado.
+impact: Depende do teste; veja o nome e a URL na evidência.
+remediation:
+  geral: 'Procure o nome do teste na documentação do ZAP (link abaixo) para a correção recomendada e confirme com um novo scan.'
+references:
+  - https://www.zaproxy.org/docs/alerts/

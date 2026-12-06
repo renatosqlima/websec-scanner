@@ -1,0 +1,11 @@
+checkId: zap.code-injection
+severity: CRITICAL
+owasp: A05:2025
+title: Injeção de código ou de comando
+description: A aplicação executou código, comandos do sistema, templates ou consultas (XPath, XML) montados com dados enviados pelo usuário. A evidência traz a URL, o parâmetro e o teste usado.
+impact: Dependendo do tipo, um atacante pode executar comandos no servidor, ler arquivos internos ou tomar o controle da aplicação.
+remediation:
+  geral: 'Nunca passe entrada do usuário para eval, shell, templates ou parsers sem validação estrita. Use APIs que recebem argumentos em lista (sem shell), desative entidades externas em parsers XML e atualize o framework se a falha for conhecida.'
+references:
+  - https://owasp.org/Top10/2025/A05_2025-Injection/
+  - https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html

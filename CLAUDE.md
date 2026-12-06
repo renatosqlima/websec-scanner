@@ -41,7 +41,7 @@ Esta ferramenta envia tráfego para sites de terceiros. Estas regras valem para 
 - springdoc-openapi (contrato da API, usado para gerar o cliente TS)
 - Bucket4j (limite de uso) · Cloudflare Turnstile (anti-robô nos scans anônimos)
 - dnsjava (verificação de domínio, SPF/DMARC/DKIM)
-- zap-clientapi (controle do ZAP)
+- cliente próprio da API JSON do ZAP (`ZapClient`)
 - OpenHTMLtoPDF + Thymeleaf (**apenas** para o template do PDF, não para telas)
 - Testes: JUnit 5, AssertJ, Testcontainers (Postgres, RabbitMQ)
 
@@ -167,6 +167,10 @@ O módulo `email` consulta só DNS (registros TXT pelo dnsjava, timeout de 5 s, 
 
 O módulo `js-libs` lê o HTML da página com jsoup (`ScriptExtractor`: até 30 `<script src>` http/https e 20 scripts inline com 200+ caracteres; blocos JSON e templates ficam de fora), baixa cada script pelo `TargetGuard` + `GuardedHttpClient` (orçamento de 2 min, 1 MB por arquivo), salva como `<n>/<nome do arquivo>` no `ScanWorkspace` (o retire.js também detecta pelo nome) e roda `retire --path ... --outputformat json --exitwith 0`. O repositório de vulnerabilidades fica em cache em `scanner.tools.retire-cache-dir`. Um achado `js-libs.vulnerable-library` por biblioteca (`fingerprintKey` = nome do componente), com a maior severidade das falhas; `errors` no JSON do retire vira erro do módulo, para que uma falha ao baixar o repositório não pareça "nada encontrado". Fora do Docker: `scanner.modules.js-libs.enabled=false` ou `scanner.tools.retire`.
 
+O módulo `nuclei` (só ACTIVE) usa os templates fixados na imagem (`NUCLEI_TEMPLATES_VERSION` no Dockerfile, só a pasta `http/`, em `/opt/nuclei-templates`; nada é baixado durante o scan). Roda só templates HTTP com as tags de `NucleiModule.TAGS`, exclui `EXCLUDED_TAGS` (dos, intrusive, fuzz, dast, bruteforce, default-login, takeover, oast...) e os templates que repetem nossos módulos (`NucleiParser.DUPLICATE_TEMPLATES`), sem interactsh (`-no-interactsh`), só redirecionamentos no mesmo host, `-rate-limit 30`, `-max-time 10m` e `-restrict-local-network-access` (tirado só quando o próprio alvo está num IP interno, o que só acontece pela allowlist de teste). O `NucleiParser` agrupa os milhares de templates em seis checkIds por tag (`nuclei.known-cve`, `exposed-panel`, `exposed-data`, `misconfiguration`, `other` e um único `nuclei.technology` INFO com a lista de tecnologias); a severidade vem do template e o `fingerprintKey` é o caminho do template (o `template-id` vira `cluster-<hash>` quando o Nuclei agrupa templates). Contra o Juice Shop, uma rodada leva ~6 min. Os tempos de `nuclei` (10 min) e `zap` (~14 min) cabem juntos no limite global de 30 min do scan.
+
+O módulo `zap` (só ACTIVE) fala com a API JSON do ZAP por um cliente próprio (`ZapClient`, JDK HttpClient; o `zap-clientapi` não foi usado para não trazer mais uma dependência por meia dúzia de chamadas). Cada scan cria um contexto `websec-<scanId>` que inclui só a origem exata do alvo, roda o spider tradicional (2 min) e o AJAX spider (2 min, 1 navegador; necessário em SPAs, desligável com `scanner.modules.zap.ajax-spider=false`) e o scan ativo com a política `websec-conservative` (força LOW, limiar MEDIUM, 2 threads, 100 ms entre requisições, 10 min no máximo) sem as regras de `ZapModule.DISABLED_RULES` (DoS, Heartbleed, SQLi por tempo, XSS persistente, Log4Shell/OAST, metadados de nuvem, alfa/beta). No fim, o contexto e os dados do site são apagados do ZAP. As opções do ZAP são globais: um ZAP por worker. O `ZapAlertParser` ignora confiança baixa e os alertas passivos que repetem `headers`/`cookies`; ataques viram achado por regra + caminho + parâmetro (SQLi e injeção de código com risco alto são CRITICAL); outros alertas médios/altos viram um `zap.other` por regra, com o número de ocorrências.
+
 O catálogo (`finding/FindingCatalog`) é carregado na inicialização e o app não sobe se uma entrada estiver incompleta, com `owasp` fora do formato `Axx:2025` ou com o nome do arquivo diferente do `checkId`. A API devolve cada achado já com título, descrição, impacto, correção e referências do catálogo.
 
 O orquestrador (`scan/ScanOrchestrator`) recebe `List<ScannerModule>` por injeção e roda os compatíveis com o tipo do scan. O `fingerprint` é o SHA-256 de `módulo + checkId + fingerprintKey`, estável entre scans (base da comparação da Fase 4). Erros de módulo vão para `moduleErrors` com mensagem genérica em pt-BR; o log registra só a classe da exceção.
@@ -179,7 +183,7 @@ O orquestrador (`scan/ScanOrchestrator`) recebe `List<ScannerModule>` por injeç
 | `email` | PASSIVE | dnsjava | SPF, DMARC e DKIM (seletores comuns) |
 | `js-libs` | PASSIVE | retire.js (`--outputformat json`) | bibliotecas JS com falhas conhecidas (baixa só os JS que a página referencia, via `TargetGuard`) |
 | `nuclei` | ACTIVE | Nuclei (`-jsonl`) | tecnologias e versões, CVEs, arquivos e painéis expostos, configurações inseguras |
-| `zap` | ACTIVE | ZAP (spider + active scan) | injeção, XSS e demais testes de aplicação |
+| `zap` | ACTIVE | ZAP (spider + AJAX spider + active scan) | injeção, XSS e demais testes de aplicação |
 | `safe-browsing` | PASSIVE | Google Safe Browsing API | site em lista de bloqueio (fase 5) |
 
 ## Nota (A–F)
@@ -280,8 +284,8 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 ### Fase 3: Scan ativo
 - [x] Revalidação da verificação no worker antes de cada scan ativo
 - [x] Módulo `js-libs`
-- [ ] Módulo `nuclei` (sem templates de DoS ou intrusivos, com rate limit)
-- [ ] Módulo `zap` (spider restrito ao host, política conservadora)
+- [x] Módulo `nuclei` (sem templates de DoS ou intrusivos, com rate limit)
+- [x] Módulo `zap` (spider restrito ao host, política conservadora)
 - [ ] Timeout global, retry e DLQ testados
 - [ ] Testes de integração contra o Juice Shop (perfil `test`)
 

@@ -11,7 +11,7 @@ import java.util.List;
  * multicast, unspecified, reserved, and the IPv6 equivalents. IPv6 forms that embed an IPv4
  * address (mapped, compatible, NAT64, 6to4) are checked against the IPv4 rules.
  */
-final class BlockedAddresses {
+public final class BlockedAddresses {
 
     private record Cidr(byte[] network, int prefix) {
 
@@ -57,7 +57,7 @@ final class BlockedAddresses {
     private BlockedAddresses() {
     }
 
-    static boolean isBlocked(InetAddress address) {
+    public static boolean isBlocked(InetAddress address) {
         return switch (address) {
             case Inet4Address v4 -> isBlockedV4(v4.getAddress());
             case Inet6Address v6 -> isBlockedV6(v6);

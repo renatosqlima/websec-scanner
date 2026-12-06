@@ -1,0 +1,12 @@
+checkId: zap.xss
+severity: HIGH
+owasp: A05:2025
+title: Cross-site scripting (XSS)
+description: Um valor enviado à aplicação volta na página sem o escape correto, e o navegador executaria um script injetado. A evidência traz a URL, o parâmetro e o teste usado.
+impact: Um atacante pode executar JavaScript no navegador das vítimas, roubar sessões, alterar a página ou agir em nome do usuário.
+remediation:
+  geral: 'Faça o escape de toda saída conforme o contexto (HTML, atributo, JavaScript, URL); prefira templates e frameworks que escapam por padrão e evite innerHTML com dados do usuário. Adicione uma Content-Security-Policy como segunda camada.'
+  express: 'res.render("pagina", { nome }) // o template escapa; evite <%- nome %>'
+references:
+  - https://owasp.org/Top10/2025/A05_2025-Injection/
+  - https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html

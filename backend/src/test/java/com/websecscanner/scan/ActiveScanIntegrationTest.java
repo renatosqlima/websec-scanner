@@ -50,6 +50,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** Active scans: only for the owner of a verified host, and the proof is checked again in the worker. */
 @SpringBootTest(properties = {"scanner.modules.tls.enabled=false", "scanner.modules.email.enabled=false",
+        "scanner.modules.nuclei.enabled=false", "scanner.modules.zap.enabled=false",
         "scanner.turnstile.enabled=false",
         "auth.github.client-id=github-client", "auth.github.client-secret=github-secret"})
 @AutoConfigureMockMvc

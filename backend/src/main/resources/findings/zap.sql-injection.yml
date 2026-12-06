@@ -1,0 +1,13 @@
+checkId: zap.sql-injection
+severity: CRITICAL
+owasp: A05:2025
+title: Injeção de SQL
+description: Um parâmetro da aplicação é usado numa consulta SQL sem tratamento. O ZAP alterou o valor e a resposta mostrou que o banco executou o trecho injetado. A evidência traz a URL, o parâmetro e o teste usado.
+impact: Um atacante pode ler, alterar ou apagar dados do banco, contornar o login e, em alguns bancos, executar comandos no servidor.
+remediation:
+  geral: 'Use consultas parametrizadas (prepared statements) ou o ORM em todas as consultas; nunca concatene entrada do usuário em SQL. Valide o tipo dos parâmetros e use um usuário de banco com o mínimo de permissões.'
+  spring: 'jdbcTemplate.query("SELECT * FROM produto WHERE nome = ?", mapper, nome);'
+  express: 'db.query("SELECT * FROM produto WHERE nome = $1", [nome])'
+references:
+  - https://owasp.org/Top10/2025/A05_2025-Injection/
+  - https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html

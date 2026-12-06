@@ -1,0 +1,11 @@
+checkId: nuclei.exposed-panel
+severity: MEDIUM
+owasp: A02:2025
+title: Painel administrativo exposto
+description: Um painel de administração ou de login de um sistema conhecido está acessível pela internet.
+impact: Painéis expostos atraem ataques de força bruta e de senhas padrão e, se o software estiver desatualizado, exploração de falhas conhecidas.
+remediation:
+  geral: 'Restrinja o acesso ao painel por VPN, lista de IPs ou autenticação extra (SSO, 2FA). Se ele não for necessário, desative-o.'
+  nginx: 'location /admin/ { allow 203.0.113.0/24; deny all; }'
+references:
+  - https://owasp.org/Top10/2025/A02_2025-Security_Misconfiguration/

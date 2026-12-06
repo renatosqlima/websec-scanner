@@ -1,0 +1,10 @@
+checkId: nuclei.other
+severity: LOW
+owasp: A02:2025
+title: Outro problema detectado pelo Nuclei
+description: O Nuclei confirmou um problema que não se encaixa nas outras categorias. A evidência traz o nome da verificação e onde ela foi confirmada.
+impact: Depende da verificação; veja a descrição e as referências na evidência.
+remediation:
+  geral: 'Siga as referências da verificação para corrigir e confirme com um novo scan.'
+references:
+  - https://github.com/projectdiscovery/nuclei-templates

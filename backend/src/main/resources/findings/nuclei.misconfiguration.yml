@@ -1,0 +1,10 @@
+checkId: nuclei.misconfiguration
+severity: MEDIUM
+owasp: A02:2025
+title: Configuração insegura detectada
+description: O Nuclei encontrou uma configuração insegura no servidor ou na aplicação. A evidência traz o nome da verificação e onde ela foi confirmada.
+impact: Configurações inseguras abrem caminhos para ataques que não dependem de falhas no código, como acesso a recursos internos ou vazamento de informações.
+remediation:
+  geral: 'Corrija a configuração apontada na evidência seguindo as referências da verificação e confirme com um novo scan.'
+references:
+  - https://owasp.org/Top10/2025/A02_2025-Security_Misconfiguration/

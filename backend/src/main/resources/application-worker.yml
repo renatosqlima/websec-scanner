@@ -9,3 +9,9 @@ spring:
         max-concurrency: 1
         # Poison messages (unreadable payload) go to the DLQ instead of looping.
         default-requeue-rejected: false
+
+scanner:
+  zap:
+    # Local dev: docker compose publishes ZAP on 127.0.0.1:8090.
+    url: ${ZAP_URL:http://localhost:8090}
+    api-key: ${ZAP_API_KEY:}
