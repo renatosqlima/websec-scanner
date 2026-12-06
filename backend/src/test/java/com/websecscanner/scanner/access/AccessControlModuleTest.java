@@ -164,7 +164,8 @@ class AccessControlModuleTest {
 
         assertThatThrownBy(() -> module.scan(ctx(AuthContext.of(other))))
                 .extracting(e -> ((ScannerException) e).userMessage()).isNotNull();
-        assertThat(requests).noneMatch(r -> r.startsWith("GET "));
+        // only the login page itself (CSRF preflight) is read
+        assertThat(requests).noneMatch(r -> r.startsWith("GET ") && !r.equals("GET /rest/login"));
     }
 
     @Test
