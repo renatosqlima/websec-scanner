@@ -7,6 +7,7 @@
 
 export * from './createScanRequest';
 export * from './createScanRequestType';
+export * from './createTargetRequest';
 export * from './currentUserResponse';
 export * from './findingResponse';
 export * from './findingResponseEvidence';
@@ -20,3 +21,8 @@ export * from './scanResponse';
 export * from './scanResponseModuleErrors';
 export * from './scanResponseStatus';
 export * from './scanResponseType';
+export * from './targetResponse';
+export * from './targetResponseVerificationMethod';
+export * from './verificationInstructions';
+export * from './verifyTargetRequest';
+export * from './verifyTargetRequestMethod';

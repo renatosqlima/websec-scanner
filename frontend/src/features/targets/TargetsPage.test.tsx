@@ -1,0 +1,96 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { TargetResponse } from '@/api/generated/model'
+import { jsonResponse, renderRoute } from '@/test/render'
+
+const USER = { id: 'u1', provider: 'GitHub', name: 'Dev' }
+
+function target(overrides: Partial<TargetResponse> = {}): TargetResponse {
+  return {
+    id: 't1',
+    host: 'exemplo.com',
+    verified: false,
+    createdAt: '2026-12-05T21:00:00Z',
+    instructions: {
+      dnsName: '_websec-verify.exemplo.com',
+      dnsValue: 'websec-verify=tok123',
+      fileUrl: 'https://exemplo.com/.well-known/websec-verify.txt',
+      fileContent: 'tok123',
+    },
+    ...overrides,
+  }
+}
+
+describe('TargetsPage', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('sends anonymous visitors to the login page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(200, [])),
+    )
+    const { router } = renderRoute('/sites')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'))
+  })
+
+  it('adds a site and shows how to verify it', async () => {
+    let list: TargetResponse[] = []
+    const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
+      if (url === '/api/targets' && init.method === 'POST') {
+        list = [target()]
+        return jsonResponse(201, list[0])
+      }
+      return jsonResponse(200, list)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderRoute('/sites', USER)
+
+    expect(await screen.findByText('Nenhum site cadastrado ainda.')).toBeVisible()
+    await userEvent.type(screen.getByLabelText('Domínio do site'), 'exemplo.com')
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar site' }))
+
+    const card = await screen.findByRole('article', { name: 'exemplo.com' })
+    expect(within(card).getByText('_websec-verify.exemplo.com')).toBeVisible()
+    expect(within(card).getByText('websec-verify=tok123')).toBeVisible()
+    expect(
+      JSON.parse(String(fetchMock.mock.calls.find(([, i]) => i?.method === 'POST')?.[1]?.body)),
+    ).toEqual({ host: 'exemplo.com' })
+  })
+
+  it('explains why the verification failed', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.endsWith('/verify')
+          ? jsonResponse(422, {
+              status: 422,
+              detail: 'Não encontramos o registro TXT com o token.',
+              reason: 'DNS_RECORD_NOT_FOUND',
+            })
+          : jsonResponse(200, [target()]),
+      ),
+    )
+    renderRoute('/sites', USER)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Verificar DNS' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('registro TXT')
+  })
+
+  it('shows verified sites without instructions', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse(200, [
+          target({
+            verified: true,
+            verificationMethod: 'DNS_TXT',
+            verifiedAt: '2026-12-05T22:00:00Z',
+          }),
+        ]),
+      ),
+    )
+    renderRoute('/sites', USER)
+    expect(await screen.findByText(/Verificado por registro DNS/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Verificar DNS' })).not.toBeInTheDocument()
+  })
+})

@@ -4,7 +4,6 @@ import com.websecscanner.scanner.ScannerException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.xbill.DNS.ExtendedResolver;
 import org.xbill.DNS.Lookup;
@@ -17,10 +16,9 @@ import org.xbill.DNS.Type;
 
 /**
  * TXT lookups with dnsjava, through the system resolvers, with a short timeout and no shared cache
- * (each scan sees the current records).
+ * (each scan sees the current records). Used by the email module and by domain verification.
  */
 @Component
-@Profile("worker")
 public class DnsTxtLookup implements TxtLookup {
 
     static final Duration TIMEOUT = Duration.ofSeconds(5);

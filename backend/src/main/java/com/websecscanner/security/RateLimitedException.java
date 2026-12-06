@@ -7,7 +7,11 @@ public class RateLimitedException extends RuntimeException {
     private final Duration retryAfter;
 
     public RateLimitedException(Duration retryAfter) {
-        super("Você atingiu o limite de scans. Tente de novo mais tarde.");
+        this("Você atingiu o limite de scans. Tente de novo mais tarde.", retryAfter);
+    }
+
+    public RateLimitedException(String message, Duration retryAfter) {
+        super(message);
         this.retryAfter = retryAfter;
     }
 

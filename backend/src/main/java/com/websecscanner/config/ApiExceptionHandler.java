@@ -5,6 +5,9 @@ import com.websecscanner.scan.ScanNotFoundException;
 import com.websecscanner.security.RateLimitedException;
 import com.websecscanner.security.TargetRejectedException;
 import com.websecscanner.security.turnstile.TurnstileFailedException;
+import com.websecscanner.target.TargetConflictException;
+import com.websecscanner.target.TargetNotFoundException;
+import com.websecscanner.target.VerificationFailedException;
 import com.websecscanner.security.turnstile.TurnstileUnavailableException;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -34,7 +37,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(RateLimitedException.class)
     ResponseEntity<ProblemDetail> rateLimited(RateLimitedException e) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
-        problem.setTitle("Limite de scans atingido");
+        problem.setTitle("Limite atingido");
         problem.setProperty("retryAfterSeconds", e.retryAfter().toSeconds());
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.retryAfter().toSeconds()))
@@ -53,6 +56,28 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail turnstileUnavailable(TurnstileUnavailableException e) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
         problem.setTitle("Verificação anti-robô indisponível");
+        return problem;
+    }
+
+    @ExceptionHandler(TargetNotFoundException.class)
+    ProblemDetail targetNotFound(TargetNotFoundException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+        problem.setTitle("Não encontrado");
+        return problem;
+    }
+
+    @ExceptionHandler(TargetConflictException.class)
+    ProblemDetail targetConflict(TargetConflictException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setTitle("Não foi possível cadastrar o site");
+        return problem;
+    }
+
+    @ExceptionHandler(VerificationFailedException.class)
+    ProblemDetail verificationFailed(VerificationFailedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+        problem.setTitle("Verificação não concluída");
+        problem.setProperty("reason", e.outcome().name());
         return problem;
     }
 

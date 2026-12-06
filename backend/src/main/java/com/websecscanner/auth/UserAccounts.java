@@ -2,7 +2,9 @@ package com.websecscanner.auth;
 
 import java.time.Clock;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,13 @@ public class UserAccounts {
             // Two first logins at the same time: the other one created the row.
             return users.findByProviderAndProviderId(provider, providerId).orElseThrow(() -> e);
         }
+    }
+
+    /** Id of the logged-in user; 401 (through Spring Security) when there is none. */
+    public UUID requireId(Authentication authentication) {
+        return current(authentication)
+                .map(AppUser::getId)
+                .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("login required"));
     }
 
     /**

@@ -1,0 +1,123 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { CheckCircle2Icon, Loader2Icon, Trash2Icon } from 'lucide-react'
+import { getListTargetsQueryKey, useDeleteTarget, useVerifyTarget } from '@/api/generated'
+import type { TargetResponse, VerifyTargetRequestMethod } from '@/api/generated/model'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { errorMessage } from '@/features/scan/errors'
+import { formatDateTime } from '@/features/scan/format'
+
+const METHOD_LABEL: Record<string, string> = {
+  DNS_TXT: 'registro DNS',
+  WELL_KNOWN_FILE: 'arquivo .well-known',
+}
+
+export function TargetCard({ target }: { target: TargetResponse }) {
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: getListTargetsQueryKey() })
+  const verify = useVerifyTarget({ mutation: { onSuccess: refresh } })
+  const remove = useDeleteTarget({ mutation: { onSuccess: refresh } })
+
+  const runVerify = (method: VerifyTargetRequestMethod) =>
+    verify.mutate({ id: target.id, data: { method } })
+  const onDelete = () => {
+    if (window.confirm(`Remover ${target.host}?`)) remove.mutate({ id: target.id })
+  }
+
+  return (
+    <article className="space-y-4 rounded-lg border p-5" aria-label={target.host}>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div className="space-y-1">
+          <h2 className="font-medium break-all">{target.host}</h2>
+          {target.verified ? (
+            <p className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2Icon className="size-4" aria-hidden />
+              Verificado por {METHOD_LABEL[target.verificationMethod ?? ''] ?? 'DNS'} em{' '}
+              {formatDateTime(target.verifiedAt)}
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">Aguardando verificação</p>
+          )}
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onDelete}
+          disabled={remove.isPending}
+          aria-label={`Remover ${target.host}`}
+        >
+          <Trash2Icon aria-hidden />
+        </Button>
+      </header>
+
+      {!target.verified && (
+        <Tabs defaultValue="dns" className="gap-3">
+          <TabsList aria-label="Método de verificação">
+            <TabsTrigger value="dns">Registro DNS</TabsTrigger>
+            <TabsTrigger value="file">Arquivo</TabsTrigger>
+          </TabsList>
+          <TabsContent value="dns" className="space-y-3 text-sm">
+            <p>Crie um registro TXT no DNS do domínio:</p>
+            <Field label="Nome" value={target.instructions.dnsName} />
+            <Field label="Valor" value={target.instructions.dnsValue} />
+            <VerifyButton
+              pending={verify.isPending}
+              onClick={() => runVerify('DNS_TXT')}
+              label="Verificar DNS"
+            />
+          </TabsContent>
+          <TabsContent value="file" className="space-y-3 text-sm">
+            <p>Publique um arquivo de texto, acessível por HTTPS, com este conteúdo:</p>
+            <Field label="Endereço" value={target.instructions.fileUrl} />
+            <Field label="Conteúdo" value={target.instructions.fileContent} />
+            <VerifyButton
+              pending={verify.isPending}
+              onClick={() => runVerify('WELL_KNOWN_FILE')}
+              label="Verificar arquivo"
+            />
+          </TabsContent>
+        </Tabs>
+      )}
+
+      {verify.isError && (
+        <Alert variant="destructive" role="alert">
+          <AlertDescription>{errorMessage(verify.error)}</AlertDescription>
+        </Alert>
+      )}
+      {remove.isError && (
+        <Alert variant="destructive" role="alert">
+          <AlertDescription>{errorMessage(remove.error)}</AlertDescription>
+        </Alert>
+      )}
+    </article>
+  )
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <code className="mt-1 block rounded-md bg-muted px-3 py-2 text-xs break-all select-all">
+        {value}
+      </code>
+    </div>
+  )
+}
+
+function VerifyButton({
+  pending,
+  onClick,
+  label,
+}: {
+  pending: boolean
+  onClick: () => void
+  label: string
+}) {
+  return (
+    <Button size="sm" onClick={onClick} disabled={pending}>
+      {pending && <Loader2Icon className="animate-spin" aria-hidden />}
+      {label}
+    </Button>
+  )
+}

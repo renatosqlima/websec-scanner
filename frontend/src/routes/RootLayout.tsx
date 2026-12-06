@@ -33,6 +33,9 @@ function UserNav() {
   }
   return (
     <nav className="flex items-center gap-3 text-sm" aria-label="Conta">
+      <Link to="/sites" className="hover:underline">
+        Meus sites
+      </Link>
       <span className="text-muted-foreground">{user.name ?? user.email ?? 'Conta'}</span>
       <Button
         variant="outline"
