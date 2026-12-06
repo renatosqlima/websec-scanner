@@ -1,0 +1,16 @@
+# Deploy, before the first certificate exists: answers the ACME challenge so certbot can get it.
+# 10-websec-https.sh switches to https.conf.template as soon as the certificate appears.
+server {
+    listen 80 default_server;
+    server_name _;
+    server_tokens off;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        default_type text/plain;
+        return 503 "HTTPS sendo configurado.\n";
+    }
+}

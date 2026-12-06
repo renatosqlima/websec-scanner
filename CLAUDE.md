@@ -245,12 +245,16 @@ npm run lint && npm test
 
 # stack completa
 docker compose up --build
+# deploy com HTTPS (SITE_DOMAIN no .env)
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 
 # alvo vulnerável para testes de integração
 docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localhost:3000
 # scan ativo completo do Juice Shop com as ferramentas reais (JuiceShopIntegrationTest, ~15 min)
 docker compose -f docker-compose.test.yml --profile it up --build --exit-code-from backend-it
 ```
+
+**Deploy (VPS):** `SITE_DOMAIN=<host>` no `.env` (com o DNS apontando para a VPS) e `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`. A imagem do Nginx traz `infra/nginx/app.conf` (o site: React, `/api`, OAuth2 e os headers de segurança), incluído pelo `default.conf` (HTTP na porta 80, uso local) e pelo `https.conf.template`. Com `SITE_DOMAIN`, o `10-websec-https.sh` (em `/docker-entrypoint.d`) troca o `default.conf` pelo `acme.conf.template` (só o desafio ACME; o resto responde `503`) até o certificado do Let's Encrypt existir, e então pelo `https.conf.template`: HTTP vira `301` para HTTPS (menos o desafio), TLS 1.2 e 1.3 com as cifras "intermediate" da Mozilla, HTTP/2, HSTS de 1 ano e `444`/handshake recusado para qualquer outro nome. Um laço do script confere o certificado a cada minuto enquanto ele não existe e a cada 6 h depois, e recarrega o Nginx para pegar a renovação. O primeiro certificado é pedido uma vez com o `certbot certonly --webroot` descrito no `docker-compose.prod.yml` (o dono aceita os termos do Let's Encrypt e informa o e-mail); o serviço `certbot` renova duas vezes por dia quando vence.
 
 **Configuração local:** `cp .env.example .env` e troque os valores. O backend lê o `.env` da raiz (`spring.config.import`); no Docker as mesmas chaves chegam como variáveis de ambiente. Redes do Compose: `backend-net` (Postgres, RabbitMQ, backend), `scan-net` (ZAP, backend) e `web` (Nginx, backend). Fora o Nginx, as portas só escutam em `127.0.0.1`.
 
@@ -348,7 +352,7 @@ docker compose -f docker-compose.test.yml --profile it up --build --exit-code-fr
 
 ### Fase 8: Produção e login com CSRF
 - [x] Login com token CSRF no scan autenticado (campos ocultos, meta e cookie de CSRF)
-- [ ] HTTPS e HSTS no Nginx com certificado do Let's Encrypt
+- [x] HTTPS e HSTS no Nginx com certificado do Let's Encrypt
 - [ ] Bloqueio dos metadados da nuvem (`169.254.169.254`) para os containers
 
 ## Fora de escopo

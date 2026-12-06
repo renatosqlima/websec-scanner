@@ -1,0 +1,46 @@
+# Deploy: HTTPS for ${SITE_DOMAIN} with a Let's Encrypt certificate. Rendered by 10-websec-https.sh.
+# Port 80 only answers the ACME challenge and redirects everything else to HTTPS.
+server {
+    listen 80;
+    server_name ${SITE_DOMAIN};
+    server_tokens off;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 80 default_server;
+    listen 443 ssl default_server;
+    server_name _;
+    server_tokens off;
+    ssl_reject_handshake on;
+    # Other names (or the bare IP) get nothing: the site answers only on its own name.
+    return 444;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${SITE_DOMAIN};
+    server_tokens off;
+
+    ssl_certificate /etc/letsencrypt/live/${SITE_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${SITE_DOMAIN}/privkey.pem;
+    # Mozilla "intermediate": TLS 1.2 with forward-secret AEAD ciphers, and TLS 1.3.
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+    ssl_session_timeout 1d;
+    ssl_session_cache shared:WebsecTLS:10m;
+    ssl_session_tickets off;
+
+    # Same server level as the headers in the app snippet, so every location inherits all of them.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    include /etc/nginx/snippets/websec-app.conf;
+}
