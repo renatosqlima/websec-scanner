@@ -29,7 +29,7 @@ export function TargetsPage() {
   return (
     <section className="mx-auto max-w-3xl space-y-8">
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold">Meus sites</h1>
+        <h1 className="page-title">Meus sites</h1>
         <p className="text-sm text-muted-foreground">
           Para rodar o scan ativo, prove que o site é seu. A verificação vale só para o host exato:
           <code className="mx-1">www.exemplo.com</code> e <code className="mx-1">exemplo.com</code>

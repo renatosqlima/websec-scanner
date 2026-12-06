@@ -275,6 +275,7 @@ docker compose -f docker-compose.test.yml --profile it up --build --exit-code-fr
 - Chamadas à API só pelo cliente gerado + hooks do TanStack Query; nada de `fetch` solto. O orval usa o `src/lib/api-fetch.ts` como mutator: ele envia `X-XSRF-TOKEN` e transforma qualquer resposta fora de 2xx em `ApiError` com o `ProblemDetail`, então erros chegam ao TanStack Query como erro.
 - No backend, os DTOs da API marcam os campos sempre presentes com `@Schema(requiredMode = REQUIRED)` e cada endpoint tem `@Operation(operationId = ...)` e os `@ApiResponse` de erro, para o cliente gerado ter tipos e nomes estáveis (`useCreateScan`, `useGetScan`).
 - Código organizado por feature em `src/features/<feature>`.
+- Visual: um só tema escuro e monocromático (grafite e branco), inspirado nas páginas da Apple. Os tokens ficam no `:root` do `src/index.css` (não há tema claro; a variante `dark:` sempre vale), com as fontes do sistema (San Francisco no Mac, sem web font) e as classes `page-title`, `eyebrow`, `glass` e `radar`. Cor só para significado: severidade, nota e estado (`labels.ts`). Botões em pílula; superfícies com `rounded-2xl`/`rounded-3xl`.
 - Nunca editar `src/api/` à mão.
 - Status do scan: o `useScanEvents` acompanha `GET /api/scans/{id}/events` por `EventSource` (única chamada fora do cliente gerado, porque o orval não lê streams) e recarrega o scan quando o status muda; o polling continua como reserva (2,5 s sem stream, 15 s com o stream aberto) e para quando o scan conclui.
 

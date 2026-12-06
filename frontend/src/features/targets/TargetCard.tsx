@@ -46,12 +46,12 @@ export function TargetCard({ target }: { target: TargetResponse }) {
   }
 
   return (
-    <article className="space-y-4 rounded-lg border p-5" aria-label={target.host}>
+    <article className="space-y-4 rounded-3xl border bg-card/50 p-6" aria-label={target.host}>
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-1">
           <h2 className="font-medium break-all">{target.host}</h2>
           {target.verified ? (
-            <p className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-400">
+            <p className="flex items-center gap-1.5 text-sm text-emerald-300">
               <CheckCircle2Icon className="size-4" aria-hidden />
               Verificado por {METHOD_LABEL[target.verificationMethod ?? ''] ?? 'DNS'} em{' '}
               {formatDateTime(target.verifiedAt)}
@@ -154,7 +154,7 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <code className="mt-1 block rounded-md bg-muted px-3 py-2 text-xs break-all select-all">
+      <code className="mt-1 block rounded-xl border bg-black/40 px-3.5 py-2.5 font-mono text-xs break-all select-all">
         {value}
       </code>
     </div>

@@ -18,8 +18,11 @@ export function GradeHistoryChart({ scan }: { scan: ScanResponse }) {
   if (points.length < 2) return null
 
   return (
-    <section aria-labelledby="grade-history-title" className="space-y-3 rounded-lg border p-4">
-      <h2 id="grade-history-title" className="font-semibold">
+    <section
+      aria-labelledby="grade-history-title"
+      className="space-y-3 rounded-3xl border bg-card/50 p-6"
+    >
+      <h2 id="grade-history-title" className="font-medium tracking-tight">
         Evolução da nota de {scan.host}
       </h2>
       <div className="h-48" aria-hidden>
@@ -45,7 +48,7 @@ export function GradeHistoryChart({ scan }: { scan: ScanResponse }) {
                 const point = payload?.[0]?.payload as GradePoint | undefined
                 if (!active || !point) return null
                 return (
-                  <div className="rounded-md border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-sm">
+                  <div className="rounded-xl border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-sm">
                     <p className="font-medium">
                       Nota {point.grade} · {point.score} de 100
                     </p>

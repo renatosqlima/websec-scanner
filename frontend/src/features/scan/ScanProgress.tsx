@@ -30,13 +30,17 @@ export function ScanProgress({
   const current = STEPS.findIndex((s) => s.key === scan.status)
 
   return (
-    <section className="mx-auto max-w-2xl space-y-8" aria-busy="true">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-semibold">Analisando {scan.host}</h1>
-        <p className="break-all text-sm text-muted-foreground">{scan.url}</p>
+    <section className="mx-auto max-w-2xl space-y-10" aria-busy="true">
+      <div className="space-y-4">
+        <p className="eyebrow">
+          <span className="size-1.5 animate-pulse rounded-full bg-white" />
+          Em andamento
+        </p>
+        <h1 className="page-title">Analisando {scan.host}</h1>
+        <p className="font-mono text-sm break-all text-muted-foreground">{scan.url}</p>
       </div>
 
-      <ol className="space-y-4" aria-label="Progresso do scan">
+      <ol className="glass space-y-4 rounded-3xl p-6 sm:p-7" aria-label="Progresso do scan">
         {STEPS.map((step, i) => {
           const done = i < current
           const active = i === current
@@ -47,7 +51,7 @@ export function ScanProgress({
               aria-current={active ? 'step' : undefined}
             >
               {done ? (
-                <CheckCircle2Icon className="size-5 text-emerald-600" aria-hidden />
+                <CheckCircle2Icon className="size-5 text-emerald-300" aria-hidden />
               ) : active ? (
                 <Loader2Icon className="size-5 animate-spin" aria-hidden />
               ) : (
@@ -84,9 +88,9 @@ function ModuleList({ modules }: { modules: ModuleProgress[] }) {
         {modules.map((m) => (
           <li key={m.id} className="flex items-center gap-2">
             {m.state === 'DONE' ? (
-              <CheckCircle2Icon className="size-4 text-emerald-600" aria-label="concluída" />
+              <CheckCircle2Icon className="size-4 text-emerald-300" aria-label="concluída" />
             ) : m.state === 'FAILED' ? (
-              <XCircleIcon className="size-4 text-amber-600" aria-label="não concluída" />
+              <XCircleIcon className="size-4 text-amber-300" aria-label="não concluída" />
             ) : m.state === 'RUNNING' ? (
               <Loader2Icon className="size-4 animate-spin" aria-label="em andamento" />
             ) : (

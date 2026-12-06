@@ -19,7 +19,7 @@ export function HistoryPage() {
   return (
     <section className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Histórico</h1>
+        <h1 className="page-title">Histórico</h1>
         <Button asChild size="sm">
           <Link to="/">Novo scan</Link>
         </Button>
@@ -36,16 +36,16 @@ export function HistoryPage() {
           Nenhum scan ainda. Os scans que você fizer com login aparecem aqui.
         </p>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y overflow-hidden rounded-3xl border bg-card/50">
           {scans.data.map((scan) => (
             <li key={scan.id}>
               <Link
                 to={`/scans/${scan.id}`}
-                className="flex items-center gap-4 px-4 py-3 hover:bg-muted/50"
+                className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-white/[0.04]"
               >
                 <span
                   className={cn(
-                    'flex size-10 shrink-0 items-center justify-center rounded-md text-lg font-bold',
+                    'flex size-10 shrink-0 items-center justify-center rounded-xl font-display text-lg font-normal',
                     scan.grade ? GRADE_CLASS[scan.grade] : 'bg-muted text-muted-foreground',
                   )}
                   aria-label={scan.grade ? `Nota ${scan.grade}` : undefined}

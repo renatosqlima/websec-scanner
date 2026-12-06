@@ -29,31 +29,36 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
   const findings = scan.findings.filter((f) => f.module !== 'lighthouse')
 
   return (
-    <section className="space-y-8">
-      <header className="flex flex-col gap-6 rounded-lg border p-6 sm:flex-row sm:items-center">
+    <section className="space-y-10">
+      <header className="glass relative flex flex-col gap-8 overflow-hidden rounded-3xl p-7 sm:flex-row sm:items-center sm:p-9">
+        <div aria-hidden className="halftone-fine absolute inset-0 opacity-40" />
         <div
           className={cn(
-            'flex size-24 shrink-0 items-center justify-center rounded-xl text-5xl font-bold',
+            'relative flex size-28 shrink-0 items-center justify-center rounded-[1.75rem] font-display text-6xl font-light',
             GRADE_CLASS[grade] ?? 'bg-muted',
           )}
           aria-label={`Nota ${grade}`}
         >
           {grade}
         </div>
-        <div className="min-w-0 flex-1 space-y-2">
-          <h1 className="text-2xl font-semibold break-words">Relatório de {scan.host}</h1>
-          <p className="text-sm text-muted-foreground">
+        <div className="relative min-w-0 flex-1 space-y-3">
+          <p className="eyebrow">
             {SCAN_TYPE_LABEL[scan.type] ?? 'Scan'}
-            {scan.authenticated ? ' autenticado' : ''} · pontuação {scan.score ?? 0} de 100 ·
-            concluído em {formatDateTime(scan.finishedAt)}
+            {scan.authenticated ? ' autenticado' : ''}
           </p>
-          <ul className="flex flex-wrap gap-2" aria-label="Achados por severidade">
+          <h1 className="page-title break-words">Relatório de {scan.host}</h1>
+          <p className="text-sm text-muted-foreground">
+            Pontuação {scan.score ?? 0} de 100 · concluído em {formatDateTime(scan.finishedAt)}
+          </p>
+          <ul className="flex flex-wrap gap-2 pt-1" aria-label="Achados por severidade">
             {countBySeverity(findings).map(({ severity, count }) => (
               <li
                 key={severity}
                 className={cn(
                   'rounded-full px-2.5 py-0.5 text-xs font-medium',
-                  count ? SEVERITY_CLASS[severity] : 'bg-muted text-muted-foreground/60',
+                  count
+                    ? SEVERITY_CLASS[severity]
+                    : 'text-muted-foreground/50 ring-1 ring-white/[0.06] ring-inset',
                 )}
               >
                 {count} {SEVERITY_LABEL[severity].toLowerCase()}
@@ -62,8 +67,8 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
             ))}
           </ul>
         </div>
-        <div className="flex gap-2 self-start sm:flex-col sm:self-center">
-          <Button asChild variant="outline">
+        <div className="relative flex gap-2 self-start sm:flex-col sm:self-center">
+          <Button asChild>
             {/* Plain link: the browser downloads the file with the session cookie. */}
             <a href={getGetScanReportPdfUrl(scan.id)} download>
               <DownloadIcon aria-hidden />
@@ -114,7 +119,7 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
       ) : (
         <Tabs defaultValue="severity" className="gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-semibold">
+            <h2 className="font-display text-2xl font-light tracking-[-0.02em]">
               {findings.length} {findings.length === 1 ? 'achado' : 'achados'}
             </h2>
             <TabsList aria-label="Agrupar achados">
@@ -152,13 +157,13 @@ function Groups({
     <div className="space-y-6">
       {groups.map((group) => (
         <section key={group.key} aria-labelledby={`group-${group.key}`} className="space-y-2">
-          <h3 id={`group-${group.key}`} className="font-medium">
+          <h3 id={`group-${group.key}`} className="text-sm font-medium tracking-tight">
             {group.label}{' '}
             <span className="text-sm font-normal text-muted-foreground">
               ({group.findings.length})
             </span>
           </h3>
-          <Accordion type="multiple" className="rounded-lg border px-4">
+          <Accordion type="multiple" className="rounded-2xl border bg-card/50 px-5">
             {group.findings.map((finding) => (
               <FindingItem key={finding.id} finding={finding} showSeverity={showSeverity} />
             ))}

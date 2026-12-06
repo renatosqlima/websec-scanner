@@ -37,7 +37,7 @@ export function FindingItem({
           )}
           <span className="font-medium">{finding.title}</span>
           {finding.change === 'NEW' && (
-            <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-900 dark:bg-violet-900 dark:text-violet-100">
+            <span className="rounded-full bg-violet-400/15 px-2 py-0.5 text-xs font-medium text-violet-200 ring-1 ring-violet-300/30 ring-inset">
               Novo
             </span>
           )}
@@ -63,7 +63,7 @@ export function FindingItem({
                 <p className="text-xs font-medium text-muted-foreground">
                   {REMEDIATION_LABEL[key] ?? key}
                 </p>
-                <pre className="mt-1 overflow-x-auto rounded-md bg-muted px-3 py-2 text-xs whitespace-pre-wrap break-words">
+                <pre className="mt-1 overflow-x-auto rounded-xl border bg-black/40 px-3.5 py-2.5 font-mono text-xs whitespace-pre-wrap break-words">
                   <code>{value}</code>
                 </pre>
               </div>
@@ -75,7 +75,7 @@ export function FindingItem({
             <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
               Evidência
             </summary>
-            <pre className="mt-1 overflow-x-auto rounded-md bg-muted px-3 py-2 text-xs">
+            <pre className="mt-1 overflow-x-auto rounded-xl border bg-black/40 px-3.5 py-2.5 font-mono text-xs">
               {JSON.stringify(finding.evidence, null, 2)}
             </pre>
           </details>

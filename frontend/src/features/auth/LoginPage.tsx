@@ -13,9 +13,9 @@ export function LoginPage() {
   if (user) return <Navigate to="/" replace />
 
   return (
-    <section className="mx-auto max-w-sm space-y-6 pt-6">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-semibold">Entrar</h1>
+    <section className="glass mx-auto max-w-md space-y-7 rounded-3xl p-8 text-center sm:p-10">
+      <div className="space-y-3">
+        <h1 className="page-title">Entrar</h1>
         <p className="text-sm text-muted-foreground">
           Com uma conta você guarda o histórico dos scans e, depois de verificar seu domínio, pode
           rodar o scan ativo.
@@ -33,7 +33,7 @@ export function LoginPage() {
       ) : providers.data?.length ? (
         <div className="space-y-2">
           {providers.data.map((p) => (
-            <Button key={p.id} asChild variant="outline" className="h-11 w-full">
+            <Button key={p.id} asChild variant="outline" className="h-12 w-full">
               {/* Full navigation: the OAuth2 flow redirects to the provider. */}
               <a href={p.loginUrl}>
                 <LogInIcon aria-hidden />

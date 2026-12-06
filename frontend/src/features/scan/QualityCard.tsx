@@ -18,11 +18,9 @@ const METRICS = [
 
 /** Lighthouse's own bands: 90+ good, 50–89 needs work, below 50 poor. Text label, not color alone. */
 function band(score: number) {
-  if (score >= 90)
-    return { label: 'bom', className: 'border-emerald-600 text-emerald-700 dark:text-emerald-400' }
-  if (score >= 50)
-    return { label: 'melhorar', className: 'border-amber-500 text-amber-700 dark:text-amber-400' }
-  return { label: 'ruim', className: 'border-red-600 text-red-700 dark:text-red-400' }
+  if (score >= 90) return { label: 'bom', className: 'border-emerald-400/60 text-emerald-300' }
+  if (score >= 50) return { label: 'melhorar', className: 'border-amber-300/60 text-amber-200' }
+  return { label: 'ruim', className: 'border-red-400/60 text-red-300' }
 }
 
 type Evidence = {
@@ -39,9 +37,12 @@ export function QualityCard({ finding }: { finding: FindingResponse }) {
   const failing = evidence.failing ?? {}
 
   return (
-    <section aria-labelledby="quality-title" className="space-y-4 rounded-lg border p-4">
+    <section
+      aria-labelledby="quality-title"
+      className="space-y-4 rounded-3xl border bg-card/50 p-6"
+    >
       <div className="space-y-1">
-        <h2 id="quality-title" className="font-semibold">
+        <h2 id="quality-title" className="font-medium tracking-tight">
           Desempenho e acessibilidade
         </h2>
         <p className="text-xs text-muted-foreground">
@@ -56,7 +57,7 @@ export function QualityCard({ finding }: { finding: FindingResponse }) {
             <li key={c.key} className="flex flex-col items-center gap-1 text-center">
               <span
                 className={cn(
-                  'flex size-14 items-center justify-center rounded-full border-4 text-lg font-semibold',
+                  'flex size-14 items-center justify-center rounded-full border-2 font-display text-lg',
                   b.className,
                 )}
                 aria-label={`${c.label}: ${score} de 100 (${b.label})`}

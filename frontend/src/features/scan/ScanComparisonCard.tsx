@@ -18,9 +18,12 @@ export function ScanComparisonCard({ comparison }: { comparison: ScanComparison 
   ]
 
   return (
-    <section aria-labelledby="comparison-title" className="space-y-3 rounded-lg border p-4">
+    <section
+      aria-labelledby="comparison-title"
+      className="space-y-3 rounded-3xl border bg-card/50 p-6"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="comparison-title" className="font-semibold">
+        <h2 id="comparison-title" className="font-medium tracking-tight">
           Desde o scan anterior
         </h2>
         <Link
@@ -36,7 +39,7 @@ export function ScanComparisonCard({ comparison }: { comparison: ScanComparison 
             Nota anterior
             <span
               className={cn(
-                'flex size-7 items-center justify-center rounded-md text-sm font-bold',
+                'flex size-7 items-center justify-center rounded-lg text-sm font-medium',
                 GRADE_CLASS[comparison.previousGrade] ?? 'bg-muted',
               )}
             >
@@ -50,7 +53,7 @@ export function ScanComparisonCard({ comparison }: { comparison: ScanComparison 
         >
           {stats.map((stat) => (
             <li key={stat.label} className="text-sm">
-              <span className="text-lg font-semibold">{stat.value}</span> {stat.label}
+              <span className="font-display text-xl">{stat.value}</span> {stat.label}
             </li>
           ))}
         </ul>

@@ -30,7 +30,7 @@ export function MonitoringControl({ target }: { target: TargetResponse }) {
       </label>
       <select
         id={selectId}
-        className="h-9 w-full max-w-xs rounded-md border bg-background px-3 text-sm disabled:opacity-50"
+        className="h-9 w-full max-w-xs rounded-xl border bg-white/[0.03] px-3 text-sm disabled:opacity-50"
         value={target.monitorType ?? ''}
         disabled={update.isPending}
         onChange={(event) =>

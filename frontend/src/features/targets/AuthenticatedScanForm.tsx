@@ -79,7 +79,7 @@ export function AuthenticatedScanForm({ host, pending, onSubmit }: Props) {
   const urlsError = errors.urls?.message
 
   return (
-    <details className="rounded-md border p-3 text-sm">
+    <details className="rounded-2xl border p-4 text-sm">
       <summary className="flex cursor-pointer items-center gap-1.5 font-medium">
         <KeyRoundIcon className="size-4" aria-hidden />
         Scan ativo autenticado (controle de acesso)
@@ -151,7 +151,7 @@ export function AuthenticatedScanForm({ host, pending, onSubmit }: Props) {
             rows={4}
             spellCheck={false}
             placeholder={'/api/pedidos/123\n/conta/enderecos'}
-            className="w-full rounded-md border bg-background px-3 py-2 font-mono text-xs"
+            className="w-full rounded-xl border bg-white/[0.03] px-3 py-2 font-mono text-xs"
             aria-invalid={urlsError ? true : undefined}
             aria-describedby={`${id}-urls-help`}
             {...form.register('urls')}
