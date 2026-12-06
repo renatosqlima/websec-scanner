@@ -71,8 +71,11 @@ public class ZapClient {
         String query = params.entrySet().stream()
                 .map(e -> encode(e.getKey()) + "=" + encode(e.getValue()))
                 .collect(Collectors.joining("&"));
-        URI uri = baseUrl.resolve("JSON/" + component + "/" + type + "/" + name + "/" + (query.isEmpty() ? "" : "?" + query));
-        HttpRequest request = HttpRequest.newBuilder(uri).timeout(TIMEOUT).header("X-ZAP-API-Key", apiKey).GET().build();
+        // POST, so parameters (a test account's session, in an authenticated scan) never sit in a URL.
+        URI uri = baseUrl.resolve("JSON/" + component + "/" + type + "/" + name + "/");
+        HttpRequest request = HttpRequest.newBuilder(uri).timeout(TIMEOUT).header("X-ZAP-API-Key", apiKey)
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(query)).build();
         try {
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {

@@ -34,6 +34,6 @@ class ZapModuleTest {
     void conservativePolicy() {
         assertThat(ZapModule.DISABLED_RULES)
                 .contains("30001", "30002", "40044", "20015", "40014", "40016", "40017", "40043", "90034");
-        assertThat(new ZapModule(null, true, 100).supportedTypes()).containsExactly(ScanType.ACTIVE);
+        assertThat(new ZapModule(null, null, null, true, 100).supportedTypes()).containsExactly(ScanType.ACTIVE);
     }
 }

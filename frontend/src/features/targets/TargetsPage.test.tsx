@@ -156,6 +156,7 @@ describe('TargetsPage', () => {
     const user = userEvent.setup()
 
     await user.click(await screen.findByText('Scan ativo autenticado (controle de acesso)'))
+    expect(screen.getByText(/O ZAP navega e envia ataques logado com a conta A/)).toBeVisible()
     const fill = async (label: string, value: string, index = 0) => {
       const input = screen.getAllByLabelText(label)[index]
       await user.clear(input)

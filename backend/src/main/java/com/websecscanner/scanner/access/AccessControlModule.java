@@ -9,11 +9,10 @@ import com.websecscanner.scanner.ScannerModule;
 import com.websecscanner.security.GuardedHttpClient;
 import com.websecscanner.security.GuardedResponse;
 import com.websecscanner.security.TargetGuard;
+import com.websecscanner.scanner.access.SessionLogin.Session;
 import com.websecscanner.security.TargetRejectedException;
 import com.websecscanner.security.ValidatedTarget;
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -25,8 +24,6 @@ import java.util.Set;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Access control with two test accounts (authenticated scan). Logs in as A and as B with the
@@ -45,8 +42,6 @@ public class AccessControlModule implements ScannerModule {
     public static final String OTHER_ACCOUNT = "access-control.other-account";
     static final int MAX_URLS = 20;
     static final Duration BUDGET = Duration.ofMinutes(5);
-    static final long PAUSE_MILLIS = 100;
-    private static final JsonMapper JSON = JsonMapper.builder().build();
     static final Map<String, Severity> JWT_SEVERITY = Map.of(
             JwtAnalyzer.UNSIGNED, Severity.CRITICAL,
             JwtAnalyzer.WEAK_SECRET, Severity.CRITICAL,
@@ -55,10 +50,12 @@ public class AccessControlModule implements ScannerModule {
 
     private final GuardedHttpClient http;
     private final TargetGuard guard;
+    private final SessionLogin sessions;
 
     public AccessControlModule(GuardedHttpClient http, TargetGuard guard) {
         this.http = http;
         this.guard = guard;
+        this.sessions = new SessionLogin(http);
     }
 
     @Override
@@ -76,10 +73,6 @@ public class AccessControlModule implements ScannerModule {
         return ctx.auth() != null;
     }
 
-    /** Request headers that carry a session: a cookie header or a bearer token. */
-    private record Session(Map<String, String> headers) {
-    }
-
     @Override
     public List<ModuleFinding> scan(ScanContext ctx) throws ScannerException {
         AuthContext auth = ctx.auth();
@@ -89,9 +82,9 @@ public class AccessControlModule implements ScannerModule {
         ScanCredentials creds = auth.credentials();
         Instant deadline = Instant.now().plus(BUDGET);
         try {
-            ValidatedTarget login = sameHost(ctx, creds.loginUrl());
-            Session a = login(login, creds, creds.accountA(), "A");
-            Session b = login(login, creds, creds.accountB(), "B");
+            ValidatedTarget login = SessionLogin.sameHost(guard, ctx.target(), creds.loginUrl());
+            Session a = sessions.login(login, creds, creds.accountA(), "A");
+            Session b = sessions.login(login, creds, creds.accountB(), "B");
             Session anonymous = new Session(Map.of());
 
             List<ModuleFinding> findings = new ArrayList<>();
@@ -106,7 +99,7 @@ public class AccessControlModule implements ScannerModule {
                 if (Instant.now().isAfter(deadline)) {
                     break;
                 }
-                ValidatedTarget page = sameHost(ctx, url);
+                ValidatedTarget page = SessionLogin.sameHost(guard, ctx.target(), url);
                 AccessControlAnalyzer.Response asA = read(page, a);
                 if (!AccessControlAnalyzer.ownerCanRead(asA)) {
                     continue;
@@ -162,59 +155,12 @@ public class AccessControlModule implements ScannerModule {
         });
     }
 
-    private ValidatedTarget sameHost(ScanContext ctx, String url) throws ScannerException {
-        ValidatedTarget target = guard.validate(url);
-        if (!target.host().equals(ctx.target().host()) || target.port() != ctx.target().port()) {
-            throw ScannerException.forUser("Todas as URLs do scan autenticado precisam ser do mesmo host do scan.");
-        }
-        return target;
-    }
-
-    private Session login(ValidatedTarget url, ScanCredentials creds, ScanCredentials.Account account, String label)
-            throws IOException, InterruptedException, ScannerException {
-        byte[] body;
-        String contentType;
-        if (creds.loginType() == ScanCredentials.LoginType.JSON) {
-            Map<String, String> fields = new LinkedHashMap<>();
-            fields.put(creds.usernameField(), account.username());
-            fields.put(creds.passwordField(), account.password());
-            body = JSON.writeValueAsBytes(fields);
-            contentType = "application/json";
-        } else {
-            body = (encode(creds.usernameField()) + "=" + encode(account.username()) + "&"
-                    + encode(creds.passwordField()) + "=" + encode(account.password()))
-                    .getBytes(StandardCharsets.UTF_8);
-            contentType = "application/x-www-form-urlencoded";
-        }
-        GuardedResponse response = http.exchange(url, "POST",
-                Map.of("Content-Type", contentType, "Accept", "application/json, text/html;q=0.9, */*;q=0.5"), body);
-        pause();
-        int status = response.statusCode();
-        if (status >= 400) {
-            throw ScannerException.forUser("Não foi possível entrar com a conta " + label + " (HTTP " + status + ").");
-        }
-        if (creds.tokenPath() != null && !creds.tokenPath().isBlank()) {
-            String token = token(response.body(), creds.tokenPath());
-            if (token == null) {
-                throw ScannerException.forUser("O login da conta " + label + " não devolveu o token em \""
-                        + creds.tokenPath() + "\".");
-            }
-            return new Session(Map.of("Authorization", "Bearer " + token));
-        }
-        String cookies = cookies(response);
-        if (cookies.isEmpty()) {
-            throw ScannerException.forUser("O login da conta " + label
-                    + " não criou nenhum cookie de sessão. Se o site usa token, informe o caminho dele na resposta.");
-        }
-        return new Session(Map.of("Cookie", cookies));
-    }
-
     private AccessControlAnalyzer.Response read(ValidatedTarget page, Session session)
             throws IOException, InterruptedException {
         Map<String, String> headers = new LinkedHashMap<>(session.headers());
         headers.put("Accept", "application/json, text/html;q=0.9, */*;q=0.5");
         GuardedResponse response = http.exchange(page, "GET", headers, null);
-        pause();
+        SessionLogin.pause();
         return new AccessControlAnalyzer.Response(response.statusCode(), response.body());
     }
 
@@ -230,36 +176,4 @@ public class AccessControlModule implements ScannerModule {
         return new ModuleFinding(checkId, Severity.HIGH, evidence, path);
     }
 
-    /** name=value of each Set-Cookie, joined for a Cookie header. */
-    static String cookies(GuardedResponse response) {
-        List<String> pairs = new ArrayList<>();
-        for (String header : response.headers().allValues("Set-Cookie")) {
-            String pair = header.split(";", 2)[0].strip();
-            if (pair.contains("=") && !pair.startsWith("=")) {
-                pairs.add(pair);
-            }
-        }
-        return String.join("; ", pairs);
-    }
-
-    /** The text at a dotted path of a JSON body, or null. */
-    static String token(byte[] body, String path) {
-        try {
-            JsonNode node = JSON.readTree(body);
-            for (String part : path.split("\\.")) {
-                node = node == null ? null : node.get(part);
-            }
-            return node != null && node.isString() && !node.asString().isBlank() ? node.asString() : null;
-        } catch (RuntimeException e) {
-            return null;
-        }
-    }
-
-    private static String encode(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8);
-    }
-
-    private static void pause() throws InterruptedException {
-        Thread.sleep(PAUSE_MILLIS);
-    }
 }

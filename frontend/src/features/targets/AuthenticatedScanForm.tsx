@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { KeyRoundIcon, Loader2Icon } from 'lucide-react'
+import { KeyRoundIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react'
 import { useId } from 'react'
 import { useForm, useWatch, type FieldPath } from 'react-hook-form'
 import type { CreateScanRequest } from '@/api/generated/model'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -87,10 +88,17 @@ export function AuthenticatedScanForm({ host, pending, onSubmit }: Props) {
         <p className="text-muted-foreground">
           Informe duas contas de teste do site. Entramos com cada uma e abrimos as páginas da conta
           A como A, sem login e como B: se outra pessoa enxerga o mesmo conteúdo, há uma falha de
-          controle de acesso. Só fazemos GET nessas páginas. As senhas seguem cifradas para o scan,
-          são usadas só nele e nunca ficam guardadas. Use contas de teste, nunca as de clientes
-          reais.
+          controle de acesso. Também analisamos o token de login (JWT). As senhas seguem cifradas
+          para o scan, são usadas só nele e nunca ficam guardadas.
         </p>
+        <Alert variant="destructive">
+          <TriangleAlertIcon aria-hidden />
+          <AlertDescription>
+            Use só contas de teste, nunca as de clientes reais. O ZAP navega e envia ataques logado
+            com a conta A: ele evita endereços de sair, excluir e trocar senha ou e-mail, mas pode
+            criar ou alterar dados dessa conta.
+          </AlertDescription>
+        </Alert>
 
         <fieldset className="space-y-3">
           <legend className="mb-2 font-medium">Login</legend>
