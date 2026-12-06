@@ -175,6 +175,8 @@ O módulo `tls` roda o testssl.sh pelo `ProcessRunner` num `ScanWorkspace` e fix
 
 O módulo `email` consulta só DNS (registros TXT pelo dnsjava, timeout de 5 s, sem cache entre scans), nunca o site. O domínio de e-mail é o host sem o `www.` inicial. O SPF segue `include`/`redirect` contando as consultas até o limite de 10 da RFC 7208 e para assim que passa dele. O DMARC sobe para o domínio pai se o subdomínio não tiver registro (nunca consulta `_dmarc.<tld>`). DKIM só é procurado em seletores comuns (`EmailAnalyzer.DKIM_SELECTORS`), por isso a ausência é INFO; chave com `p=` vazio conta como revogada, e domínios com SPF `v=spf1 -all` (não enviam e-mail) não recebem o achado de DKIM. Nos testes de integração ele fica desligado com `scanner.modules.email.enabled=false`.
 
+O módulo `dns` (PASSIVE e ACTIVE) também consulta só DNS (`DnsjavaQuery`, dnsjava, timeout de 5 s, sem cache), nunca o site. O `DnsAnalyzer` sobe do host até o domínio logo abaixo do TLD (sem consultar o TLD): o primeiro nome com registro CAA, seguindo CNAME como na RFC 8659, resolve o CAA; sem nenhum, `dns.caa-missing` (LOW). O ápice da zona é o primeiro nome com SOA próprio (uma resposta de SOA com outro dono veio de um CNAME); sem registro DS nele, `dns.dnssec-missing` (INFO, porque muitos sites grandes não usam DNSSEC). As fixtures são respostas reais do `dig +noall +answer`. Nos testes de integração ele fica desligado com `scanner.modules.dns.enabled=false`.
+
 O módulo `js-libs` usa os scripts do `TargetPage.scripts()` (o `ScriptExtractor` lê o HTML com jsoup: até 30 `<script src>` http/https e 20 scripts inline; blocos JSON e templates ficam de fora; cada script externo é baixado pelo `TargetGuard` + `GuardedHttpClient`, orçamento de 2 min, 1 MB por arquivo), descarta os inline com menos de 200 caracteres, salva como `<n>/<nome do arquivo>` no `ScanWorkspace` (o retire.js também detecta pelo nome) e roda `retire --path ... --outputformat json --exitwith 0`. O repositório de vulnerabilidades fica em cache em `scanner.tools.retire-cache-dir`. Um achado `js-libs.vulnerable-library` por biblioteca (`fingerprintKey` = nome do componente), com a maior severidade das falhas; `errors` no JSON do retire vira erro do módulo, para que uma falha ao baixar o repositório não pareça "nada encontrado". Fora do Docker: `scanner.modules.js-libs.enabled=false` ou `scanner.tools.retire`.
 
 O módulo `js-secrets` (PASSIVE e ACTIVE) procura credenciais no HTML da página e nos scripts externos que ela carrega. Os scripts vêm do `TargetPage.scripts()` (`HttpTargetPage`: `ScriptExtractor` + download pelo `TargetGuard` e `GuardedHttpClient`, orçamento de 2 min, uma vez por scan), o mesmo que o `js-libs` usa, então nada é baixado duas vezes. O `SecretScanner` só reconhece formatos com prefixo ou estrutura própria (PEM de chave privada, AWS `AKIA`/`ASIA`, Stripe `sk_live`/`rk_live`, GitHub, GitLab, Slack, SendGrid, OpenAI, Anthropic, npm, webhooks do Slack e do Discord, chave `AIza` do Google) e ignora exemplos (`EXAMPLE`, `your_`...). Três checkIds: `js-secrets.server-secret` (CRITICAL), `js-secrets.webhook-url` (MEDIUM) e `js-secrets.google-api-key` (LOW, porque a chave do Google pode ser pública se estiver restrita). A evidência traz o tipo, o valor mascarado (começo e tamanho) e até 3 URLs onde aparece; o valor inteiro nunca é guardado, e o `fingerprintKey` é o tipo + o começo do SHA-256 do valor. Os testes montam as chaves falsas em tempo de execução, para nenhum arquivo do repositório parecer ter uma credencial de verdade.
@@ -203,6 +205,7 @@ O orquestrador (`scan/ScanOrchestrator`) recebe `List<ScannerModule>` por injeç
 | `cookies` | PASSIVE | `GuardedHttpClient` | flags Secure, HttpOnly e SameSite |
 | `tls` | PASSIVE | testssl.sh (`-p -s -S --jsonfile --ip <IP validado>`) | versões de TLS, cifras fracas, certificado (sem testes de vulnerabilidade `-U`) |
 | `email` | PASSIVE | dnsjava | SPF, DMARC e DKIM (seletores comuns) |
+| `dns` | PASSIVE | dnsjava | registro CAA e DNSSEC da zona |
 | `js-libs` | PASSIVE | retire.js (`--outputformat json`) | bibliotecas JS com falhas conhecidas (baixa só os JS que a página referencia, via `TargetGuard`) |
 | `js-secrets` | PASSIVE | expressões regulares (`SecretScanner`) | chaves privadas, tokens e chaves de API no HTML e nos scripts da página |
 | `content` | PASSIVE | jsoup (`ContentAnalyzer`) | scripts e CSS de terceiros sem SRI, conteúdo misto, formulários e senhas por HTTP |
@@ -337,7 +340,7 @@ docker compose -f docker-compose.test.yml --profile it up --build --exit-code-fr
 
 ### Fase 7: Novos módulos
 - [x] Módulo `content` (SRI, conteúdo misto, formulários e senhas por HTTP)
-- [ ] Módulo `dns` (CAA e DNSSEC)
+- [x] Módulo `dns` (CAA e DNSSEC)
 - [ ] Módulo `cors` (origem refletida com credenciais)
 
 ## Fora de escopo

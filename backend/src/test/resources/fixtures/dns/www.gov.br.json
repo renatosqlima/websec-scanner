@@ -1,0 +1,18 @@
+{
+ "www.gov.br CAA": [],
+ "gov.br CAA": [],
+ "www.gov.br SOA": [
+  {
+   "name": "www.gov.br.",
+   "type": "SOA",
+   "data": "bsa1.serpro.gov.br. hostmaster.serpro.gov.br. 2026120500 14400 3600 1814400 900"
+  }
+ ],
+ "www.gov.br DS": [
+  {
+   "name": "www.gov.br.",
+   "type": "DS",
+   "data": "55504 8 2 3298CCC079A7054836F73539941E1BF68779F05CCEA21850C72FF87C E62EDE1A"
+  }
+ ]
+}

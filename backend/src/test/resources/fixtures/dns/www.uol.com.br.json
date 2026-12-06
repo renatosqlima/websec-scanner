@@ -1,0 +1,31 @@
+{
+ "www.uol.com.br CAA": [
+  {
+   "name": "www.uol.com.br.",
+   "type": "CNAME",
+   "data": "dftex7xfha8fh.cloudfront.net."
+  }
+ ],
+ "uol.com.br CAA": [],
+ "com.br CAA": [],
+ "www.uol.com.br SOA": [
+  {
+   "name": "www.uol.com.br.",
+   "type": "CNAME",
+   "data": "dftex7xfha8fh.cloudfront.net."
+  },
+  {
+   "name": "dftex7xfha8fh.cloudfront.net.",
+   "type": "SOA",
+   "data": "ns-47.awsdns-05.com. awsdns-hostmaster.amazon.com. 1 7200 900 1209600 86400"
+  }
+ ],
+ "uol.com.br SOA": [
+  {
+   "name": "uol.com.br.",
+   "type": "SOA",
+   "data": "a10-dns-uolcsfe1.host.intranet. root.uol.com.br. 2016058455 7200 3600 432000 60"
+  }
+ ],
+ "uol.com.br DS": []
+}

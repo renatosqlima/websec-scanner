@@ -1,0 +1,74 @@
+{
+ "www.cloudflare.com CAA": [],
+ "cloudflare.com CAA": [
+  {
+   "name": "cloudflare.com.",
+   "type": "CAA",
+   "data": "0 issuewild \"pki.goog; cansignhttpexchanges=yes\""
+  },
+  {
+   "name": "cloudflare.com.",
+   "type": "CAA",
+   "data": "0 iodef \"mailto:tls-abuse@cloudflare.com\""
+  },
+  {
+   "name": "cloudflare.com.",
+   "type": "CAA",
+   "data": "0 issuewild \"ssl.com\""
+  },
+  {
+   "name": "cloudflare.com.",
+   "type": "CAA",
+   "data": "0 issue \"letsencrypt.org\""
+  },
+  {
+   "name": "cloudflare.com.",
+   "type": "CAA",
+   "data": "0 issuewild \"digicert.com; cansignhttpexchanges=yes\""
+  },
+  {
+   "name": "cloudflare.com.",
+   "type": "CAA",
+   "data": "0 issue \"pki.goog; cansignhttpexchanges=yes\""
+  },
+  {
+   "name": "cloudflare.com.",
+   "type": "CAA",
+   "data": "0 issue \"comodoca.com\""
+  },
+  {
+   "name": "cloudflare.com.",
+   "type": "CAA",
+   "data": "0 issue \"ssl.com\""
+  },
+  {
+   "name": "cloudflare.com.",
+   "type": "CAA",
+   "data": "0 issue \"digicert.com; cansignhttpexchanges=yes\""
+  },
+  {
+   "name": "cloudflare.com.",
+   "type": "CAA",
+   "data": "0 issuewild \"comodoca.com\""
+  },
+  {
+   "name": "cloudflare.com.",
+   "type": "CAA",
+   "data": "0 issuewild \"letsencrypt.org\""
+  }
+ ],
+ "www.cloudflare.com SOA": [
+  {
+   "name": "www.cloudflare.com.",
+   "type": "SOA",
+   "data": "jule.ns.cloudflare.com. dns.cloudflare.com. 2421581799 10000 2400 604800 1800"
+  }
+ ],
+ "www.cloudflare.com DS": [
+  {
+   "name": "www.cloudflare.com.",
+   "type": "DS",
+   "data": "2371 13 2 56171D8070A7E777C000824B52799A576BBAFBFE97A6412CECD9C115 A3EC35D2"
+  }
+ ]
+}

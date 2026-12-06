@@ -1,0 +1,14 @@
+checkId: dns.caa-missing
+severity: LOW
+owasp: A02:2025
+title: Domínio sem registro CAA
+description: Nem o host nem os domínios acima dele têm registro DNS CAA, que diz quais autoridades certificadoras podem emitir certificados para o domínio. A evidência mostra os nomes consultados.
+impact: Qualquer autoridade certificadora pode emitir um certificado para o seu domínio. Se uma delas for enganada ou invadida, um atacante consegue um certificado válido para se passar pelo site.
+remediation:
+  geral: 'Crie no DNS do domínio um registro CAA para cada autoridade que você usa (por exemplo, a do Let''s Encrypt) e, se quiser, um iodef para receber avisos de pedidos recusados.'
+  dns: |
+    exemplo.com.  CAA  0 issue "letsencrypt.org"
+    exemplo.com.  CAA  0 iodef "mailto:seguranca@exemplo.com"
+references:
+  - https://letsencrypt.org/docs/caa/
+  - https://www.rfc-editor.org/rfc/rfc8659

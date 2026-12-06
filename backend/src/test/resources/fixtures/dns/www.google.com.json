@@ -1,0 +1,19 @@
+{
+ "www.google.com CAA": [],
+ "google.com CAA": [
+  {
+   "name": "google.com.",
+   "type": "CAA",
+   "data": "0 issue \"pki.goog\""
+  }
+ ],
+ "www.google.com SOA": [],
+ "google.com SOA": [
+  {
+   "name": "google.com.",
+   "type": "SOA",
+   "data": "ns1.google.com. dns-admin.google.com. 1037013168 900 900 1800 60"
+  }
+ ],
+ "google.com DS": []
+}

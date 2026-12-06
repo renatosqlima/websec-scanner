@@ -53,6 +53,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
         "scanner.test-allowlist=juice-shop,juice-shop:3000",
         "scanner.turnstile.enabled=false",
         "scanner.modules.email.enabled=false", // "juice-shop" has no public DNS
+        "scanner.modules.dns.enabled=false",
         "scanner.credentials.key=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
         "auth.github.client-id=github-client", "auth.github.client-secret=github-secret"})
 @AutoConfigureMockMvc

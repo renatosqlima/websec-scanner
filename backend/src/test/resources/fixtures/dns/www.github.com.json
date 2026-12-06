@@ -1,0 +1,64 @@
+{
+ "www.github.com CAA": [
+  {
+   "name": "www.github.com.",
+   "type": "CNAME",
+   "data": "github.com."
+  },
+  {
+   "name": "github.com.",
+   "type": "CAA",
+   "data": "0 issuewild \"letsencrypt.org\""
+  },
+  {
+   "name": "github.com.",
+   "type": "CAA",
+   "data": "0 issue \"globalsign.com\""
+  },
+  {
+   "name": "github.com.",
+   "type": "CAA",
+   "data": "0 issue \"sectigo.com\""
+  },
+  {
+   "name": "github.com.",
+   "type": "CAA",
+   "data": "0 issue \"digicert.com\""
+  },
+  {
+   "name": "github.com.",
+   "type": "CAA",
+   "data": "0 issuewild \"digicert.com\""
+  },
+  {
+   "name": "github.com.",
+   "type": "CAA",
+   "data": "0 issue \"letsencrypt.org\""
+  },
+  {
+   "name": "github.com.",
+   "type": "CAA",
+   "data": "0 issuewild \"sectigo.com\""
+  }
+ ],
+ "www.github.com SOA": [
+  {
+   "name": "www.github.com.",
+   "type": "CNAME",
+   "data": "github.com."
+  },
+  {
+   "name": "github.com.",
+   "type": "SOA",
+   "data": "dns1.p08.nsone.net. hostmaster.nsone.net. 1656468023 43200 7200 1209600 3600"
+  }
+ ],
+ "github.com SOA": [
+  {
+   "name": "github.com.",
+   "type": "SOA",
+   "data": "ns-1707.awsdns-21.co.uk. awsdns-hostmaster.amazon.com. 1 7200 900 1209600 86400"
+  }
+ ],
+ "github.com DS": []
+}

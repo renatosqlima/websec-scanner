@@ -1,0 +1,11 @@
+checkId: dns.dnssec-missing
+severity: INFO
+owasp: A02:2025
+title: DNSSEC desligado
+description: A zona DNS do site não tem registro DS na zona acima, ou seja, as respostas de DNS dela não são assinadas com DNSSEC. A evidência mostra a zona. É informativo, porque muitos sites grandes ainda não usam DNSSEC.
+impact: Sem DNSSEC, um resolvedor envenenado ou um atacante na rede pode responder com um endereço falso para o seu domínio, e quem consulta não tem como perceber.
+remediation:
+  geral: 'Ative o DNSSEC no provedor de DNS (que assina a zona) e publique o registro DS no registrador do domínio (no registro.br, em "DNSSEC" no painel do domínio).'
+references:
+  - https://registro.br/tecnologia/dnssec/
+  - https://www.cloudflare.com/learning/dns/dnssec/how-dnssec-works/
