@@ -115,4 +115,49 @@ class ScanOrchestratorTest {
         assertThat(ScanOrchestrator.fingerprint("headers", a)).isEqualTo(ScanOrchestrator.fingerprint("headers", b));
         assertThat(ScanOrchestrator.fingerprint("headers", a)).isNotEqualTo(ScanOrchestrator.fingerprint("cookies", a));
     }
+
+    private static ScannerModule slow(String id, java.util.concurrent.atomic.AtomicBoolean interrupted) {
+        return new ScannerModule() {
+            @Override
+            public String id() {
+                return id;
+            }
+
+            @Override
+            public Set<ScanType> supportedTypes() {
+                return Set.of(ScanType.PASSIVE);
+            }
+
+            @Override
+            public List<ModuleFinding> scan(ScanContext ctx) throws ScannerException {
+                try {
+                    Thread.sleep(10_000);
+                    return List.of();
+                } catch (InterruptedException e) {
+                    interrupted.set(true);
+                    throw new ScannerException("Interrupted", e);
+                }
+            }
+        };
+    }
+
+    @Test
+    void globalTimeoutInterruptsTheRunningModuleAndSkipsTheRest() {
+        var interrupted = new java.util.concurrent.atomic.AtomicBoolean();
+        var orchestrator = new ScanOrchestrator(List.of(
+                module("fast", Set.of(ScanType.PASSIVE), List.of(ModuleFinding.of("headers.hsts-missing", Severity.MEDIUM, Map.of()))),
+                slow("slow", interrupted),
+                module("later", Set.of(ScanType.PASSIVE), List.of(ModuleFinding.of("headers.csp-missing", Severity.HIGH, Map.of())))),
+                java.time.Duration.ofMillis(300));
+
+        long start = System.nanoTime();
+        ScanOrchestrator.Outcome outcome = orchestrator.run(PASSIVE);
+
+        assertThat(java.time.Duration.ofNanos(System.nanoTime() - start)).isLessThan(java.time.Duration.ofSeconds(5));
+        assertThat(interrupted).isTrue();
+        assertThat(outcome.findings()).extracting(d -> d.finding().checkId()).containsExactly("headers.hsts-missing");
+        assertThat(outcome.moduleErrors()).containsOnlyKeys("slow", "later")
+                .containsValue(ScanOrchestrator.TIMEOUT_MESSAGE);
+        assertThat(outcome.allModulesFailed()).isFalse();
+    }
 }

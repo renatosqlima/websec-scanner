@@ -70,6 +70,7 @@ React (Nginx) ──/api──▶ Spring [perfil api] ──▶ PostgreSQL
 1. `POST /api/scans` → `TargetGuard` valida o alvo → checa limite de uso e, se for ativo, a verificação do domínio → cria `Scan` com status `PENDING` → publica só o `scanId` na fila.
 2. O worker consome a mensagem. Se o scan não estiver `PENDING`, ignora (idempotência). Senão, muda para `RUNNING` e roda os módulos compatíveis com o tipo do scan. Se um módulo falhar, o erro é registrado em `moduleErrors` e os outros seguem.
 3. Os achados são deduplicados por `fingerprint`, a nota é calculada, o status vira `COMPLETED` e a mensagem recebe ack.
+   O orquestrador roda os módulos dentro do timeout global (`scanner.scan-timeout`, padrão 30 min): o módulo que estourar o tempo é interrompido (o `ProcessRunner` mata a árvore de processos e o `zap` para os scans no ZAP) e ele e os que não começaram ficam em `moduleErrors` com a mensagem de tempo limite; os achados dos outros valem.
 4. Depois de 3 falhas, a mensagem vai para `scan.requested.dlq` e o scan fica `FAILED`. As tentativas ficam na coluna `scan.attempts`; uma falha faz `nack` com requeue, e um scan `RUNNING` só é retomado se a mensagem vier marcada como `redelivered` (senão é duplicata e recebe ack). Mensagens ilegíveis vão direto para a DLQ (`default-requeue-rejected: false`).
 
 **API de scans:** com login, `POST /api/scans` cria o scan com dono e sem expiração, dispensa o Turnstile e conta o limite por conta (mesmos valores do limite por IP); `GET /api/scans` lista os 100 scans mais recentes do usuário (sem achados) e `GET /api/scans/{id}` devolve o scan do próprio usuário ou um anônimo não expirado. Scan de outro usuário → `404` (nunca `403`). Scan `ACTIVE` exige login (`403`, `reason: LOGIN_REQUIRED`, checado antes do limite de uso) e um `Target` verificado do próprio usuário com o host exato da URL (`403`, `reason: DOMAIN_NOT_VERIFIED`). No worker, o `ActiveScanAuthorizer` refaz a checagem pelo `DomainVerifier` logo antes de rodar os módulos: sem a prova, o scan fica `FAILED` com o erro em `moduleErrors.domain` e o alvo volta a não verificado (exceto se o site estiver só inacessível). Os módulos passivos também rodam no scan ativo. Na tela, o scan ativo é iniciado pelo botão "Rodar scan ativo" de um site verificado em Meus sites. O `ApiEndpointInventoryTest` lista todos os endpoints de `/api`: um endpoint novo só entra nele depois de ganhar o teste de isolamento (regra 5).
@@ -286,7 +287,7 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 - [x] Módulo `js-libs`
 - [x] Módulo `nuclei` (sem templates de DoS ou intrusivos, com rate limit)
 - [x] Módulo `zap` (spider restrito ao host, política conservadora)
-- [ ] Timeout global, retry e DLQ testados
+- [x] Timeout global, retry e DLQ testados
 - [ ] Testes de integração contra o Juice Shop (perfil `test`)
 
 ### Fase 4: Relatório

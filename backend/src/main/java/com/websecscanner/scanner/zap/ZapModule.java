@@ -148,6 +148,23 @@ public class ZapModule implements ScannerModule {
     }
 
     private void cleanUp(String contextName, String origin) {
+        // When the scan timed out the thread is interrupted: clear the flag so these calls still go
+        // out, and set it again at the end.
+        boolean interrupted = Thread.interrupted();
+        try {
+            zap.action("spider", "stopAllScans", params());
+            zap.action("ajaxSpider", "stop", params());
+            zap.action("ascan", "stopAllScans", params());
+        } catch (ScannerException e) {
+            log.warn("Could not stop ZAP scans: {}", e.getClass().getSimpleName());
+        }
+        cleanUpData(contextName, origin);
+        if (interrupted) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void cleanUpData(String contextName, String origin) {
         try {
             zap.action("context", "removeContext", params("contextName", contextName));
         } catch (ScannerException e) {
@@ -182,8 +199,7 @@ public class ZapModule implements ScannerModule {
             try {
                 Thread.sleep(POLL);
             } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                stop.stop();
+                Thread.currentThread().interrupt(); // cleanUp stops every ZAP scan
                 throw new ScannerException("Interrupted", e);
             }
         }

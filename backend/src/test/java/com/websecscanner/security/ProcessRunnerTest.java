@@ -56,6 +56,26 @@ class ProcessRunnerTest {
     }
 
     @Test
+    void killsProcessWhenTheCallerIsInterrupted() throws Exception {
+        var error = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+        Thread caller = Thread.ofVirtual().start(() -> {
+            try {
+                runner.run(spec(Duration.ofSeconds(30), 1024, "sleep", "30"));
+            } catch (Exception e) {
+                error.set(e);
+            }
+        });
+        Thread.sleep(300);
+        caller.interrupt(); // what the scan's global timeout does
+        caller.join(Duration.ofSeconds(10));
+
+        assertThat(caller.isAlive()).isFalse();
+        assertThat(error.get()).isInstanceOf(InterruptedException.class);
+        assertThat(ProcessHandle.current().descendants().noneMatch(p -> p.info().command().orElse("").endsWith("sleep")))
+                .isTrue();
+    }
+
+    @Test
     void killsProcessWhenOutputExceedsLimit() throws Exception {
         ProcessResult result = runner.run(spec(Duration.ofSeconds(20), 4096, "yes"));
 

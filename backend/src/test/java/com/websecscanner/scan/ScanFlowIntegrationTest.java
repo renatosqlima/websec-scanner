@@ -242,6 +242,58 @@ class ScanFlowIntegrationTest {
         assertThat(dead).isEqualTo(new ScanRequestedMessage(id));
     }
 
+    /** Reads the DLQ until a message with this body shows up (other tests also dead-letter messages). */
+    private boolean deadLettered(String body) {
+        long until = System.currentTimeMillis() + 10_000;
+        while (System.currentTimeMillis() < until) {
+            org.springframework.amqp.core.Message m = rabbit.receive(ScanQueues.SCAN_REQUESTED_DLQ, 1_000);
+            if (m != null && new String(m.getBody(), java.nio.charset.StandardCharsets.UTF_8).contains(body)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Test
+    void unreadableMessageGoesStraightToTheDlq() {
+        var props = new org.springframework.amqp.core.MessageProperties();
+        props.setContentType("application/json");
+        rabbit.send("", ScanQueues.SCAN_REQUESTED,
+                new org.springframework.amqp.core.Message("{not json poison-1".getBytes(java.nio.charset.StandardCharsets.UTF_8), props));
+
+        assertThat(deadLettered("poison-1")).isTrue();
+    }
+
+    @Test
+    void duplicateMessageForARunningScanIsIgnored() throws Exception {
+        Instant now = Instant.now();
+        Scan scan = Scan.anonymous("https://exemplo.com/", "exemplo.com", ScanType.PASSIVE, now, now.plusSeconds(3600));
+        scan.markRunning(now); // another worker has it
+        UUID id = scans.save(scan).getId();
+
+        rabbit.convertAndSend("", ScanQueues.SCAN_REQUESTED, new ScanRequestedMessage(id));
+        Thread.sleep(2_000);
+
+        Scan after = scans.findById(id).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(ScanStatus.RUNNING);
+        assertThat(after.getAttempts()).isEqualTo(1);
+        assertThat(rabbit.receive(ScanQueues.SCAN_REQUESTED_DLQ, 500)).isNull();
+    }
+
+    @Test
+    void messageForAFinishedScanIsIgnored() throws Exception {
+        UUID id = createScan("https://exemplo.com/");
+        assertThat(awaitFinished(id)).isEqualTo(ScanStatus.COMPLETED);
+        Instant finishedAt = scans.findById(id).orElseThrow().getFinishedAt();
+
+        rabbit.convertAndSend("", ScanQueues.SCAN_REQUESTED, new ScanRequestedMessage(id));
+        Thread.sleep(2_000);
+
+        Scan after = scans.findById(id).orElseThrow();
+        assertThat(after.getAttempts()).isEqualTo(1);
+        assertThat(after.getFinishedAt()).isEqualTo(finishedAt);
+    }
+
     @Test
     void rejectsInternalTargetWithProblemDetailInPortuguese() {
         var body = assertThat(post("{\"url\":\"https://interno.exemplo.com/\"}")).hasStatus(422).bodyJson();
