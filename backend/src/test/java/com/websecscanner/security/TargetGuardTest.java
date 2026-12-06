@@ -127,7 +127,11 @@ class TargetGuardTest {
             "::ffff:127.0.0.1", "::ffff:169.254.169.254", // IPv4-mapped
             "::10.0.0.1",                                // IPv4-compatible
             "64:ff9b::a00:1",                            // NAT64 -> 10.0.0.1
-            "2002:a9fe:a9fe::1"                          // 6to4 -> 169.254.169.254
+            "2002:a9fe:a9fe::1",                         // 6to4 -> 169.254.169.254
+            "64:ff9b:1::a9fe:a9fe",                      // local-use NAT64 -> 169.254.169.254
+            "2001:0:4136:e378:8000:63bf:3fff:fdd2",      // Teredo
+            "2001:db8::1", "100::1",                     // documentation / discard
+            "192.0.2.1", "198.51.100.7", "203.0.113.9", "192.88.99.1" // documentation / 6to4 relay
     })
     void rejectsHostResolvingToBlockedAddress(String ip) {
         dns.with("interno.exemplo.com", ip);
@@ -136,7 +140,8 @@ class TargetGuardTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"172.15.255.255", "172.32.0.1", "100.63.255.255", "100.128.0.1",
-            "169.253.255.255", "11.0.0.1", "2606:4700::1111", "::ffff:8.8.8.8"})
+            "169.253.255.255", "11.0.0.1", "2606:4700::1111", "::ffff:8.8.8.8",
+            "2001:4860:4860::8888", "64:ff9b:2::1", "101::1", "192.0.3.1"})
     void acceptsPublicAddressesNextToBlockedRanges(String ip) {
         dns.with("borda.exemplo.com", ip);
         assertThat(guard().validate("https://borda.exemplo.com/").host()).isEqualTo("borda.exemplo.com");
