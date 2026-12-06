@@ -1,4 +1,4 @@
-package com.websecscanner.scanner.jslibs;
+package com.websecscanner.scanner;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -17,7 +17,6 @@ public final class ScriptExtractor {
 
     static final int MAX_EXTERNAL = 30;
     static final int MAX_INLINE = 20;
-    static final int MIN_INLINE_CHARS = 200; // short snippets never carry a library banner
 
     public record Scripts(List<URI> external, List<String> inline) {
     }
@@ -42,7 +41,7 @@ public final class ScriptExtractor {
                 });
             } else if (inline.size() < MAX_INLINE) {
                 String body = script.data();
-                if (body.length() >= MIN_INLINE_CHARS) {
+                if (!body.isBlank()) {
                     inline.add(body);
                 }
             }

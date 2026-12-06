@@ -54,14 +54,29 @@ public final class Fixtures {
     }
 
     public static GuardedResponse response(String url, int status, HttpHeaders headers) {
+        return response(url, status, headers, "");
+    }
+
+    public static GuardedResponse response(String url, int status, HttpHeaders headers, String body) {
         URI uri = URI.create(url);
         return new GuardedResponse(new ValidatedTarget(uri, uri.getHost(), uri.getPort() == -1 ? 443 : uri.getPort(),
-                List.of()), List.of(), status, headers, new byte[0], false);
+                List.of()), List.of(), status, headers, body.getBytes(java.nio.charset.StandardCharsets.UTF_8), false);
     }
 
     /** A {@link TargetPage} that serves canned responses. */
     public static TargetPage page(GuardedResponse main, GuardedResponse httpVariant) {
+        return page(main, httpVariant, java.util.List.of());
+    }
+
+    /** A {@link TargetPage} with canned responses and scripts. */
+    public static TargetPage page(GuardedResponse main, GuardedResponse httpVariant,
+            java.util.List<PageScript> scripts) {
         return new TargetPage() {
+            @Override
+            public java.util.List<PageScript> scripts() {
+                return scripts;
+            }
+
             @Override
             public GuardedResponse main() {
                 return main;

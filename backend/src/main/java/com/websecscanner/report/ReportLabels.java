@@ -31,6 +31,7 @@ public final class ReportLabels {
             Map.entry("tls", "TLS e certificado"),
             Map.entry("email", "E-mail (SPF, DMARC e DKIM)"),
             Map.entry("js-libs", "Bibliotecas JavaScript"),
+            Map.entry("js-secrets", "Chaves expostas no JavaScript"),
             Map.entry("nuclei", "Nuclei"),
             Map.entry("zap", "ZAP"),
             Map.entry("safe-browsing", "Google Safe Browsing"),

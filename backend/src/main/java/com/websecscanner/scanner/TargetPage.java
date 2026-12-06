@@ -1,6 +1,7 @@
 package com.websecscanner.scanner;
 
 import com.websecscanner.security.GuardedResponse;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -17,4 +18,10 @@ public interface TargetPage {
      * host does not answer on port 80 or the redirect chain is refused.
      */
     Optional<GuardedResponse> httpVariant();
+
+    /**
+     * The scripts of the page, when it is HTML: up to 30 external ones, each downloaded through the
+     * TargetGuard (failures are skipped), and up to 20 inline ones. Fetched once, shared by modules.
+     */
+    List<PageScript> scripts() throws ScannerException;
 }

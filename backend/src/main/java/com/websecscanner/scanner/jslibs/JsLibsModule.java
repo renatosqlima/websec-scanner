@@ -3,26 +3,21 @@ package com.websecscanner.scanner.jslibs;
 import com.websecscanner.finding.Severity;
 import com.websecscanner.scan.ScanType;
 import com.websecscanner.scanner.ModuleFinding;
+import com.websecscanner.scanner.PageScript;
 import com.websecscanner.scanner.ScanContext;
 import com.websecscanner.scanner.ScannerException;
 import com.websecscanner.scanner.ScannerModule;
-import com.websecscanner.security.GuardedHttpClient;
-import com.websecscanner.security.GuardedResponse;
 import com.websecscanner.security.ProcessResult;
 import com.websecscanner.security.ProcessRunner;
 import com.websecscanner.security.ProcessSpec;
 import com.websecscanner.security.ScanWorkspace;
 import com.websecscanner.security.TargetGuard;
-import com.websecscanner.security.TargetRejectedException;
-import com.websecscanner.security.ValidatedTarget;
 import java.io.IOException;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,17 +25,16 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * JavaScript libraries with known vulnerabilities, with retire.js. Downloads only the scripts the
- * page references (each URL through the TargetGuard, like a browser would load them), saves them
- * and the larger inline scripts in the scan workspace and runs retire.js on that folder.
+ * JavaScript libraries with known vulnerabilities, with retire.js. Takes the page's scripts from
+ * {@link com.websecscanner.scanner.TargetPage#scripts()} (each one downloaded through the
+ * TargetGuard, like a browser would load them), saves them and the larger inline scripts in the
+ * scan workspace and runs retire.js on that folder.
  */
 @Component
 @Profile("worker")
@@ -49,9 +43,9 @@ public class JsLibsModule implements ScannerModule {
 
     public static final String VULNERABLE_LIBRARY = "js-libs.vulnerable-library";
 
-    private static final Logger log = LoggerFactory.getLogger(JsLibsModule.class);
     static final Duration TIMEOUT = Duration.ofMinutes(3);
-    static final Duration DOWNLOAD_BUDGET = Duration.ofMinutes(2);
+    /** Short inline snippets never carry a library banner. */
+    static final int MIN_INLINE_CHARS = 200;
     static final int MAX_STDOUT_BYTES = 1024 * 1024;
     static final long MAX_JSON_BYTES = 5L * 1024 * 1024;
     static final int MAX_VULNERABILITIES_IN_EVIDENCE = 10;
@@ -59,17 +53,13 @@ public class JsLibsModule implements ScannerModule {
     private static final Pattern SAFE_NAME = Pattern.compile("[^A-Za-z0-9._-]");
 
     private final ProcessRunner runner;
-    private final GuardedHttpClient http;
-    private final TargetGuard guard;
     private final String executable;
     private final Path cacheDir;
 
-    public JsLibsModule(ProcessRunner runner, GuardedHttpClient http, TargetGuard guard,
+    public JsLibsModule(ProcessRunner runner,
             @Value("${scanner.tools.retire:retire}") String executable,
             @Value("${scanner.tools.retire-cache-dir:${java.io.tmpdir}/websec-retire-cache}") String cacheDir) {
         this.runner = runner;
-        this.http = http;
-        this.guard = guard;
         this.executable = executable;
         this.cacheDir = Path.of(cacheDir);
     }
@@ -86,21 +76,16 @@ public class JsLibsModule implements ScannerModule {
 
     @Override
     public List<ModuleFinding> scan(ScanContext ctx) throws ScannerException {
-        GuardedResponse page = ctx.page().main();
-        if (!isHtml(page)) {
+        List<PageScript> scripts = ctx.page().scripts().stream()
+                .filter(script -> !script.inline() || script.content().length() >= MIN_INLINE_CHARS)
+                .toList();
+        if (scripts.isEmpty()) {
             return List.of();
         }
-        ScriptExtractor.Scripts scripts = ScriptExtractor.extract(
-                new String(page.body(), StandardCharsets.UTF_8), page.target().uri());
-        if (scripts.external().isEmpty() && scripts.inline().isEmpty()) {
-            return List.of();
-        }
+        URI pageUri = ctx.page().main().target().uri();
         try (ScanWorkspace workspace = ScanWorkspace.create(ctx.scanId())) {
             Path scriptsDir = Files.createDirectory(workspace.dir().resolve("js"));
-            Map<String, String> sources = saveScripts(scripts, page.target().uri(), scriptsDir);
-            if (sources.isEmpty()) {
-                return List.of();
-            }
+            Map<String, String> sources = saveScripts(scripts, pageUri, scriptsDir);
             Path json = workspace.dir().resolve("retire.json");
             ProcessResult result = runner.run(new ProcessSpec(
                     command(scriptsDir, json), workspace.dir(), TIMEOUT, MAX_STDOUT_BYTES));
@@ -145,44 +130,17 @@ public class JsLibsModule implements ScannerModule {
      * Saves each script as {@code <n>/<file name>} (retire.js also detects libraries by file name)
      * and returns the folder name -> where the script came from.
      */
-    Map<String, String> saveScripts(ScriptExtractor.Scripts scripts, URI pageUri, Path dir)
-            throws IOException, InterruptedException {
+    static Map<String, String> saveScripts(List<PageScript> scripts, URI pageUri, Path dir) throws IOException {
         Map<String, String> sources = new LinkedHashMap<>();
-        Instant deadline = Instant.now().plus(DOWNLOAD_BUDGET);
         int n = 0;
-        for (URI uri : scripts.external()) {
-            if (Instant.now().isAfter(deadline)) {
-                break;
-            }
-            byte[] body = download(uri);
-            if (body == null) {
-                continue;
-            }
+        for (PageScript script : scripts) {
             String folder = String.valueOf(n++);
-            Path file = Files.createDirectory(dir.resolve(folder)).resolve(fileName(uri));
-            Files.write(file, body);
-            sources.put(folder, uri.toString());
-        }
-        for (String inline : scripts.inline()) {
-            String folder = String.valueOf(n++);
-            Files.writeString(Files.createDirectory(dir.resolve(folder)).resolve("inline.js"), inline);
-            sources.put(folder, pageUri + " (script inline)");
+            Path file = Files.createDirectory(dir.resolve(folder))
+                    .resolve(script.inline() ? "inline.js" : fileName(script.uri()));
+            Files.writeString(file, script.content());
+            sources.put(folder, script.source(pageUri));
         }
         return sources;
-    }
-
-    /** Null when the script cannot be loaded or its URL is not allowed. */
-    private byte[] download(URI uri) throws InterruptedException {
-        try {
-            ValidatedTarget target = guard.validate(uri.toString());
-            GuardedResponse response = http.get(target);
-            return response.statusCode() == 200 && response.body().length > 0 ? response.body() : null;
-        } catch (TargetRejectedException e) {
-            log.debug("Script URL rejected: {}", e.reason());
-            return null;
-        } catch (IOException e) {
-            return null;
-        }
     }
 
     static String fileName(URI uri) {
@@ -261,8 +219,4 @@ public class JsLibsModule implements ScannerModule {
         }
     }
 
-    private static boolean isHtml(GuardedResponse page) {
-        String type = page.headers().firstValue("content-type").orElse("text/html");
-        return type.toLowerCase(Locale.ROOT).contains("html");
-    }
 }

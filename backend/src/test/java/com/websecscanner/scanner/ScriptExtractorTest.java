@@ -1,4 +1,4 @@
-package com.websecscanner.scanner.jslibs;
+package com.websecscanner.scanner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,7 +31,7 @@ class ScriptExtractorTest {
     }
 
     @Test
-    void skipsDataBlocksOtherSchemesAndShortInlineSnippets() {
+    void skipsDataBlocksAndOtherSchemes() {
         String big = "/*! jQuery v1.8.1 */" + "x".repeat(300);
         String html = "<script type=\"application/ld+json\">{\"@type\":\"Org\"}</script>"
                 + "<script type=\"text/template\" src=\"/tpl.js\"></script>"
@@ -43,7 +43,7 @@ class ScriptExtractorTest {
         var scripts = ScriptExtractor.extract(html, PAGE);
 
         assertThat(scripts.external()).isEmpty();
-        assertThat(scripts.inline()).containsExactly(big);
+        assertThat(scripts.inline()).containsExactly("gtag('js', new Date());", big);
     }
 
     @Test

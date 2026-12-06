@@ -8,3 +8,9 @@
 .idea/
 .vscode/
 *.iml
+
+# iCloud Drive conflict copies ("arquivo 2.ts", "node_modules 3")
+* [0-9]
+* [0-9].*
+* [0-9][0-9]
+* [0-9][0-9].*
