@@ -1,0 +1,11 @@
+checkId: lighthouse.scores
+severity: INFO
+title: Desempenho, acessibilidade e SEO (Lighthouse)
+description: Notas de 0 a 100 do Lighthouse, medidas pelo PageSpeed Insights do Google com o perfil de celular, e os itens que não passaram em acessibilidade, práticas recomendadas e SEO. Não entram na nota de segurança.
+impact: Páginas lentas perdem visitantes e posição no Google; problemas de acessibilidade impedem pessoas com deficiência de usar o site e podem gerar questionamentos com base na Lei Brasileira de Inclusão.
+remediation:
+  geral: 'Comece pelos itens listados na evidência. No PageSpeed Insights (pagespeed.web.dev) cada item tem a explicação e os elementos da página afetados. Para desempenho, otimize imagens (formatos modernos e tamanhos certos), adie JavaScript que não é necessário no carregamento e use cache.'
+references:
+  - https://developer.chrome.com/docs/lighthouse/overview
+  - https://pagespeed.web.dev/
+  - https://web.dev/articles/vitals

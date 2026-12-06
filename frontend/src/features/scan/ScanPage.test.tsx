@@ -212,4 +212,32 @@ describe('ScanPage', () => {
     expect(await screen.findByRole('heading', { name: 'Relatório de exemplo.com' })).toBeVisible()
     expect(source.closed).toBe(true)
   })
+
+  it('shows Lighthouse scores apart from the security findings', async () => {
+    const lighthouse = finding({
+      module: 'lighthouse',
+      checkId: 'lighthouse.scores',
+      severity: 'INFO',
+      owaspCategory: undefined,
+      title: 'Desempenho, acessibilidade e SEO (Lighthouse)',
+      evidence: {
+        scores: { performance: 99, accessibility: 75, bestPractices: 40, seo: 80 },
+        metrics: { lcp: '0,9 s', cls: '0' },
+        failing: { accessibility: ['O documento não tem um ponto de referência principal.'] },
+      },
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(jsonResponse(200, scan({ findings: [finding(), lighthouse] })))),
+    )
+    renderRoute(`/scans/${SCAN_ID}`)
+
+    const card = await screen.findByRole('region', { name: 'Desempenho e acessibilidade' })
+    expect(within(card).getByLabelText('Desempenho: 99 de 100 (bom)')).toBeVisible()
+    expect(within(card).getByLabelText('Práticas recomendadas: 40 de 100 (ruim)')).toBeVisible()
+    expect(within(card).getByText('0,9 s')).toBeVisible()
+    expect(within(card).getByText('Acessibilidade: 1 item a corrigir')).toBeVisible()
+    expect(screen.getByRole('heading', { name: '1 achado' })).toBeVisible()
+    expect(screen.queryByText('Desempenho, acessibilidade e SEO (Lighthouse)')).toBeNull()
+  })
 })

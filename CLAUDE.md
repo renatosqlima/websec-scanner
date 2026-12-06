@@ -183,9 +183,11 @@ O módulo `zap` (só ACTIVE) fala com a API JSON do ZAP por um cliente próprio 
 
 O módulo `safe-browsing` (PASSIVE e ACTIVE) consulta só o Google, nunca o site: um `GET https://safebrowsing.googleapis.com/v5/urls:search` com a URL do scan e a página inicial do host, chave no header `X-Goog-Api-Key` (fora da URL e dos logs). Ameaça encontrada vira um único `safe-browsing.listed` CRITICAL com os tipos e as URLs marcadas; resposta diferente de 200 vira erro do módulo, sem registrar o corpo. Sem `SAFE_BROWSING_API_KEY` o bean nem é criado e os scans seguem sem essa verificação (`scanner.modules.safe-browsing.enabled=false` também desliga). A API do Safe Browsing é para uso não comercial; se o projeto virar comercial, trocar pela Web Risk API. As fixtures seguem o formato documentado da v5 (ainda não há chave para capturar uma resposta real).
 
+O módulo `lighthouse` (PASSIVE e ACTIVE) usa a PageSpeed Insights API: o Lighthouse roda nos servidores do Google, que abrem a página pública como um navegador. Assim nenhum navegador roda no worker e nada aqui busca os recursos da página (que podem apontar para qualquer endereço, inclusive interno). Perfil de celular, textos em pt-BR, timeout de 2 min, chave no header `X-Goog-Api-Key`; sem `PAGESPEED_API_KEY` o bean não é criado (sem chave, a cota anônima do Google é compartilhada e quase sempre está esgotada). O `LighthouseParser` gera um único `lighthouse.scores` INFO com as quatro notas (0 a 100), as métricas de carregamento e até 8 itens reprovados por categoria (exceto desempenho, que mostra as métricas); INFO de propósito, para não mexer na nota A–F. Na tela ele sai da lista de achados e vira o cartão "Desempenho e acessibilidade" (`QualityCard`); no PDF aparece como achado informativo. As fixtures são relatórios reais do Lighthouse 13.7 (CLI) do example.com e do uol.com.br, cortados nos campos lidos e dentro do envelope da PSI.
+
 O `JuiceShopIntegrationTest` (`@Tag("juice-shop")`) fica fora do `./mvnw verify` e só roda pelo perfil Maven `juice-shop`, dentro da pilha `--profile it` do `docker-compose.test.yml`: imagem `it` do Dockerfile (JDK + as mesmas ferramentas do worker), Postgres, RabbitMQ e ZAP descartáveis, redes `it-data` (interna) e `it-scan`. Ele usa o perfil Spring `test` com `scanner.test-allowlist=juice-shop,juice-shop:3000`, cadastra e verifica o alvo (DNS falso devolvendo o token do usuário) e roda um scan ACTIVE de verdade, exigindo `COMPLETED`, nenhum erro de módulo e achados de `headers`, `nuclei` e `zap`.
 
-O catálogo (`finding/FindingCatalog`) é carregado na inicialização e o app não sobe se uma entrada estiver incompleta, com `owasp` fora do formato `Axx:2025` ou com o nome do arquivo diferente do `checkId`. A API devolve cada achado já com título, descrição, impacto, correção e referências do catálogo.
+O catálogo (`finding/FindingCatalog`) é carregado na inicialização e o app não sobe se uma entrada estiver incompleta, com `owasp` fora do formato `Axx:2025` ou com o nome do arquivo diferente do `checkId`. Só entradas `INFO` podem omitir o `owasp` (hoje, só o `lighthouse.scores`, que não é falha de segurança). A API devolve cada achado já com título, descrição, impacto, correção e referências do catálogo.
 
 O orquestrador (`scan/ScanOrchestrator`) recebe `List<ScannerModule>` por injeção e roda os compatíveis com o tipo do scan. O `fingerprint` é o SHA-256 de `módulo + checkId + fingerprintKey`, estável entre scans (base da comparação da Fase 4). Erros de módulo vão para `moduleErrors` com mensagem genérica em pt-BR; o log registra só a classe da exceção.
 
@@ -199,6 +201,7 @@ O orquestrador (`scan/ScanOrchestrator`) recebe `List<ScannerModule>` por injeç
 | `nuclei` | ACTIVE | Nuclei (`-jsonl`) | tecnologias e versões, CVEs, arquivos e painéis expostos, configurações inseguras |
 | `zap` | ACTIVE | ZAP (spider + AJAX spider + active scan) | injeção, XSS e demais testes de aplicação |
 | `safe-browsing` | PASSIVE | Google Safe Browsing API v5 (`urls:search`) | site em lista de bloqueio do Google (malware, phishing, software indesejado) |
+| `lighthouse` | PASSIVE | PageSpeed Insights API v5 (Lighthouse do Google) | desempenho, acessibilidade, práticas recomendadas e SEO (fora da nota de segurança) |
 
 ## Nota (A–F)
 
@@ -312,7 +315,7 @@ docker compose -f docker-compose.test.yml --profile it up --build --exit-code-fr
 
 ### Fase 5: Extras (opcional)
 - [x] Módulo `safe-browsing`
-- [ ] Lighthouse (desempenho e acessibilidade)
+- [x] Lighthouse (desempenho e acessibilidade)
 - [x] Progresso em tempo real via SSE
 - [x] Scans agendados (monitoramento semanal)
 - [ ] Scan autenticado (controle de acesso com duas contas)

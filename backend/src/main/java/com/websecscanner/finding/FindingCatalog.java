@@ -67,7 +67,10 @@ public class FindingCatalog {
         if (e.severity() == null) {
             throw new IllegalStateException(where + "severity is required");
         }
-        if (e.owasp() == null || !OWASP.matcher(e.owasp()).matches()) {
+        // Informational quality checks (Lighthouse) are outside the OWASP Top 10; anything that
+        // costs points must have a category.
+        boolean owaspOptional = e.severity() == Severity.INFO && e.owasp() == null;
+        if (!owaspOptional && (e.owasp() == null || !OWASP.matcher(e.owasp()).matches())) {
             throw new IllegalStateException(where + "owasp must look like A02:2025");
         }
         if (isBlank(e.title()) || isBlank(e.description()) || isBlank(e.impact()) || e.remediation().isEmpty()) {

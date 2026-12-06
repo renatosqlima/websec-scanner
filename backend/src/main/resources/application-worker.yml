@@ -18,3 +18,7 @@ scanner:
   safe-browsing:
     # Google Safe Browsing (non-commercial use). Empty: the safe-browsing module is off.
     api-key: ${SAFE_BROWSING_API_KEY:}
+  pagespeed:
+    # PageSpeed Insights (Lighthouse run by Google). Empty: the lighthouse module is off.
+    # The same Google Cloud key can enable both APIs.
+    api-key: ${PAGESPEED_API_KEY:}

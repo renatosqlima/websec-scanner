@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 import { FindingItem } from './FindingItem'
 import { GradeHistoryChart } from './GradeHistoryChart'
+import { QualityCard } from './QualityCard'
 import { ScanComparisonCard } from './ScanComparisonCard'
 import { formatDate, formatDateTime } from './format'
 import { countBySeverity, groupByOwasp, groupBySeverity, type FindingGroup } from './group'
@@ -23,6 +24,9 @@ import {
 export function ScanReport({ scan }: { scan: ScanResponse }) {
   const moduleErrors = Object.entries(scan.moduleErrors)
   const grade = scan.grade ?? '?'
+  // Lighthouse scores are shown in their own card, apart from the security findings.
+  const quality = scan.findings.find((f) => f.module === 'lighthouse')
+  const findings = scan.findings.filter((f) => f.module !== 'lighthouse')
 
   return (
     <section className="space-y-8">
@@ -43,7 +47,7 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
             em {formatDateTime(scan.finishedAt)}
           </p>
           <ul className="flex flex-wrap gap-2" aria-label="Achados por severidade">
-            {countBySeverity(scan.findings).map(({ severity, count }) => (
+            {countBySeverity(findings).map(({ severity, count }) => (
               <li
                 key={severity}
                 className={cn(
@@ -96,7 +100,9 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
         </Alert>
       )}
 
-      {scan.findings.length === 0 ? (
+      {quality && <QualityCard finding={quality} />}
+
+      {findings.length === 0 ? (
         <Alert>
           <PartyPopperIcon aria-hidden />
           <AlertTitle>Nenhum problema encontrado</AlertTitle>
@@ -108,7 +114,7 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
         <Tabs defaultValue="severity" className="gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-semibold">
-              {scan.findings.length} {scan.findings.length === 1 ? 'achado' : 'achados'}
+              {findings.length} {findings.length === 1 ? 'achado' : 'achados'}
             </h2>
             <TabsList aria-label="Agrupar achados">
               <TabsTrigger value="severity">Por severidade</TabsTrigger>
@@ -116,10 +122,10 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
             </TabsList>
           </div>
           <TabsContent value="severity">
-            <Groups groups={groupBySeverity(scan.findings)} />
+            <Groups groups={groupBySeverity(findings)} />
           </TabsContent>
           <TabsContent value="owasp">
-            <Groups groups={groupByOwasp(scan.findings)} showSeverity />
+            <Groups groups={groupByOwasp(findings)} showSeverity />
           </TabsContent>
         </Tabs>
       )}

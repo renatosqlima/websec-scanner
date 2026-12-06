@@ -25,16 +25,17 @@ public final class ReportLabels {
             Map.entry("A09:2025", "Falhas de registro e alerta de segurança"),
             Map.entry("A10:2025", "Tratamento incorreto de condições excepcionais"));
 
-    public static final Map<String, String> MODULE = Map.of(
-            "headers", "Cabeçalhos HTTP",
-            "cookies", "Cookies",
-            "tls", "TLS e certificado",
-            "email", "E-mail (SPF, DMARC e DKIM)",
-            "js-libs", "Bibliotecas JavaScript",
-            "nuclei", "Nuclei",
-            "zap", "ZAP",
-            "safe-browsing", "Google Safe Browsing",
-            "domain", "Verificação do domínio");
+    public static final Map<String, String> MODULE = Map.ofEntries(
+            Map.entry("headers", "Cabeçalhos HTTP"),
+            Map.entry("cookies", "Cookies"),
+            Map.entry("tls", "TLS e certificado"),
+            Map.entry("email", "E-mail (SPF, DMARC e DKIM)"),
+            Map.entry("js-libs", "Bibliotecas JavaScript"),
+            Map.entry("nuclei", "Nuclei"),
+            Map.entry("zap", "ZAP"),
+            Map.entry("safe-browsing", "Google Safe Browsing"),
+            Map.entry("lighthouse", "Lighthouse (PageSpeed Insights)"),
+            Map.entry("domain", "Verificação do domínio"));
 
     public static final Map<String, String> SCAN_TYPE = Map.of(
             "PASSIVE", "Scan passivo",

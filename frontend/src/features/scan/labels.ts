@@ -52,6 +52,7 @@ export const MODULE_LABEL: Record<string, string> = {
   nuclei: 'Nuclei',
   zap: 'ZAP',
   'safe-browsing': 'Google Safe Browsing',
+  lighthouse: 'Lighthouse (PageSpeed Insights)',
   domain: 'Verificação do domínio',
 }
 

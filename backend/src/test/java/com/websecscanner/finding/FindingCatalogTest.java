@@ -39,7 +39,9 @@ class FindingCatalogTest {
             assertThat(entry.title()).isNotBlank();
             assertThat(entry.remediation()).isNotEmpty();
             assertThat(entry.references()).isNotEmpty();
-            assertThat(entry.owasp()).matches("A(0[1-9]|10):2025");
+            if (entry.owasp() != null || entry.severity() != Severity.INFO) {
+                assertThat(entry.owasp()).matches("A(0[1-9]|10):2025");
+            }
         });
     }
 
