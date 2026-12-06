@@ -1,5 +1,6 @@
 package com.websecscanner.scan;
 
+import com.websecscanner.finding.Finding;
 import com.websecscanner.finding.FindingCatalog;
 import com.websecscanner.finding.FindingRepository;
 import com.websecscanner.security.TargetGuard;
@@ -79,10 +80,42 @@ public class ScanService {
         Optional<Scan> own = viewerId == null ? Optional.empty() : scans.findByIdAndOwnerId(id, viewerId);
         Scan scan = own.or(() -> scans.findAnonymousById(id, clock.instant()))
                 .orElseThrow(ScanNotFoundException::new);
-        var found = findings.findByScanId(id).stream()
-                .map(f -> FindingResponse.from(f, catalog.find(f.getCheckId()).orElse(null)))
-                .toList();
-        return ScanResponse.from(scan, found);
+        List<Finding> current = findings.findByScanId(id);
+        Optional<Scan> previous = previousOf(scan);
+        if (previous.isEmpty()) {
+            return ScanResponse.from(scan, current.stream().map(f -> response(f, null)).toList());
+        }
+        Scan before = previous.get();
+        FindingDiff.Result diff = FindingDiff.of(current, scan.getModuleErrors(),
+                findings.findByScanId(before.getId()), before.getModuleErrors());
+        List<FindingResponse> found = current.stream().map(f -> response(f, diff.changes().get(f.getId()))).toList();
+        ScanComparison comparison = new ScanComparison(
+                before.getId(),
+                before.getScore() == null ? null : before.getScore().intValue(),
+                before.getGrade(),
+                before.getFinishedAt(),
+                (int) diff.changes().values().stream().filter(c -> c == FindingChange.NEW).count(),
+                (int) diff.changes().values().stream().filter(c -> c == FindingChange.PERSISTENT).count(),
+                diff.fixed().stream().map(f -> response(f, FindingChange.FIXED)).toList(),
+                List.copyOf(diff.skippedModules()));
+        return ScanResponse.from(scan, found, comparison);
+    }
+
+    /**
+     * The scan this one is compared with: the same owner's last completed scan of the same host and
+     * type. Anonymous scans have no history; passive and active scans run different modules, so they
+     * are never compared with each other.
+     */
+    private Optional<Scan> previousOf(Scan scan) {
+        if (scan.getOwnerId() == null || scan.getStatus() != ScanStatus.COMPLETED) {
+            return Optional.empty();
+        }
+        return scans.findFirstByOwnerIdAndHostAndTypeAndStatusAndCreatedAtBeforeOrderByCreatedAtDesc(
+                scan.getOwnerId(), scan.getHost(), scan.getType(), ScanStatus.COMPLETED, scan.getCreatedAt());
+    }
+
+    private FindingResponse response(Finding f, FindingChange change) {
+        return FindingResponse.from(f, catalog.find(f.getCheckId()).orElse(null), change);
     }
 
     /** The user's latest scans, newest first, without findings. */

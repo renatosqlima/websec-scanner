@@ -30,6 +30,7 @@ class ApiEndpointInventoryTest {
             "POST /api/scans",                 // ScanIsolationIntegrationTest
             "GET /api/scans",                  // ScanIsolationIntegrationTest
             "GET /api/scans/{id}",             // ScanIsolationIntegrationTest, ScanFlowIntegrationTest
+            "GET /api/scans/{id}/report.pdf",  // ScanIsolationIntegrationTest
             "GET /api/targets",                // TargetIntegrationTest
             "POST /api/targets",               // TargetIntegrationTest
             "GET /api/targets/{id}",           // TargetIntegrationTest

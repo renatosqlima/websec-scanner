@@ -20,4 +20,8 @@ public interface ScanRepository extends JpaRepository<Scan, UUID> {
     Optional<Scan> findByIdAndOwnerId(UUID id, UUID ownerId);
 
     List<Scan> findTop100ByOwnerIdOrderByCreatedAtDesc(UUID ownerId);
+
+    /** The owner's last completed scan of the same host and type before the given time. */
+    Optional<Scan> findFirstByOwnerIdAndHostAndTypeAndStatusAndCreatedAtBeforeOrderByCreatedAtDesc(
+            UUID ownerId, String host, ScanType type, ScanStatus status, Instant before);
 }

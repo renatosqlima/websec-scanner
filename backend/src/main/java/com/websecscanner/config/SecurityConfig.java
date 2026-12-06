@@ -44,7 +44,7 @@ public class SecurityConfig {
                         .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/config", "/api/auth/providers", "/api/me").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/scans").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/scans/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/scans/*", "/api/scans/*/report.pdf").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .csrf(csrf -> csrf.spa())

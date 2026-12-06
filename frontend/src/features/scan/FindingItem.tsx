@@ -1,6 +1,7 @@
 import type { FindingResponse } from '@/api/generated/model'
 import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { cn } from '@/lib/utils'
+import { evidenceSubject } from './evidence'
 import {
   MODULE_LABEL,
   owaspLabel,
@@ -35,6 +36,11 @@ export function FindingItem({
             </span>
           )}
           <span className="font-medium">{finding.title}</span>
+          {finding.change === 'NEW' && (
+            <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-900 dark:bg-violet-900 dark:text-violet-100">
+              Novo
+            </span>
+          )}
           {subject && <code className="text-xs font-normal">{subject}</code>}
           <span className="text-xs font-normal text-muted-foreground">
             {MODULE_LABEL[finding.module] ?? finding.module}
@@ -92,15 +98,4 @@ export function FindingItem({
       </AccordionContent>
     </AccordionItem>
   )
-}
-
-/** Which occurrence this is, when a check can repeat (e.g. one finding per JS library). */
-function evidenceSubject(evidence: Record<string, unknown>): string | null {
-  if (typeof evidence.library === 'string') {
-    const versions = Array.isArray(evidence.versions) ? evidence.versions.join(', ') : ''
-    return versions ? `${evidence.library} ${versions}` : evidence.library
-  }
-  // Nuclei templates and ZAP rules: the name of the test that matched.
-  if (typeof evidence.name === 'string') return evidence.name
-  return null
 }

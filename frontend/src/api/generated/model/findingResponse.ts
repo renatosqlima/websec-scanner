@@ -4,6 +4,7 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { FindingResponseChange } from './findingResponseChange';
 import type { FindingResponseEvidence } from './findingResponseEvidence';
 import type { FindingResponseRemediation } from './findingResponseRemediation';
 import type { FindingResponseSeverity } from './findingResponseSeverity';
@@ -20,4 +21,6 @@ export interface FindingResponse {
   remediation: FindingResponseRemediation;
   references: string[];
   evidence: FindingResponseEvidence;
+  /** Em relação ao scan anterior do mesmo site; nulo sem comparação */
+  change?: FindingResponseChange;
 }

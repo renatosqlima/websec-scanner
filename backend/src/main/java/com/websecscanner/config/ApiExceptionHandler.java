@@ -1,6 +1,7 @@
 package com.websecscanner.config;
 
 import com.websecscanner.scan.ActiveScanNotAllowedException;
+import com.websecscanner.scan.ReportNotReadyException;
 import com.websecscanner.scan.ScanNotFoundException;
 import com.websecscanner.security.RateLimitedException;
 import com.websecscanner.security.TargetRejectedException;
@@ -86,6 +87,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
         problem.setTitle("Scan ativo não permitido");
         problem.setProperty("reason", e.reason().name());
+        return problem;
+    }
+
+    @ExceptionHandler(ReportNotReadyException.class)
+    ProblemDetail reportNotReady(ReportNotReadyException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setTitle("Relatório indisponível");
         return problem;
     }
 

@@ -344,3 +344,103 @@ export function useGetScan<TData = Awaited<ReturnType<typeof getScan>>, TError =
 
 
 
+export const getGetScanReportPdfUrl = (id: string,) => {
+
+
+
+
+  return `/api/scans/${id}/report.pdf`
+}
+
+/**
+ * @summary Baixa o relatório de um scan concluído em PDF
+ */
+export const getScanReportPdf = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
+
+  return apiFetch<Blob>(getGetScanReportPdfUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetScanReportPdfQueryKey = (id: string,) => {
+    return [
+    `/api/scans/${id}/report.pdf`
+    ] as const;
+    }
+
+
+export const getGetScanReportPdfQueryOptions = <TData = Awaited<ReturnType<typeof getScanReportPdf>>, TError = ErrorType<ProblemDetail>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScanReportPdf>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetScanReportPdfQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getScanReportPdf>>> = ({ signal }) => getScanReportPdf(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getScanReportPdf>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetScanReportPdfQueryResult = NonNullable<Awaited<ReturnType<typeof getScanReportPdf>>>
+export type GetScanReportPdfQueryError = ErrorType<ProblemDetail>
+
+
+/** @summary Baixa o relatório de um scan concluído em PDF */
+export function useGetScanReportPdf<TData = Awaited<ReturnType<typeof getScanReportPdf>>, TError = ErrorType<ProblemDetail>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScanReportPdf>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getScanReportPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getScanReportPdf>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Baixa o relatório de um scan concluído em PDF */
+export function useGetScanReportPdf<TData = Awaited<ReturnType<typeof getScanReportPdf>>, TError = ErrorType<ProblemDetail>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScanReportPdf>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getScanReportPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getScanReportPdf>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Baixa o relatório de um scan concluído em PDF */
+export function useGetScanReportPdf<TData = Awaited<ReturnType<typeof getScanReportPdf>>, TError = ErrorType<ProblemDetail>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScanReportPdf>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Baixa o relatório de um scan concluído em PDF */
+export function useGetScanReportPdf<TData = Awaited<ReturnType<typeof getScanReportPdf>>, TError = ErrorType<ProblemDetail>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScanReportPdf>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetScanReportPdfQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

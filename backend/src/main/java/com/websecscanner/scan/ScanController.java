@@ -11,10 +11,15 @@ import com.websecscanner.security.ScanRateLimiter;
 import com.websecscanner.security.turnstile.TurnstileGuard;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import com.websecscanner.report.ReportPdfRenderer;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -35,13 +40,15 @@ public class ScanController {
     private final ScanRateLimiter rateLimiter;
     private final TurnstileGuard turnstile;
     private final UserAccounts accounts;
+    private final ReportPdfRenderer pdf;
 
     public ScanController(ScanService scanService, ScanRateLimiter rateLimiter, TurnstileGuard turnstile,
-            UserAccounts accounts) {
+            UserAccounts accounts, ReportPdfRenderer pdf) {
         this.scanService = scanService;
         this.rateLimiter = rateLimiter;
         this.turnstile = turnstile;
         this.accounts = accounts;
+        this.pdf = pdf;
     }
 
     /**
@@ -93,5 +100,29 @@ public class ScanController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     public ScanResponse get(@PathVariable UUID id, Authentication auth) {
         return scanService.get(id, accounts.current(auth).map(AppUser::getId).orElse(null));
+    }
+
+    /** The finished report as a PDF; same access rules as GET /api/scans/{id}. */
+    @GetMapping(path = "/{id}/report.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    @Operation(operationId = "getScanReportPdf", summary = "Baixa o relatório de um scan concluído em PDF")
+    @ApiResponse(responseCode = "200", description = "Relatório em PDF",
+            content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE, schema = @Schema(type = "string", format = "binary")))
+    @ApiResponse(responseCode = "404", description = "Scan não encontrado ou expirado",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "O scan ainda não terminou ou falhou",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    public ResponseEntity<byte[]> reportPdf(@PathVariable UUID id, Authentication auth) {
+        ScanResponse scan = scanService.get(id, accounts.current(auth).map(AppUser::getId).orElse(null));
+        if (scan.status() != ScanStatus.COMPLETED) {
+            throw new ReportNotReadyException();
+        }
+        String date = scan.finishedAt() == null ? "" : "-" + scan.finishedAt().toString().substring(0, 10);
+        // The host passed the TargetGuard: letters, digits, dots and hyphens only.
+        String filename = "relatorio-" + scan.host() + date + ".pdf";
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
+                .cacheControl(CacheControl.noStore())
+                .body(pdf.render(scan));
     }
 }

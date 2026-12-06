@@ -42,7 +42,7 @@ Esta ferramenta envia tráfego para sites de terceiros. Estas regras valem para 
 - Bucket4j (limite de uso) · Cloudflare Turnstile (anti-robô nos scans anônimos)
 - dnsjava (verificação de domínio, SPF/DMARC/DKIM)
 - cliente próprio da API JSON do ZAP (`ZapClient`)
-- OpenHTMLtoPDF + Thymeleaf (**apenas** para o template do PDF, não para telas)
+- OpenHTMLtoPDF (`io.github.openhtmltopdf`) + Thymeleaf puro (**apenas** para o template do PDF, não para telas)
 - Testes: JUnit 5, AssertJ, Testcontainers (Postgres, RabbitMQ)
 
 **Ferramentas no worker:** Nuclei · testssl.sh · retire.js (Node) · OWASP ZAP (container próprio, modo daemon)
@@ -74,6 +74,10 @@ React (Nginx) ──/api──▶ Spring [perfil api] ──▶ PostgreSQL
 4. Depois de 3 falhas, a mensagem vai para `scan.requested.dlq` e o scan fica `FAILED`. As tentativas ficam na coluna `scan.attempts`; uma falha faz `nack` com requeue, e um scan `RUNNING` só é retomado se a mensagem vier marcada como `redelivered` (senão é duplicata e recebe ack). Mensagens ilegíveis vão direto para a DLQ (`default-requeue-rejected: false`).
 
 **API de scans:** com login, `POST /api/scans` cria o scan com dono e sem expiração, dispensa o Turnstile e conta o limite por conta (mesmos valores do limite por IP); `GET /api/scans` lista os 100 scans mais recentes do usuário (sem achados) e `GET /api/scans/{id}` devolve o scan do próprio usuário ou um anônimo não expirado. Scan de outro usuário → `404` (nunca `403`). Scan `ACTIVE` exige login (`403`, `reason: LOGIN_REQUIRED`, checado antes do limite de uso) e um `Target` verificado do próprio usuário com o host exato da URL (`403`, `reason: DOMAIN_NOT_VERIFIED`). No worker, o `ActiveScanAuthorizer` refaz a checagem pelo `DomainVerifier` logo antes de rodar os módulos: sem a prova, o scan fica `FAILED` com o erro em `moduleErrors.domain` e o alvo volta a não verificado (exceto se o site estiver só inacessível). Os módulos passivos também rodam no scan ativo. Na tela, o scan ativo é iniciado pelo botão "Rodar scan ativo" de um site verificado em Meus sites. O `ApiEndpointInventoryTest` lista todos os endpoints de `/api`: um endpoint novo só entra nele depois de ganhar o teste de isolamento (regra 5).
+
+**Comparação e evolução (Fase 4):** `GET /api/scans/{id}` de um scan `COMPLETED` com dono traz `comparison` com o scan `COMPLETED` anterior do mesmo dono, host exato e tipo (passivo e ativo rodam módulos diferentes, então nunca se misturam); scans anônimos e o primeiro scan de um site vêm sem comparação. O `FindingDiff` compara por `fingerprint`: cada achado ganha `change` (`NEW` ou `PERSISTENT`) e os que sumiram vêm em `comparison.fixed` (`FIXED`). Um módulo que falhou em qualquer um dos dois scans fica em `skippedModules`: seus achados ficam sem `change` e os antigos não contam como corrigidos. A busca do anterior sempre filtra pelo dono (índice `idx_scan_owner_host_created`, V5). O gráfico de evolução (Recharts, `GradeHistoryChart`) usa o `GET /api/scans` e filtra no frontend pelo host e tipo; aparece junto da comparação, só quando existe um scan anterior.
+
+**PDF:** `GET /api/scans/{id}/report.pdf` (público como o `GET /api/scans/*`, com as mesmas regras de acesso: outro usuário → `404`; scan que não terminou com sucesso → `409`). O `report/ReportPdfRenderer` preenche `templates/pdf/report.html` (Thymeleaf puro, sem view resolver do MVC), o jsoup gera o DOM e o OpenHTMLtoPDF monta o PDF com as fontes base do PDF (Helvetica/Courier, sem arquivos de fonte). Todo texto vindo do alvo entra por `th:text` (escapado) e o renderizador recusa qualquer recurso externo (`useExternalResourceAccessControl`), então um relatório nunca faz o servidor buscar uma URL. Datas no fuso `scanner.report.time-zone` (padrão `America/Sao_Paulo`); a evidência é cortada em 1.500 caracteres. Os nomes em pt-BR ficam em `ReportLabels`, iguais aos do `labels.ts` do frontend: mudou um, mude o outro. Na tela, o botão "Baixar PDF" é um link simples para o endpoint.
 
 **API do scan anônimo:** `POST /api/scans` responde `202` com o scan e o header `Location`; `GET /api/scans/{id}` só encontra scans sem dono e não expirados. O `ExpiredScanCleanup` (perfil `api`, de hora em hora, `scanner.cleanup.cron`) apaga em lotes os scans anônimos expirados que não estão `RUNNING`, e os achados vão junto (`ON DELETE CASCADE`). Alvo recusado → `422` com `reason`.
 
@@ -295,9 +299,9 @@ docker compose -f docker-compose.test.yml --profile it up --build --exit-code-fr
 - [x] Testes de integração contra o Juice Shop (perfil `test`)
 
 ### Fase 4: Relatório
-- [ ] PDF do relatório
-- [ ] Gráfico de evolução da nota (Recharts)
-- [ ] Comparação entre scans: achados novos, corrigidos e persistentes
+- [x] PDF do relatório
+- [x] Gráfico de evolução da nota (Recharts)
+- [x] Comparação entre scans: achados novos, corrigidos e persistentes
 
 ### Fase 5: Extras (opcional)
 - [ ] Módulo `safe-browsing`

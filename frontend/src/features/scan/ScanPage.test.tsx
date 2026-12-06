@@ -109,4 +109,53 @@ describe('ScanPage', () => {
     expect(await screen.findByText('Scan não encontrado')).toBeVisible()
     expect(screen.getByText(/expirou/)).toBeVisible()
   })
+
+  it('offers the PDF and compares with the previous scan of the site', async () => {
+    const previousId = '00000000-0000-4000-8000-000000000001'
+    const current = scan({
+      expiresAt: undefined,
+      findings: [
+        finding({ change: 'NEW' }),
+        finding({ title: 'Cookie sem HttpOnly', change: 'PERSISTENT' }),
+      ],
+      comparison: {
+        previousScanId: previousId,
+        previousScore: 70,
+        previousGrade: 'D',
+        previousFinishedAt: '2026-12-01T21:00:30Z',
+        newCount: 1,
+        persistentCount: 1,
+        fixed: [finding({ title: 'Certificado expirado', change: 'FIXED' })],
+        skippedModules: ['tls'],
+      },
+    })
+    const history = [
+      { ...current, findings: undefined, comparison: undefined },
+      { ...current, id: previousId, score: 70, grade: 'D', createdAt: '2026-12-01T21:00:00Z' },
+      { ...current, id: 'outro', host: 'outro.com', createdAt: '2026-11-01T21:00:00Z' },
+    ]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(jsonResponse(200, url === '/api/scans' ? history : current)),
+      ),
+    )
+    renderRoute(`/scans/${SCAN_ID}`, { id: 'u1', name: 'Alice', provider: 'github' })
+
+    expect(await screen.findByRole('link', { name: 'Baixar PDF' })).toHaveAttribute(
+      'href',
+      `/api/scans/${SCAN_ID}/report.pdf`,
+    )
+    const comparison = screen.getByRole('region', { name: 'Desde o scan anterior' })
+    expect(within(comparison).getByText('Certificado expirado')).toBeInTheDocument()
+    expect(within(comparison).getByText(/TLS e certificado/)).toBeVisible()
+    expect(within(comparison).getByRole('link')).toHaveAttribute('href', `/scans/${previousId}`)
+    expect(screen.getAllByText('Novo')).toHaveLength(1)
+
+    const chart = await screen.findByRole('region', { name: 'Evolução da nota de exemplo.com' })
+    const rows = within(chart).getAllByRole('row')
+    expect(rows).toHaveLength(3) // header + the two scans of exemplo.com, oldest first
+    expect(rows[1]).toHaveTextContent('D70')
+    expect(rows[2]).toHaveTextContent('C79')
+  })
 })

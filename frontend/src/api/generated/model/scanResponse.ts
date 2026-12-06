@@ -5,6 +5,7 @@
  * OpenAPI spec version: v0
  */
 import type { FindingResponse } from './findingResponse';
+import type { ScanComparison } from './scanComparison';
 import type { ScanResponseModuleErrors } from './scanResponseModuleErrors';
 import type { ScanResponseStatus } from './scanResponseStatus';
 import type { ScanResponseType } from './scanResponseType';
@@ -26,4 +27,6 @@ export interface ScanResponse {
   /** Só scans anônimos expiram; nulo nos scans de usuários */
   expiresAt?: string;
   findings: FindingResponse[];
+  /** Comparação com o scan anterior do mesmo site (só scans concluídos de usuários com um scan anterior) */
+  comparison?: ScanComparison;
 }

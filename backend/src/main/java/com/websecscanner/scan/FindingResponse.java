@@ -21,9 +21,14 @@ public record FindingResponse(
         String impact,
         @Schema(requiredMode = RequiredMode.REQUIRED) Map<String, String> remediation,
         @Schema(requiredMode = RequiredMode.REQUIRED) List<String> references,
-        @Schema(requiredMode = RequiredMode.REQUIRED) Map<String, Object> evidence) {
+        @Schema(requiredMode = RequiredMode.REQUIRED) Map<String, Object> evidence,
+        @Schema(description = "Em relação ao scan anterior do mesmo site; nulo sem comparação") FindingChange change) {
 
     static FindingResponse from(Finding f, CatalogEntry entry) {
+        return from(f, entry, null);
+    }
+
+    static FindingResponse from(Finding f, CatalogEntry entry, FindingChange change) {
         return new FindingResponse(
                 f.getId(), f.getModule(), f.getCheckId(), f.getSeverity(), f.getOwaspCategory(),
                 entry == null ? f.getCheckId() : entry.title(),
@@ -31,6 +36,7 @@ public record FindingResponse(
                 entry == null ? null : entry.impact(),
                 entry == null ? Map.of() : entry.remediation(),
                 entry == null ? List.of() : entry.references(),
-                f.getEvidence());
+                f.getEvidence(),
+                change);
     }
 }

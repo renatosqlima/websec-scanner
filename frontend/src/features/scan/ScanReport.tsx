@@ -1,5 +1,6 @@
-import { InfoIcon, PartyPopperIcon } from 'lucide-react'
+import { DownloadIcon, InfoIcon, PartyPopperIcon } from 'lucide-react'
 import { Link } from 'react-router'
+import { getGetScanReportPdfUrl } from '@/api/generated'
 import type { ScanResponse } from '@/api/generated/model'
 import { Accordion } from '@/components/ui/accordion'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -7,6 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 import { FindingItem } from './FindingItem'
+import { GradeHistoryChart } from './GradeHistoryChart'
+import { ScanComparisonCard } from './ScanComparisonCard'
 import { formatDate, formatDateTime } from './format'
 import { countBySeverity, groupByOwasp, groupBySeverity, type FindingGroup } from './group'
 import {
@@ -54,10 +57,27 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
             ))}
           </ul>
         </div>
-        <Button asChild variant="outline" className="self-start sm:self-center">
-          <Link to="/">Novo scan</Link>
-        </Button>
+        <div className="flex gap-2 self-start sm:flex-col sm:self-center">
+          <Button asChild variant="outline">
+            {/* Plain link: the browser downloads the file with the session cookie. */}
+            <a href={getGetScanReportPdfUrl(scan.id)} download>
+              <DownloadIcon aria-hidden />
+              Baixar PDF
+            </a>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/">Novo scan</Link>
+          </Button>
+        </div>
       </header>
+
+      {/* Both exist only for a logged-in user's scan with an earlier completed scan of the site. */}
+      {scan.comparison && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <GradeHistoryChart scan={scan} />
+          <ScanComparisonCard comparison={scan.comparison} />
+        </div>
+      )}
 
       {moduleErrors.length > 0 && (
         <Alert>

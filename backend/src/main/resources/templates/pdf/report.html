@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <title th:text="|Relatório de segurança de ${report.host}|">Relatório</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 20mm 16mm;
+      @bottom-left {
+        content: element(footer);
+      }
+      @bottom-right {
+        content: "Página " counter(page) " de " counter(pages);
+        font-family: Helvetica, sans-serif;
+        font-size: 8pt;
+        color: #6b7280;
+      }
+    }
+    body { font-family: Helvetica, sans-serif; font-size: 9.5pt; color: #111827; line-height: 1.4; }
+    #footer { position: running(footer); font-size: 8pt; color: #6b7280; }
+    h1 { font-size: 18pt; margin: 0 0 4pt 0; }
+    h2 { font-size: 13pt; margin: 18pt 0 6pt 0; border-bottom: 1px solid #e5e7eb; padding-bottom: 3pt; }
+    h3 { font-size: 10.5pt; margin: 0; }
+    .muted { color: #6b7280; }
+    .small { font-size: 8pt; }
+    table.header { width: 100%; border-collapse: collapse; }
+    table.header td { vertical-align: middle; }
+    .grade { width: 62pt; height: 62pt; text-align: center; font-size: 34pt; font-weight: bold;
+             color: #ffffff; border-radius: 8pt; line-height: 62pt; }
+    .grade-A { background: #059669; } .grade-B { background: #65a30d; }
+    .grade-C { background: #fbbf24; color: #451a03; } .grade-D { background: #ea580c; }
+    .grade-F { background: #b91c1c; } .grade-unknown { background: #9ca3af; }
+    .badge { display: inline-block; margin-right: 2pt; padding: 1pt 5pt; border-radius: 6pt; font-size: 8pt; font-weight: bold; }
+    .sev-CRITICAL { background: #b91c1c; color: #ffffff; }
+    .sev-HIGH { background: #ea580c; color: #ffffff; }
+    .sev-MEDIUM { background: #fbbf24; color: #451a03; }
+    .sev-LOW { background: #e0f2fe; color: #0c4a6e; }
+    .sev-INFO { background: #f3f4f6; color: #4b5563; }
+    .sev-zero { background: #f9fafb; color: #9ca3af; }
+    .change { background: #ede9fe; color: #4c1d95; }
+    .box { border: 1px solid #e5e7eb; border-radius: 6pt; padding: 8pt 10pt; margin: 8pt 0; }
+    .note { background: #fffbeb; border-color: #fde68a; }
+    /* Findings may split across pages (long remediations would leave half-empty pages); their
+       title, short blocks and headings stay with what follows. */
+    .finding { border: 1px solid #e5e7eb; border-radius: 6pt; padding: 8pt 10pt; margin: 0 0 8pt 0; }
+    h2, h3, .label { page-break-after: avoid; }
+    pre, li, p { page-break-inside: avoid; }
+    .label { font-weight: bold; font-size: 8.5pt; margin: 6pt 0 1pt 0; }
+    pre { font-family: Courier, monospace; font-size: 7.5pt; background: #f3f4f6; padding: 4pt 6pt;
+          border-radius: 4pt; white-space: pre-wrap; word-wrap: break-word; margin: 2pt 0; }
+    ul { margin: 2pt 0; padding-left: 14pt; }
+    a { color: #1d4ed8; text-decoration: none; }
+    .meta { font-size: 8pt; color: #6b7280; margin-top: 6pt; }
+  </style>
+</head>
+<body>
+  <div id="footer">
+    websec-scanner · relatório gerado em <span th:text="${report.generatedAt}">01/01/2026</span>
+  </div>
+
+  <table class="header">
+    <tr>
+      <td style="width: 74pt">
+        <div th:class="|grade ${report.gradeClass}|" th:text="${report.grade}">A</div>
+      </td>
+      <td>
+        <h1 th:text="|Relatório de segurança de ${report.host}|">Relatório</h1>
+        <div class="muted" th:text="${report.url}">https://exemplo.com/</div>
+        <div class="muted"
+             th:text="|${report.scanType} · pontuação ${report.score} de 100 · concluído em ${report.finishedAt}|">
+          Scan passivo
+        </div>
+        <div style="margin-top: 5pt">
+          <span th:each="c : ${report.severityCounts}"
+                th:class="|badge ${c.count > 0 ? 'sev-' + c.key : 'sev-zero'}|"
+                th:text="|${c.count} ${c.label}|">0 Crítica</span>
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  <div class="box" th:if="${report.comparison != null}">
+    <h3>Comparação com o scan anterior</h3>
+    <p style="margin: 3pt 0" th:with="c=${report.comparison}"
+       th:text="|Em relação ao scan de ${c.previousDate} (nota ${c.previousGrade}, ${c.previousScore} pontos): ${c.newCount} achado(s) novo(s), ${c.fixedCount} corrigido(s) e ${c.persistentCount} persistente(s).|">
+      Comparação
+    </p>
+    <div th:if="${!report.comparison.fixed.isEmpty()}">
+      <div class="label">Corrigidos desde o scan anterior</div>
+      <ul><li th:each="title : ${report.comparison.fixed}" th:text="${title}">Cabeçalho HSTS ausente</li></ul>
+    </div>
+    <p class="small muted" th:if="${!report.comparison.skippedModules.isEmpty()}"
+       th:text="|Ficaram fora da comparação, porque falharam em um dos scans: ${#strings.listJoin(report.comparison.skippedModules, ', ')}.|">
+    </p>
+  </div>
+
+  <div class="box note" th:if="${!report.moduleErrors.isEmpty()}">
+    <h3>Algumas verificações não puderam ser feitas</h3>
+    <ul>
+      <li th:each="e : ${report.moduleErrors}" th:text="|${e.module}: ${e.message}|">TLS: erro</li>
+    </ul>
+    <span class="small muted">A nota considera só as verificações que terminaram.</span>
+  </div>
+
+  <div th:if="${report.findingCount == 0}" class="box">
+    <h3>Nenhum problema encontrado</h3>
+    <p style="margin: 3pt 0">As verificações não acharam nada para corrigir neste site.</p>
+  </div>
+
+  <div th:each="group : ${report.groups}">
+    <h2>
+      <span th:text="${group.label}">Severidade alta</span>
+      <span class="muted" style="font-weight: normal; font-size: 10pt" th:text="|(${group.findings.size()})|">(1)</span>
+    </h2>
+    <div class="finding" th:each="f : ${group.findings}">
+      <h3>
+        <span th:class="|badge sev-${f.severityKey}|" th:text="${f.severity}">Alta</span>
+        <span th:text="${f.title}">Título</span>
+        <span class="badge change" th:if="${f.change != null}" th:text="${f.change}">Novo</span>
+      </h3>
+      <div class="small muted" th:if="${f.subject != null}" th:text="${f.subject}">jquery 1.8.2</div>
+      <p style="margin: 4pt 0" th:if="${f.description != null}" th:text="${f.description}">Descrição</p>
+      <div th:if="${f.impact != null}">
+        <div class="label">Risco</div>
+        <div class="muted" th:text="${f.impact}">Impacto</div>
+      </div>
+      <div th:if="${!f.remediation.isEmpty()}">
+        <div class="label">Como corrigir</div>
+        <div th:each="r : ${f.remediation}">
+          <div class="small muted" th:text="${r.label}">Nginx</div>
+          <pre th:text="${r.text}">add_header ...</pre>
+        </div>
+      </div>
+      <div th:if="${f.evidence != null}">
+        <div class="label">Evidência</div>
+        <pre th:text="${f.evidence}">{}</pre>
+      </div>
+      <div class="meta">
+        <span th:text="|${f.owasp} · ${f.module} · ${f.checkId}|">A02</span>
+        <div th:each="ref : ${f.references}"><a th:href="${ref}" th:text="${ref}">https://...</a></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="small muted" style="margin-top: 14pt">
+    Categorias segundo o OWASP Top 10:2025. Este relatório mostra o que as verificações automáticas
+    encontraram no momento do scan; ele não garante a ausência de outras falhas.
+  </p>
+</body>
+</html>

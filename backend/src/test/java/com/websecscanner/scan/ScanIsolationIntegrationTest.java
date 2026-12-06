@@ -10,6 +10,10 @@ import com.websecscanner.auth.AppUser;
 import com.websecscanner.auth.AuthProvider;
 import com.websecscanner.auth.OAuthClients;
 import com.websecscanner.auth.UserAccounts;
+import com.websecscanner.finding.Finding;
+import com.websecscanner.finding.FindingRepository;
+import com.websecscanner.finding.Severity;
+import java.time.Instant;
 import com.websecscanner.security.HostResolver;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
@@ -65,16 +69,20 @@ class ScanIsolationIntegrationTest {
     @Autowired
     ScanRepository scans;
 
+    @Autowired
+    FindingRepository findings;
+
     private OAuth2LoginRequestPostProcessor alice;
     private OAuth2LoginRequestPostProcessor bob;
     private UUID aliceId;
+    private UUID bobId;
 
     @BeforeEach
     void users() {
         String a = String.valueOf(nextUser.incrementAndGet());
         String b = String.valueOf(nextUser.incrementAndGet());
         aliceId = accounts.upsert(AuthProvider.GITHUB, a, null, "Alice").getId();
-        accounts.upsert(AuthProvider.GITHUB, b, null, "Bob");
+        bobId = accounts.upsert(AuthProvider.GITHUB, b, null, "Bob").getId();
         alice = login(a);
         bob = login(b);
     }
@@ -141,5 +149,80 @@ class ScanIsolationIntegrationTest {
         assertThat(mvc.post().uri("/api/scans").with(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"url\":\"https://exemplo.com/\",\"type\":\"ACTIVE\"}")).hasStatus(403).bodyJson()
                 .extractingPath("$.reason").isEqualTo("DOMAIN_NOT_VERIFIED");
+    }
+
+    /** A completed scan with one finding per fingerprint, created {@code minutesAgo} minutes ago. */
+    private UUID completed(UUID owner, String host, int minutesAgo, String... fingerprints) {
+        Instant at = Instant.now().minusSeconds(60L * minutesAgo);
+        Scan scan = owner == null
+                ? Scan.anonymous("https://" + host + "/", host, ScanType.PASSIVE, at, at.plusSeconds(86_400 * 7))
+                : Scan.owned(owner, "https://" + host + "/", host, ScanType.PASSIVE, at);
+        scan.markRunning(at);
+        scan.markCompleted(95, "A", Map.of(), at.plusSeconds(30));
+        scan = scans.save(scan);
+        for (String fp : fingerprints) {
+            findings.save(new Finding(scan.getId(), "headers", "headers.hsts-missing", Severity.MEDIUM, "A02:2025",
+                    Map.of(), fp));
+        }
+        return scan.getId();
+    }
+
+    @Test
+    void comparisonUsesOnlyTheViewersOwnPreviousScan() {
+        String host = "compara-" + UUID.randomUUID() + ".exemplo.com";
+        UUID alicePrevious = completed(aliceId, host, 30, "kept", "fixed");
+        completed(bobId, host, 20, "kept", "bob-only"); // newer, but Bob's
+        completed(null, host, 15, "kept", "anon-only"); // newer, but anonymous
+        UUID aliceLatest = completed(aliceId, host, 10, "kept", "new");
+
+        var body = assertThat(mvc.get().uri("/api/scans/{id}", aliceLatest).with(alice)).hasStatusOk().bodyJson();
+        body.extractingPath("$.comparison.previousScanId").isEqualTo(alicePrevious.toString());
+        body.extractingPath("$.comparison.newCount").isEqualTo(1);
+        body.extractingPath("$.comparison.persistentCount").isEqualTo(1);
+        body.extractingPath("$.comparison.fixed.length()").isEqualTo(1);
+        body.extractingPath("$.comparison.fixed[0].change").isEqualTo("FIXED");
+
+        // Bob's scan is compared with nothing: Alice's older scan of the same host is not his.
+        UUID bobLatest = completed(bobId, host, 5, "kept");
+        assertThat(mvc.get().uri("/api/scans/{id}", bobLatest).with(bob)).hasStatusOk().bodyJson()
+                .extractingPath("$.comparison.previousScanId").isNotEqualTo(alicePrevious.toString());
+    }
+
+    @Test
+    void firstScanAndAnonymousScansHaveNoComparison() {
+        String host = "primeiro-" + UUID.randomUUID() + ".exemplo.com";
+        completed(null, host, 20, "a");
+        UUID anonymous = completed(null, host, 10, "a");
+        UUID first = completed(aliceId, host, 5, "a");
+
+        assertThat(mvc.get().uri("/api/scans/{id}", anonymous)).hasStatusOk().bodyJson()
+                .extractingPath("$.comparison").isNull();
+        var body = assertThat(mvc.get().uri("/api/scans/{id}", first).with(alice)).hasStatusOk().bodyJson();
+        body.extractingPath("$.comparison").isNull();
+        body.extractingPath("$.findings[0].change").isNull();
+    }
+
+    @Test
+    void pdfReportFollowsTheSameRulesAsTheScan() {
+        String host = "pdf-" + UUID.randomUUID() + ".exemplo.com";
+        UUID own = completed(aliceId, host, 5, "a");
+        UUID anonymous = completed(null, host, 5, "a");
+
+        MvcTestResult pdf = mvc.get().uri("/api/scans/{id}/report.pdf", own).with(alice).exchange();
+        assertThat(pdf).hasStatusOk().hasContentType("application/pdf");
+        assertThat(pdf.getResponse().getHeader("Content-Disposition")).contains("relatorio-" + host);
+        assertThat(new String(pdf.getResponse().getContentAsByteArray(), 0, 5)).isEqualTo("%PDF-");
+
+        assertThat(mvc.get().uri("/api/scans/{id}/report.pdf", own).with(bob)).hasStatus(404);
+        assertThat(mvc.get().uri("/api/scans/{id}/report.pdf", own)).hasStatus(404);
+        assertThat(mvc.get().uri("/api/scans/{id}/report.pdf", anonymous)).hasStatusOk();
+    }
+
+    @Test
+    void pdfOfAnUnfinishedScanIsAConflict() {
+        String id = createScan(alice, "https://pendente.exemplo.com/");
+
+        assertThat(mvc.get().uri("/api/scans/{id}/report.pdf", id).with(alice)).hasStatus(409).bodyJson()
+                .extractingPath("$.title").isEqualTo("Relatório indisponível");
     }
 }
