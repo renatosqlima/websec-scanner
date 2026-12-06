@@ -78,3 +78,26 @@ USER app
 ENV SPRING_PROFILES_ACTIVE=worker \
     SPRING_FLYWAY_ENABLED=false
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
+
+# Juice Shop integration test (Spring profile `test`): JDK, sources and the same scanner tools as
+# the worker. Only used by docker-compose.test.yml --profile it; never deployed.
+FROM eclipse-temurin:25-jdk-noble AS it
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends bash bsdextrautils dnsutils procps \
+    && apt-get clean
+COPY --from=testssl --exclude=.git /opt/testssl /opt/testssl
+COPY --from=nuclei /usr/local/bin/nuclei /usr/local/bin/nuclei
+COPY --from=nuclei-templates /opt/nuclei-templates /opt/nuclei-templates
+COPY --from=retire /usr/local/bin/node /usr/local/bin/node
+COPY --from=retire /usr/local/lib/node_modules/retire /usr/local/lib/node_modules/retire
+RUN ln -s /opt/testssl/testssl.sh /usr/local/bin/testssl.sh \
+    && ln -s /usr/local/lib/node_modules/retire/lib/cli.js /usr/local/bin/retire \
+    && useradd --system --uid 10001 --create-home app \
+    && mkdir /src && chown app:app /src
+WORKDIR /src
+COPY --chown=app .mvn .mvn
+COPY --chown=app mvnw pom.xml ./
+USER app
+RUN ./mvnw -B -q dependency:go-offline
+COPY --chown=app src src
+ENTRYPOINT ["./mvnw", "-B", "test", "-Pjuice-shop"]

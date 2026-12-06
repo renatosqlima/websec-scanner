@@ -27,6 +27,8 @@
 		<url/>
 	</scm>
 	<properties>
+		<surefire.groups />
+		<surefire.excludedGroups>juice-shop</surefire.excludedGroups>
 		<java.version>25</java.version>
 	</properties>
 	<dependencies>
@@ -165,7 +167,27 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<!-- The Juice Shop scan needs the real tools and services: see the juice-shop profile. -->
+					<excludedGroups>${surefire.excludedGroups}</excludedGroups>
+					<groups>${surefire.groups}</groups>
+				</configuration>
+			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!-- Run by docker-compose.test.yml (profile it): see JuiceShopIntegrationTest. -->
+		<profile>
+			<id>juice-shop</id>
+			<properties>
+				<surefire.groups>juice-shop</surefire.groups>
+				<surefire.excludedGroups />
+			</properties>
+		</profile>
+	</profiles>
 
 </project>

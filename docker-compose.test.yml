@@ -1,5 +1,12 @@
-# Vulnerable target for integration tests (Spring profile `test` only): http://localhost:3000
-# Bound to localhost: never expose it.
+# Vulnerable target for integration tests (Spring profile `test` only). Never expose it.
+#
+#   docker compose -f docker-compose.test.yml up -d
+#       Juice Shop alone, on http://localhost:3000 (bound to localhost).
+#
+#   docker compose -f docker-compose.test.yml --profile it up --build --exit-code-from backend-it
+#       Full active scan of Juice Shop with the real tools (JuiceShopIntegrationTest, ~20 min).
+#       Throwaway Postgres/RabbitMQ/ZAP; same network split as docker-compose.yml: ZAP and Juice Shop
+#       never reach Postgres or RabbitMQ.
 name: websec-scanner-test
 
 services:
@@ -7,3 +14,70 @@ services:
     image: bkimminich/juice-shop:latest
     ports:
       - "127.0.0.1:3000:3000"
+    networks: [default, it-scan]
+
+  postgres-it:
+    profiles: [it]
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: websec
+      POSTGRES_USER: websec
+      POSTGRES_PASSWORD: it-only
+    networks: [it-data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U websec -d websec"]
+      interval: 5s
+      retries: 20
+
+  rabbitmq-it:
+    profiles: [it]
+    image: rabbitmq:4.2-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: websec
+      RABBITMQ_DEFAULT_PASS: it-only
+    networks: [it-data]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 30
+
+  zap-it:
+    profiles: [it]
+    image: zaproxy/zap-stable:2.17.1
+    command: [zap.sh, -daemon, -host, 0.0.0.0, -port, "8090",
+              -config, api.key=it-only-zap-key,
+              -config, api.addrs.addr.name=.*, -config, api.addrs.addr.regex=true]
+    networks: [it-scan]
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --output /dev/null --fail http://localhost:8090/ || exit 1"]
+      interval: 10s
+      retries: 20
+      start_period: 60s
+
+  backend-it:
+    profiles: [it]
+    build:
+      context: ./backend
+      target: it
+    environment:
+      POSTGRES_HOST: postgres-it
+      POSTGRES_DB: websec
+      POSTGRES_USER: websec
+      POSTGRES_PASSWORD: it-only
+      RABBITMQ_HOST: rabbitmq-it
+      RABBITMQ_DEFAULT_USER: websec
+      RABBITMQ_DEFAULT_PASS: it-only
+      ZAP_URL: http://zap-it:8090
+      ZAP_API_KEY: it-only-zap-key
+    depends_on:
+      postgres-it: {condition: service_healthy}
+      rabbitmq-it: {condition: service_healthy}
+      zap-it: {condition: service_healthy}
+      juice-shop: {condition: service_started}
+    networks: [it-data, it-scan]
+
+networks:
+  default:
+  it-data:
+    internal: true
+  it-scan:

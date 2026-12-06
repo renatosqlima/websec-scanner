@@ -172,6 +172,8 @@ O módulo `nuclei` (só ACTIVE) usa os templates fixados na imagem (`NUCLEI_TEMP
 
 O módulo `zap` (só ACTIVE) fala com a API JSON do ZAP por um cliente próprio (`ZapClient`, JDK HttpClient; o `zap-clientapi` não foi usado para não trazer mais uma dependência por meia dúzia de chamadas). Cada scan cria um contexto `websec-<scanId>` que inclui só a origem exata do alvo, roda o spider tradicional (2 min) e o AJAX spider (2 min, 1 navegador; necessário em SPAs, desligável com `scanner.modules.zap.ajax-spider=false`) e o scan ativo com a política `websec-conservative` (força LOW, limiar MEDIUM, 2 threads, 100 ms entre requisições, 10 min no máximo) sem as regras de `ZapModule.DISABLED_RULES` (DoS, Heartbleed, SQLi por tempo, XSS persistente, Log4Shell/OAST, metadados de nuvem, alfa/beta). No fim, o contexto e os dados do site são apagados do ZAP. As opções do ZAP são globais: um ZAP por worker. O `ZapAlertParser` ignora confiança baixa e os alertas passivos que repetem `headers`/`cookies`; ataques viram achado por regra + caminho + parâmetro (SQLi e injeção de código com risco alto são CRITICAL); outros alertas médios/altos viram um `zap.other` por regra, com o número de ocorrências.
 
+O `JuiceShopIntegrationTest` (`@Tag("juice-shop")`) fica fora do `./mvnw verify` e só roda pelo perfil Maven `juice-shop`, dentro da pilha `--profile it` do `docker-compose.test.yml`: imagem `it` do Dockerfile (JDK + as mesmas ferramentas do worker), Postgres, RabbitMQ e ZAP descartáveis, redes `it-data` (interna) e `it-scan`. Ele usa o perfil Spring `test` com `scanner.test-allowlist=juice-shop,juice-shop:3000`, cadastra e verifica o alvo (DNS falso devolvendo o token do usuário) e roda um scan ACTIVE de verdade, exigindo `COMPLETED`, nenhum erro de módulo e achados de `headers`, `nuclei` e `zap`.
+
 O catálogo (`finding/FindingCatalog`) é carregado na inicialização e o app não sobe se uma entrada estiver incompleta, com `owasp` fora do formato `Axx:2025` ou com o nome do arquivo diferente do `checkId`. A API devolve cada achado já com título, descrição, impacto, correção e referências do catálogo.
 
 O orquestrador (`scan/ScanOrchestrator`) recebe `List<ScannerModule>` por injeção e roda os compatíveis com o tipo do scan. O `fingerprint` é o SHA-256 de `módulo + checkId + fingerprintKey`, estável entre scans (base da comparação da Fase 4). Erros de módulo vão para `moduleErrors` com mensagem genérica em pt-BR; o log registra só a classe da exceção.
@@ -217,6 +219,8 @@ docker compose up --build
 
 # alvo vulnerável para testes de integração
 docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localhost:3000
+# scan ativo completo do Juice Shop com as ferramentas reais (JuiceShopIntegrationTest, ~15 min)
+docker compose -f docker-compose.test.yml --profile it up --build --exit-code-from backend-it
 ```
 
 **Configuração local:** `cp .env.example .env` e troque os valores. O backend lê o `.env` da raiz (`spring.config.import`); no Docker as mesmas chaves chegam como variáveis de ambiente. Redes do Compose: `backend-net` (Postgres, RabbitMQ, backend), `scan-net` (ZAP, backend) e `web` (Nginx, backend). Fora o Nginx, as portas só escutam em `127.0.0.1`.
@@ -288,7 +292,7 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 - [x] Módulo `nuclei` (sem templates de DoS ou intrusivos, com rate limit)
 - [x] Módulo `zap` (spider restrito ao host, política conservadora)
 - [x] Timeout global, retry e DLQ testados
-- [ ] Testes de integração contra o Juice Shop (perfil `test`)
+- [x] Testes de integração contra o Juice Shop (perfil `test`)
 
 ### Fase 4: Relatório
 - [ ] PDF do relatório
