@@ -39,7 +39,7 @@ class WebsecScannerApplicationTests {
 
     @Test
     void onlyHealthEndpointIsExposed() {
-        assertThat(mvc.get().uri("/actuator/env")).hasStatus(404);
+        assertThat(mvc.get().uri("/actuator/env")).hasStatus4xxClientError();
     }
 
     @Test

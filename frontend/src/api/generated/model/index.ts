@@ -7,10 +7,12 @@
 
 export * from './createScanRequest';
 export * from './createScanRequestType';
+export * from './currentUserResponse';
 export * from './findingResponse';
 export * from './findingResponseEvidence';
 export * from './findingResponseRemediation';
 export * from './findingResponseSeverity';
+export * from './loginProvider';
 export * from './problemDetail';
 export * from './problemDetailProperties';
 export * from './publicConfig';

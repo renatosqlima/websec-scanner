@@ -2,6 +2,7 @@ package com.websecscanner.scan;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.websecscanner.TestcontainersConfiguration;
 import com.websecscanner.finding.Severity;
@@ -166,6 +167,7 @@ class ScanFlowIntegrationTest {
 
     private MvcTestResult postFrom(String remoteAddr, String json) {
         return mvc.post().uri("/api/scans").contentType(MediaType.APPLICATION_JSON).content(json)
+                .with(csrf())
                 .with(request -> {
                     request.setRemoteAddr(remoteAddr);
                     return request;
@@ -344,6 +346,10 @@ class ScanFlowIntegrationTest {
 
     private UUID insertScan(UUID ownerId, Instant expiresAt, String status) {
         UUID id = UUID.randomUUID();
+        if (ownerId != null) {
+            jdbc.update("INSERT INTO app_user (id, provider, provider_id) VALUES (?, 'GITHUB', ?)",
+                    ownerId, ownerId.toString());
+        }
         jdbc.update("""
                 INSERT INTO scan (id, owner_id, url, host, type, status, expires_at)
                 VALUES (?, ?, 'https://exemplo.com/', 'exemplo.com', 'PASSIVE', ?, ?)

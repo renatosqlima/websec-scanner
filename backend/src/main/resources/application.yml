@@ -27,6 +27,15 @@ server:
   # Tomcat's RemoteIpValve: trusts X-Forwarded-For only from internal proxies (Nginx) and takes the
   # rightmost external address, so a client cannot fake its IP (the rate limit depends on it).
   forward-headers-strategy: native
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        name: WEBSEC_SESSION
+        http-only: true
+        # Browsers accept Secure cookies on http://localhost, so this stays true in dev too.
+        secure: ${SESSION_COOKIE_SECURE:true}
+        same-site: lax
   error:
     include-stacktrace: never
     include-message: never
