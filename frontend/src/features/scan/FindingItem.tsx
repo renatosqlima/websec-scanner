@@ -18,6 +18,7 @@ export function FindingItem({
 }) {
   const remediation = Object.entries(finding.remediation)
   const evidence = Object.keys(finding.evidence).length > 0
+  const subject = evidenceSubject(finding.evidence)
 
   return (
     <AccordionItem value={finding.id}>
@@ -34,6 +35,7 @@ export function FindingItem({
             </span>
           )}
           <span className="font-medium">{finding.title}</span>
+          {subject && <code className="text-xs font-normal">{subject}</code>}
           <span className="text-xs font-normal text-muted-foreground">
             {MODULE_LABEL[finding.module] ?? finding.module}
           </span>
@@ -90,4 +92,13 @@ export function FindingItem({
       </AccordionContent>
     </AccordionItem>
   )
+}
+
+/** Which occurrence this is, when a check can repeat (e.g. one finding per JS library). */
+function evidenceSubject(evidence: Record<string, unknown>): string | null {
+  if (typeof evidence.library === 'string') {
+    const versions = Array.isArray(evidence.versions) ? evidence.versions.join(', ') : ''
+    return versions ? `${evidence.library} ${versions}` : evidence.library
+  }
+  return null
 }

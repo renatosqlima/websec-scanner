@@ -1,0 +1,14 @@
+checkId: js-libs.vulnerable-library
+severity: MEDIUM
+owasp: A03:2025
+title: Biblioteca JavaScript com falhas conhecidas
+description: A página carrega uma versão de biblioteca JavaScript que tem vulnerabilidades publicadas. A evidência mostra a biblioteca, a versão, de onde ela foi carregada e as falhas conhecidas.
+impact: As falhas dessas versões são públicas e costumam ter exploração documentada, como XSS ou poluição de protótipo, que um atacante pode usar contra os visitantes do site.
+remediation:
+  geral: 'Atualize a biblioteca para a versão indicada em "corrigido em" (ou a mais recente) e teste o site. Se ela vier de uma CDN, troque a URL pela da nova versão e use Subresource Integrity (atributo integrity).'
+  npm: 'npm install <biblioteca>@latest && npm audit'
+  html: '<script src="https://cdn.exemplo.com/biblioteca@versao-nova/biblioteca.min.js" integrity="sha384-..." crossorigin="anonymous"></script>'
+references:
+  - https://retirejs.github.io/retire.js/
+  - https://owasp.org/Top10/2025/A03_2025-Software_Supply_Chain_Failures/
+  - https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity

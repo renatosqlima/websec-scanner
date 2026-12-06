@@ -48,6 +48,7 @@ export const MODULE_LABEL: Record<string, string> = {
   cookies: 'Cookies',
   tls: 'TLS e certificado',
   email: 'E-mail (SPF, DMARC e DKIM)',
+  'js-libs': 'Bibliotecas JavaScript',
   domain: 'Verificação do domínio',
 }
 
@@ -63,6 +64,8 @@ export const REMEDIATION_LABEL: Record<string, string> = {
   spring: 'Spring',
   express: 'Express',
   dns: 'DNS',
+  npm: 'npm',
+  html: 'HTML',
   'sem-email': 'Se o domínio não envia e-mail',
 }
 

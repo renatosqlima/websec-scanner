@@ -165,6 +165,8 @@ O módulo `tls` roda o testssl.sh pelo `ProcessRunner` num `ScanWorkspace` e fix
 
 O módulo `email` consulta só DNS (registros TXT pelo dnsjava, timeout de 5 s, sem cache entre scans), nunca o site. O domínio de e-mail é o host sem o `www.` inicial. O SPF segue `include`/`redirect` contando as consultas até o limite de 10 da RFC 7208 e para assim que passa dele. O DMARC sobe para o domínio pai se o subdomínio não tiver registro (nunca consulta `_dmarc.<tld>`). DKIM só é procurado em seletores comuns (`EmailAnalyzer.DKIM_SELECTORS`), por isso a ausência é INFO; chave com `p=` vazio conta como revogada, e domínios com SPF `v=spf1 -all` (não enviam e-mail) não recebem o achado de DKIM. Nos testes de integração ele fica desligado com `scanner.modules.email.enabled=false`.
 
+O módulo `js-libs` lê o HTML da página com jsoup (`ScriptExtractor`: até 30 `<script src>` http/https e 20 scripts inline com 200+ caracteres; blocos JSON e templates ficam de fora), baixa cada script pelo `TargetGuard` + `GuardedHttpClient` (orçamento de 2 min, 1 MB por arquivo), salva como `<n>/<nome do arquivo>` no `ScanWorkspace` (o retire.js também detecta pelo nome) e roda `retire --path ... --outputformat json --exitwith 0`. O repositório de vulnerabilidades fica em cache em `scanner.tools.retire-cache-dir`. Um achado `js-libs.vulnerable-library` por biblioteca (`fingerprintKey` = nome do componente), com a maior severidade das falhas; `errors` no JSON do retire vira erro do módulo, para que uma falha ao baixar o repositório não pareça "nada encontrado". Fora do Docker: `scanner.modules.js-libs.enabled=false` ou `scanner.tools.retire`.
+
 O catálogo (`finding/FindingCatalog`) é carregado na inicialização e o app não sobe se uma entrada estiver incompleta, com `owasp` fora do formato `Axx:2025` ou com o nome do arquivo diferente do `checkId`. A API devolve cada achado já com título, descrição, impacto, correção e referências do catálogo.
 
 O orquestrador (`scan/ScanOrchestrator`) recebe `List<ScannerModule>` por injeção e roda os compatíveis com o tipo do scan. O `fingerprint` é o SHA-256 de `módulo + checkId + fingerprintKey`, estável entre scans (base da comparação da Fase 4). Erros de módulo vão para `moduleErrors` com mensagem genérica em pt-BR; o log registra só a classe da exceção.
@@ -277,7 +279,7 @@ docker compose -f docker-compose.test.yml up -d   # Juice Shop em http://localho
 
 ### Fase 3: Scan ativo
 - [x] Revalidação da verificação no worker antes de cada scan ativo
-- [ ] Módulo `js-libs`
+- [x] Módulo `js-libs`
 - [ ] Módulo `nuclei` (sem templates de DoS ou intrusivos, com rate limit)
 - [ ] Módulo `zap` (spider restrito ao host, política conservadora)
 - [ ] Timeout global, retry e DLQ testados
