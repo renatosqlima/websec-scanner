@@ -1,0 +1,11 @@
+checkId: content.mixed-active
+severity: MEDIUM
+owasp: A04:2025
+title: Conteúdo misto ativo (scripts, CSS ou iframes por HTTP)
+description: A página é servida por HTTPS, mas carrega scripts, folhas de estilo, iframes ou objetos por http://. Os navegadores atuais bloqueiam esses recursos, o que costuma quebrar partes do site. A evidência lista as URLs.
+impact: Onde o recurso não é bloqueado, um atacante na mesma rede pode trocar o arquivo em trânsito e executar código no site. Onde é bloqueado, a funcionalidade que depende dele para de funcionar.
+remediation:
+  geral: 'Troque http:// por https:// nesses endereços (ou use caminhos relativos). Como reforço, envie o cabeçalho Content-Security-Policy com upgrade-insecure-requests.'
+  nginx: "add_header Content-Security-Policy \"upgrade-insecure-requests\" always;"
+references:
+  - https://developer.mozilla.org/docs/Web/Security/Mixed_content

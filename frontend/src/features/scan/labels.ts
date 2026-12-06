@@ -50,6 +50,7 @@ export const MODULE_LABEL: Record<string, string> = {
   email: 'E-mail (SPF, DMARC e DKIM)',
   'js-libs': 'Bibliotecas JavaScript',
   'js-secrets': 'Chaves expostas no JavaScript',
+  content: 'Conteúdo da página (SRI e conteúdo misto)',
   nuclei: 'Nuclei',
   zap: 'ZAP',
   'safe-browsing': 'Google Safe Browsing',

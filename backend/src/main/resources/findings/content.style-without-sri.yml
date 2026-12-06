@@ -1,0 +1,11 @@
+checkId: content.style-without-sri
+severity: LOW
+owasp: A08:2025
+title: CSS de outro domínio sem Subresource Integrity
+description: A página carrega folhas de estilo de um domínio de terceiros sem o atributo integrity. A evidência lista os arquivos.
+impact: Um CSS trocado no servidor de terceiros pode mudar a aparência da página, esconder avisos ou montar uma tela falsa, e em alguns casos vazar dados da página por seletores de atributo.
+remediation:
+  geral: 'Adicione integrity e crossorigin="anonymous" ao <link> de cada CSS de CDN com versão fixa, ou hospede o arquivo no seu domínio.'
+  html: '<link rel="stylesheet" href="https://cdn.exemplo.com/lib@1.2.3/lib.min.css" integrity="sha384-..." crossorigin="anonymous">'
+references:
+  - https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity

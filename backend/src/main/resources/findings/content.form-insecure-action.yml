@@ -1,0 +1,11 @@
+checkId: content.form-insecure-action
+severity: MEDIUM
+owasp: A04:2025
+title: Formulário envia dados por HTTP
+description: Um formulário da página, servida por HTTPS, envia os dados para um endereço http://. A evidência lista os destinos.
+impact: O que o visitante preenche viaja sem criptografia e pode ser lido ou alterado por quem estiver na mesma rede.
+remediation:
+  geral: 'Use https:// (ou um caminho relativo) no atributo action do formulário.'
+  html: '<form action="https://www.exemplo.com/busca" method="post">'
+references:
+  - https://developer.mozilla.org/docs/Web/Security/Mixed_content

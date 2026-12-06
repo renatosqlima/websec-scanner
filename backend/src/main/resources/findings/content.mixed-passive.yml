@@ -1,0 +1,11 @@
+checkId: content.mixed-passive
+severity: LOW
+owasp: A04:2025
+title: Conteúdo misto passivo (imagens ou mídia por HTTP)
+description: A página é servida por HTTPS, mas carrega imagens, áudio ou vídeo por http://. A evidência lista as URLs.
+impact: Um atacante na mesma rede pode trocar as imagens em trânsito e ver quais recursos o visitante abre. O navegador também deixa de mostrar a página como totalmente segura, e alguns bloqueiam esses recursos.
+remediation:
+  geral: 'Troque http:// por https:// nesses endereços, ou envie o cabeçalho Content-Security-Policy com upgrade-insecure-requests.'
+  nginx: "add_header Content-Security-Policy \"upgrade-insecure-requests\" always;"
+references:
+  - https://developer.mozilla.org/docs/Web/Security/Mixed_content

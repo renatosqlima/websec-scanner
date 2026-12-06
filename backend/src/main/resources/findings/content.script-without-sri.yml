@@ -1,0 +1,12 @@
+checkId: content.script-without-sri
+severity: MEDIUM
+owasp: A08:2025
+title: Script de outro domínio sem Subresource Integrity
+description: A página carrega JavaScript de um domínio de terceiros (como uma CDN) sem o atributo integrity, então o navegador executa o que esse servidor entregar, sem conferir se o arquivo é o esperado. A evidência lista os scripts.
+impact: Se a CDN ou o domínio de terceiros for invadido ou trocar o arquivo, o código do atacante roda no seu site com acesso a tudo o que o visitante vê e digita, inclusive senhas e dados de pagamento.
+remediation:
+  geral: 'Adicione integrity (hash do arquivo) e crossorigin="anonymous" a cada script de CDN com versão fixa, ou hospede o arquivo no seu próprio domínio. Gere o hash com: openssl dgst -sha384 -binary arquivo.js | openssl base64 -A'
+  html: '<script src="https://cdn.exemplo.com/lib@1.2.3/lib.min.js" integrity="sha384-..." crossorigin="anonymous"></script>'
+references:
+  - https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity
+  - https://www.srihash.org/
