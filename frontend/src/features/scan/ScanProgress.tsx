@@ -1,6 +1,8 @@
-import { CheckCircle2Icon, CircleIcon, Loader2Icon } from 'lucide-react'
+import { CheckCircle2Icon, CircleIcon, Loader2Icon, XCircleIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ScanResponse } from '@/api/generated/model'
+import { MODULE_LABEL } from './labels'
+import type { ModuleProgress } from './use-scan-events'
 
 const STEPS = [
   { key: 'PENDING', label: 'Na fila' },
@@ -17,7 +19,13 @@ function useElapsedSeconds(since: string) {
   return Math.max(0, Math.floor((now - new Date(since).getTime()) / 1000))
 }
 
-export function ScanProgress({ scan }: { scan: ScanResponse }) {
+export function ScanProgress({
+  scan,
+  modules = [],
+}: {
+  scan: ScanResponse
+  modules?: ModuleProgress[]
+}) {
   const elapsed = useElapsedSeconds(scan.createdAt)
   const current = STEPS.findIndex((s) => s.key === scan.status)
 
@@ -35,7 +43,7 @@ export function ScanProgress({ scan }: { scan: ScanResponse }) {
           return (
             <li
               key={step.key}
-              className="flex items-center gap-3"
+              className="flex flex-wrap items-center gap-3"
               aria-current={active ? 'step' : undefined}
             >
               {done ? (
@@ -48,15 +56,48 @@ export function ScanProgress({ scan }: { scan: ScanResponse }) {
               <span className={active ? 'font-medium' : done ? '' : 'text-muted-foreground'}>
                 {step.label}
               </span>
+              {step.key === 'RUNNING' && active && modules.length > 0 && (
+                <ModuleList modules={modules} />
+              )}
             </li>
           )
         })}
       </ol>
 
       <p className="text-sm text-muted-foreground" role="status">
-        {elapsed}s decorridos. A verificação de TLS costuma levar de 20 segundos a 2 minutos. Você
-        pode deixar esta página aberta: ela atualiza sozinha.
+        {elapsed}s decorridos. Um scan passivo costuma levar de 20 segundos a 2 minutos; um ativo,
+        até 30 minutos. Você pode deixar esta página aberta: ela atualiza sozinha.
       </p>
     </section>
+  )
+}
+
+/** Live module states from the event stream: which checks are done, running or still to come. */
+function ModuleList({ modules }: { modules: ModuleProgress[] }) {
+  const finished = modules.filter((m) => m.state === 'DONE' || m.state === 'FAILED').length
+  return (
+    <div className="basis-full space-y-2 pl-8">
+      <p className="text-sm text-muted-foreground">
+        {finished} de {modules.length} verificações concluídas
+      </p>
+      <ul className="space-y-1.5 text-sm" aria-label="Verificações">
+        {modules.map((m) => (
+          <li key={m.id} className="flex items-center gap-2">
+            {m.state === 'DONE' ? (
+              <CheckCircle2Icon className="size-4 text-emerald-600" aria-label="concluída" />
+            ) : m.state === 'FAILED' ? (
+              <XCircleIcon className="size-4 text-amber-600" aria-label="não concluída" />
+            ) : m.state === 'RUNNING' ? (
+              <Loader2Icon className="size-4 animate-spin" aria-label="em andamento" />
+            ) : (
+              <CircleIcon className="size-4 text-muted-foreground/50" aria-label="na fila" />
+            )}
+            <span className={m.state === 'PENDING' ? 'text-muted-foreground' : ''}>
+              {MODULE_LABEL[m.id] ?? m.id}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

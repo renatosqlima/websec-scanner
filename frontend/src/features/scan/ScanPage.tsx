@@ -1,5 +1,5 @@
 import { AlertTriangleIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { useGetScan } from '@/api/generated'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -8,17 +8,30 @@ import { ApiError } from '@/lib/api-fetch'
 import { errorMessage } from './errors'
 import { ScanProgress } from './ScanProgress'
 import { ScanReport } from './ScanReport'
-import { isRunning, POLL_INTERVAL_MS } from './scan-status'
+import { isRunning, POLL_INTERVAL_MS, STREAM_FALLBACK_POLL_MS } from './scan-status'
+import { useScanEvents } from './use-scan-events'
 
 export function ScanPage() {
   const { scanId = '' } = useParams()
+  const streamOpen = useRef(false)
   const scan = useGetScan(scanId, {
     query: {
-      // Poll while the worker is on it; stop once it finishes or fails.
-      refetchInterval: (query) => (isRunning(query.state.data) ? POLL_INTERVAL_MS : false),
+      // While the worker is on it: live events, with polling as a safety net (or the only source
+      // when the stream is down). Stops once the scan finishes or fails.
+      refetchInterval: (query) =>
+        isRunning(query.state.data)
+          ? streamOpen.current
+            ? STREAM_FALLBACK_POLL_MS
+            : POLL_INTERVAL_MS
+          : false,
       retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
     },
   })
+
+  const events = useScanEvents(scanId, isRunning(scan.data))
+  useEffect(() => {
+    streamOpen.current = events.connected
+  }, [events.connected])
 
   if (scan.isPending) {
     return <p className="text-muted-foreground">Carregando…</p>
@@ -36,7 +49,7 @@ export function ScanPage() {
 
   const data = scan.data
   if (isRunning(data)) {
-    return <ScanProgress scan={data} />
+    return <ScanProgress scan={data} modules={events.modules} />
   }
   if (data.status === 'FAILED') {
     const reason = Object.values(data.moduleErrors)[0]

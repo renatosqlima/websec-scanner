@@ -9,7 +9,9 @@ import com.websecscanner.auth.AppUser;
 import com.websecscanner.auth.UserAccounts;
 import com.websecscanner.security.ScanRateLimiter;
 import com.websecscanner.security.turnstile.TurnstileGuard;
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import com.websecscanner.report.ReportPdfRenderer;
 import java.net.URI;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
 @Tag(name = "scans")
@@ -41,9 +44,11 @@ public class ScanController {
     private final TurnstileGuard turnstile;
     private final UserAccounts accounts;
     private final ReportPdfRenderer pdf;
+    private final ScanProgressHub progress;
 
     public ScanController(ScanService scanService, ScanRateLimiter rateLimiter, TurnstileGuard turnstile,
-            UserAccounts accounts, ReportPdfRenderer pdf) {
+            UserAccounts accounts, ReportPdfRenderer pdf, ScanProgressHub progress) {
+        this.progress = progress;
         this.scanService = scanService;
         this.rateLimiter = rateLimiter;
         this.turnstile = turnstile;
@@ -124,5 +129,20 @@ public class ScanController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
                 .cacheControl(CacheControl.noStore())
                 .body(pdf.render(scan));
+    }
+
+    /**
+     * Server-sent events with the scan's progress ({@code progress} events: status and module states)
+     * until it finishes. Same access rules as GET /api/scans/{id}. Left out of the OpenAPI contract:
+     * the generated client cannot consume a stream, so the frontend uses EventSource.
+     */
+    @Hidden
+    @GetMapping(path = "/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter events(@PathVariable UUID id, Authentication auth, HttpServletResponse response) {
+        ScanResponse scan = scanService.get(id, accounts.current(auth).map(AppUser::getId).orElse(null));
+        // Nginx would otherwise buffer the stream and deliver it all at the end.
+        response.setHeader("X-Accel-Buffering", "no");
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        return progress.subscribe(scan);
     }
 }

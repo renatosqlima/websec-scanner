@@ -12,8 +12,10 @@ import com.websecscanner.security.TargetGuard;
 import com.websecscanner.security.TargetRejectedException;
 import com.websecscanner.security.ValidatedTarget;
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -47,10 +49,13 @@ public class ScanWorker {
     private final FindingCatalog catalog;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final ScanProgressPublisher progress;
 
     public ScanWorker(ScanRepository scans, FindingRepository findings, ScanOrchestrator orchestrator,
             GradeCalculator gradeCalculator, TargetGuard targetGuard, TargetPageFactory pageFactory,
-            ActiveScanAuthorizer activeAuthorizer, FindingCatalog catalog, TransactionTemplate tx, Clock clock) {
+            ActiveScanAuthorizer activeAuthorizer, FindingCatalog catalog, TransactionTemplate tx, Clock clock,
+            ScanProgressPublisher progress) {
+        this.progress = progress;
         this.activeAuthorizer = activeAuthorizer;
         this.scans = scans;
         this.findings = findings;
@@ -86,9 +91,16 @@ public class ScanWorker {
             return new Start(s, null);
         });
         if (start.early() != null) {
+            if (start.early() == Result.GAVE_UP) {
+                progress.publish(scanId, ScanStatus.FAILED, List.of());
+            }
             return start.early();
         }
         Scan scan = start.scan();
+        // Published after the RUNNING commit, so a page that reloads on this event sees the new status.
+        List<ModuleProgress> planned = orchestrator.plan(scan.getType()).stream()
+                .map(id -> new ModuleProgress(id, ModuleProgress.State.PENDING)).toList();
+        progress.publish(scanId, ScanStatus.RUNNING, planned);
 
         ValidatedTarget target;
         try {
@@ -96,6 +108,7 @@ public class ScanWorker {
         } catch (TargetRejectedException e) {
             tx.executeWithoutResult(status -> scans.findById(scanId)
                     .ifPresent(s -> s.markFailed("target", e.getMessage(), clock.instant())));
+            progress.publish(scanId, ScanStatus.FAILED, List.of());
             return Result.DONE;
         }
 
@@ -103,14 +116,21 @@ public class ScanWorker {
         if (refusal.isPresent()) {
             tx.executeWithoutResult(status -> scans.findById(scanId)
                     .ifPresent(s -> s.markFailed("domain", refusal.get(), clock.instant())));
+            progress.publish(scanId, ScanStatus.FAILED, List.of());
             return Result.DONE;
         }
 
-        ScanOrchestrator.Outcome outcome = orchestrator.run(new ScanContext(
-                scanId, scan.getType(), target, pageFactory.create(target)));
+        AtomicReference<List<ModuleProgress>> last = new AtomicReference<>(planned);
+        ScanOrchestrator.Outcome outcome = orchestrator.run(
+                new ScanContext(scanId, scan.getType(), target, pageFactory.create(target)),
+                modules -> {
+                    last.set(modules);
+                    progress.publish(scanId, ScanStatus.RUNNING, modules);
+                });
         if (outcome.allModulesFailed()) {
             tx.executeWithoutResult(status -> scans.findById(scanId)
                     .ifPresent(s -> s.markFailed("target", UNREACHABLE_MESSAGE, clock.instant())));
+            progress.publish(scanId, ScanStatus.FAILED, last.get());
             return Result.DONE;
         }
         Grade grade = gradeCalculator.calculate(outcome.findings().stream()
@@ -127,6 +147,7 @@ public class ScanWorker {
                     .toList());
             s.markCompleted(grade.score(), grade.letter(), outcome.moduleErrors(), clock.instant());
         });
+        progress.publish(scanId, ScanStatus.COMPLETED, last.get());
         return Result.DONE;
     }
 
@@ -135,6 +156,7 @@ public class ScanWorker {
      * the message must go to the DLQ.
      */
     public boolean registerFailure(UUID scanId) {
+        AtomicReference<Boolean> markedFailed = new AtomicReference<>(false);
         Boolean exhausted = tx.execute(status -> {
             Scan s = scans.findById(scanId).orElse(null);
             if (s == null || s.getStatus().isFinished()) {
@@ -142,10 +164,14 @@ public class ScanWorker {
             }
             if (s.getAttempts() >= MAX_ATTEMPTS) {
                 s.markFailed("worker", GAVE_UP_MESSAGE, clock.instant());
+                markedFailed.set(true);
                 return true;
             }
             return false;
         });
+        if (markedFailed.get()) {
+            progress.publish(scanId, ScanStatus.FAILED, List.of());
+        }
         return Boolean.TRUE.equals(exhausted);
     }
 }

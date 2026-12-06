@@ -63,7 +63,8 @@ React (Nginx) ──/api──▶ Spring [perfil api] ──▶ PostgreSQL
                      Spring [perfil worker] ──▶ ScannerModules ──▶ Nuclei / testssl.sh / retire.js / ZAP
                               │ salva achados + nota
                               ▼
-                          PostgreSQL ◀── React consulta o status (polling)
+                          PostgreSQL ◀── React consulta o status (SSE + polling de reserva)
+                     RabbitMQ: scan.progress (fanout) ──▶ api ──SSE──▶ React
 ```
 
 **Fluxo de um scan**
@@ -74,6 +75,8 @@ React (Nginx) ──/api──▶ Spring [perfil api] ──▶ PostgreSQL
 4. Depois de 3 falhas, a mensagem vai para `scan.requested.dlq` e o scan fica `FAILED`. As tentativas ficam na coluna `scan.attempts`; uma falha faz `nack` com requeue, e um scan `RUNNING` só é retomado se a mensagem vier marcada como `redelivered` (senão é duplicata e recebe ack). Mensagens ilegíveis vão direto para a DLQ (`default-requeue-rejected: false`).
 
 **API de scans:** com login, `POST /api/scans` cria o scan com dono e sem expiração, dispensa o Turnstile e conta o limite por conta (mesmos valores do limite por IP); `GET /api/scans` lista os 100 scans mais recentes do usuário (sem achados) e `GET /api/scans/{id}` devolve o scan do próprio usuário ou um anônimo não expirado. Scan de outro usuário → `404` (nunca `403`). Scan `ACTIVE` exige login (`403`, `reason: LOGIN_REQUIRED`, checado antes do limite de uso) e um `Target` verificado do próprio usuário com o host exato da URL (`403`, `reason: DOMAIN_NOT_VERIFIED`). No worker, o `ActiveScanAuthorizer` refaz a checagem pelo `DomainVerifier` logo antes de rodar os módulos: sem a prova, o scan fica `FAILED` com o erro em `moduleErrors.domain` e o alvo volta a não verificado (exceto se o site estiver só inacessível). Os módulos passivos também rodam no scan ativo. Na tela, o scan ativo é iniciado pelo botão "Rodar scan ativo" de um site verificado em Meus sites. O `ApiEndpointInventoryTest` lista todos os endpoints de `/api`: um endpoint novo só entra nele depois de ganhar o teste de isolamento (regra 5).
+
+**Progresso em tempo real (SSE):** a cada módulo que começa ou termina, o worker publica um retrato completo (`ScanProgressMessage`: status e o estado de cada módulo) na exchange fanout `scan.progress` (não durável); publicar é best effort e nunca derruba um scan. Cada instância da API liga a ela uma fila temporária exclusiva (`ScanProgressHub`, ack automático por uma container factory própria, porque o worker usa ack manual) e guarda o último retrato de cada scan por 1 h. `GET /api/scans/{id}/events` (público como o `GET /api/scans/*`, mesmas regras de acesso, fora do contrato OpenAPI) abre um `SseEmitter` de 35 min que manda eventos `progress` e fecha quando o scan termina; um scan já terminado recebe um evento e fecha na hora. Limites: 10 streams por scan e 500 no total (`503`). Um comentário `ping` a cada 20 s mantém o Nginx (timeout de leitura de 60 s) com a conexão aberta, e o header `X-Accel-Buffering: no` impede o Nginx de segurar o stream.
 
 **Comparação e evolução (Fase 4):** `GET /api/scans/{id}` de um scan `COMPLETED` com dono traz `comparison` com o scan `COMPLETED` anterior do mesmo dono, host exato e tipo (passivo e ativo rodam módulos diferentes, então nunca se misturam); scans anônimos e o primeiro scan de um site vêm sem comparação. O `FindingDiff` compara por `fingerprint`: cada achado ganha `change` (`NEW` ou `PERSISTENT`) e os que sumiram vêm em `comparison.fixed` (`FIXED`). Um módulo que falhou em qualquer um dos dois scans fica em `skippedModules`: seus achados ficam sem `change` e os antigos não contam como corrigidos. A busca do anterior sempre filtra pelo dono (índice `idx_scan_owner_host_created`, V5). O gráfico de evolução (Recharts, `GradeHistoryChart`) usa o `GET /api/scans` e filtra no frontend pelo host e tipo; aparece junto da comparação, só quando existe um scan anterior.
 
@@ -248,7 +251,7 @@ docker compose -f docker-compose.test.yml --profile it up --build --exit-code-fr
 - No backend, os DTOs da API marcam os campos sempre presentes com `@Schema(requiredMode = REQUIRED)` e cada endpoint tem `@Operation(operationId = ...)` e os `@ApiResponse` de erro, para o cliente gerado ter tipos e nomes estáveis (`useCreateScan`, `useGetScan`).
 - Código organizado por feature em `src/features/<feature>`.
 - Nunca editar `src/api/` à mão.
-- Status do scan: polling a cada 2–3 s enquanto `PENDING`/`RUNNING`; parar quando concluir.
+- Status do scan: o `useScanEvents` acompanha `GET /api/scans/{id}/events` por `EventSource` (única chamada fora do cliente gerado, porque o orval não lê streams) e recarrega o scan quando o status muda; o polling continua como reserva (2,5 s sem stream, 15 s com o stream aberto) e para quando o scan conclui.
 
 **Geral**
 - Commits no padrão Conventional Commits (`feat:`, `fix:`, `chore:`, `test:`...).
@@ -308,7 +311,7 @@ docker compose -f docker-compose.test.yml --profile it up --build --exit-code-fr
 ### Fase 5: Extras (opcional)
 - [x] Módulo `safe-browsing`
 - [ ] Lighthouse (desempenho e acessibilidade)
-- [ ] Progresso em tempo real via SSE
+- [x] Progresso em tempo real via SSE
 - [ ] Scans agendados (monitoramento semanal)
 - [ ] Scan autenticado (controle de acesso com duas contas)
 

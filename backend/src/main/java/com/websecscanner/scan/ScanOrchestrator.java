@@ -73,9 +73,27 @@ public class ScanOrchestrator {
      * that did not start are reported as timed out, and the findings of the others are kept.
      */
     public Outcome run(ScanContext ctx) {
+        return run(ctx, progress -> {
+        });
+    }
+
+    /** Called with a snapshot of every module's state whenever a module starts or finishes. */
+    @FunctionalInterface
+    public interface ProgressListener {
+        void onProgress(List<ModuleProgress> modules);
+    }
+
+    /** The modules a scan of this type runs, in order. */
+    public List<String> plan(ScanType type) {
+        return modules.stream().filter(m -> m.supportedTypes().contains(type)).map(ScannerModule::id).toList();
+    }
+
+    public Outcome run(ScanContext ctx, ProgressListener listener) {
         Instant deadline = Instant.now().plus(scanTimeout);
         Map<String, DetectedFinding> byFingerprint = new LinkedHashMap<>();
         Map<String, String> moduleErrors = new LinkedHashMap<>();
+        Map<String, ModuleProgress.State> states = new LinkedHashMap<>();
+        plan(ctx.type()).forEach(id -> states.put(id, ModuleProgress.State.PENDING));
         int modulesRun = 0;
         for (ScannerModule module : modules) {
             if (!module.supportedTypes().contains(ctx.type())) {
@@ -85,17 +103,21 @@ public class ScanOrchestrator {
             Duration remaining = Duration.between(Instant.now(), deadline);
             if (remaining.isNegative() || remaining.isZero()) {
                 moduleErrors.put(module.id(), TIMEOUT_MESSAGE);
+                report(listener, states, module.id(), ModuleProgress.State.FAILED);
                 continue;
             }
+            report(listener, states, module.id(), ModuleProgress.State.RUNNING);
             try {
                 List<ModuleFinding> found = runWithin(module, ctx, remaining);
                 for (ModuleFinding f : found == null ? List.<ModuleFinding>of() : found) {
                     String fingerprint = fingerprint(module.id(), f);
                     byFingerprint.putIfAbsent(fingerprint, new DetectedFinding(module.id(), f, fingerprint));
                 }
+                report(listener, states, module.id(), ModuleProgress.State.DONE);
             } catch (TimeoutException e) {
                 log.warn("Module {} timed out for scan {}", module.id(), ctx.scanId());
                 moduleErrors.put(module.id(), TIMEOUT_MESSAGE);
+                report(listener, states, module.id(), ModuleProgress.State.FAILED);
             } catch (InterruptedException e) {
                 // The worker itself is stopping: give up on the scan (the message is redelivered).
                 Thread.currentThread().interrupt();
@@ -104,9 +126,24 @@ public class ScanOrchestrator {
                 // Exception class only: messages may echo target content.
                 log.warn("Module {} failed for scan {}: {}", module.id(), ctx.scanId(), e.getClass().getSimpleName());
                 moduleErrors.put(module.id(), MODULE_ERROR_MESSAGE);
+                report(listener, states, module.id(), ModuleProgress.State.FAILED);
             }
         }
         return new Outcome(List.copyOf(byFingerprint.values()), moduleErrors, modulesRun);
+    }
+
+    /** Progress is best effort: a failing listener never affects the scan. */
+    private void report(ProgressListener listener, Map<String, ModuleProgress.State> states, String moduleId,
+            ModuleProgress.State state) {
+        states.put(moduleId, state);
+        List<ModuleProgress> snapshot = states.entrySet().stream()
+                .map(e -> new ModuleProgress(e.getKey(), e.getValue()))
+                .toList();
+        try {
+            listener.onProgress(snapshot);
+        } catch (RuntimeException e) {
+            log.warn("Progress listener failed: {}", e.getClass().getSimpleName());
+        }
     }
 
     private static List<ModuleFinding> runWithin(ScannerModule module, ScanContext ctx, Duration timeout)

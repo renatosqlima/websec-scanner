@@ -160,4 +160,35 @@ class ScanOrchestratorTest {
                 .containsValue(ScanOrchestrator.TIMEOUT_MESSAGE);
         assertThat(outcome.allModulesFailed()).isFalse();
     }
+
+    @Test
+    void reportsEachModuleStartingAndFinishing() {
+        var orchestrator = new ScanOrchestrator(List.of(
+                module("headers", Set.of(ScanType.PASSIVE), List.of()),
+                failing("broken", null),
+                module("active-only", Set.of(ScanType.ACTIVE), List.of())));
+        List<List<ModuleProgress>> snapshots = new java.util.ArrayList<>();
+
+        orchestrator.run(PASSIVE, snapshots::add);
+
+        assertThat(orchestrator.plan(ScanType.PASSIVE)).containsExactly("headers", "broken");
+        assertThat(snapshots).extracting(s -> s.stream().map(m -> m.id() + ":" + m.state()).toList()).containsExactly(
+                List.of("headers:RUNNING", "broken:PENDING"),
+                List.of("headers:DONE", "broken:PENDING"),
+                List.of("headers:DONE", "broken:RUNNING"),
+                List.of("headers:DONE", "broken:FAILED"));
+    }
+
+    @Test
+    void failingProgressListenerDoesNotStopTheScan() {
+        var orchestrator = new ScanOrchestrator(List.of(
+                module("headers", Set.of(ScanType.PASSIVE), List.of(ModuleFinding.of("h.check", Severity.LOW, Map.of())))));
+
+        var outcome = orchestrator.run(PASSIVE, s -> {
+            throw new IllegalStateException("broker down");
+        });
+
+        assertThat(outcome.findings()).hasSize(1);
+        assertThat(outcome.moduleErrors()).isEmpty();
+    }
 }

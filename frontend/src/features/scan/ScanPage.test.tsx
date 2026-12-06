@@ -158,4 +158,58 @@ describe('ScanPage', () => {
     expect(rows[1]).toHaveTextContent('D70')
     expect(rows[2]).toHaveTextContent('C79')
   })
+
+  it('shows live module progress from the event stream and loads the report when it ends', async () => {
+    class FakeEventSource {
+      static last: FakeEventSource
+      listeners: Record<string, (e: MessageEvent<string>) => void> = {}
+      onopen: (() => void) | null = null
+      onerror: (() => void) | null = null
+      closed = false
+      url: string
+      constructor(url: string) {
+        this.url = url
+        FakeEventSource.last = this
+      }
+      addEventListener(name: string, listener: (e: MessageEvent<string>) => void) {
+        this.listeners[name] = listener
+      }
+      close() {
+        this.closed = true
+      }
+      emit(data: unknown) {
+        this.listeners.progress(new MessageEvent('progress', { data: JSON.stringify(data) }))
+      }
+    }
+    vi.stubGlobal('EventSource', FakeEventSource)
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, scan({ status: 'RUNNING', grade: undefined })))
+      .mockImplementation(() => Promise.resolve(jsonResponse(200, scan({ findings: [finding()] }))))
+    vi.stubGlobal('fetch', fetchMock)
+    renderRoute(`/scans/${SCAN_ID}`)
+
+    expect(await screen.findByText('Analisando o site')).toBeVisible()
+    const source = FakeEventSource.last
+    expect(source.url).toBe(`/api/scans/${SCAN_ID}/events`)
+    act(() => {
+      source.onopen?.()
+      source.emit({
+        status: 'RUNNING',
+        modules: [
+          { id: 'headers', state: 'DONE' },
+          { id: 'tls', state: 'RUNNING' },
+          { id: 'email', state: 'PENDING' },
+        ],
+      })
+    })
+    expect(screen.getByText('1 de 3 verificações concluídas')).toBeVisible()
+    const checks = screen.getByRole('list', { name: 'Verificações' })
+    expect(within(checks).getByText('TLS e certificado')).toBeVisible()
+    expect(within(checks).getByLabelText('em andamento')).toBeInTheDocument()
+
+    act(() => source.emit({ status: 'COMPLETED', modules: [] }))
+    expect(await screen.findByRole('heading', { name: 'Relatório de exemplo.com' })).toBeVisible()
+    expect(source.closed).toBe(true)
+  })
 })

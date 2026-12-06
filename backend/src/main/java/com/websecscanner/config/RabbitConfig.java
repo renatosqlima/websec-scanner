@@ -2,6 +2,7 @@ package com.websecscanner.config;
 
 import com.websecscanner.scan.ScanQueues;
 import org.springframework.amqp.core.Declarables;
+import org.springframework.amqp.core.FanoutExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
@@ -25,7 +26,9 @@ public class RabbitConfig {
                 .deadLetterExchange("")
                 .deadLetterRoutingKey(ScanQueues.SCAN_REQUESTED_DLQ)
                 .build();
-        return new Declarables(dlq, requested);
+        // Not durable: progress is only interesting while someone watches it.
+        FanoutExchange progress = new FanoutExchange(ScanQueues.SCAN_PROGRESS_EXCHANGE, false, false);
+        return new Declarables(dlq, requested, progress);
     }
 
     /** JSON messages; only classes from the scan package are deserialized. */

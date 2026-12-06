@@ -225,4 +225,15 @@ class ScanIsolationIntegrationTest {
         assertThat(mvc.get().uri("/api/scans/{id}/report.pdf", id).with(alice)).hasStatus(409).bodyJson()
                 .extractingPath("$.title").isEqualTo("Relatório indisponível");
     }
+
+    @Test
+    void progressStreamFollowsTheSameRulesAsTheScan() {
+        UUID own = completed(aliceId, "sse-" + UUID.randomUUID() + ".exemplo.com", 5, "a");
+
+        MvcTestResult stream = mvc.get().uri("/api/scans/{id}/events", own).with(alice).exchange();
+        assertThat(stream).hasStatusOk();
+        assertThat(stream.getResponse().getHeader("X-Accel-Buffering")).isEqualTo("no");
+        assertThat(mvc.get().uri("/api/scans/{id}/events", own).with(bob)).hasStatus(404);
+        assertThat(mvc.get().uri("/api/scans/{id}/events", own)).hasStatus(404);
+    }
 }

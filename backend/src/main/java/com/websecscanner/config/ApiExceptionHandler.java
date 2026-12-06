@@ -3,6 +3,7 @@ package com.websecscanner.config;
 import com.websecscanner.scan.ActiveScanNotAllowedException;
 import com.websecscanner.scan.ReportNotReadyException;
 import com.websecscanner.scan.ScanNotFoundException;
+import com.websecscanner.scan.TooManyStreamsException;
 import com.websecscanner.security.RateLimitedException;
 import com.websecscanner.security.TargetRejectedException;
 import com.websecscanner.security.turnstile.TurnstileFailedException;
@@ -87,6 +88,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
         problem.setTitle("Scan ativo não permitido");
         problem.setProperty("reason", e.reason().name());
+        return problem;
+    }
+
+    @ExceptionHandler(TooManyStreamsException.class)
+    ProblemDetail tooManyStreams(TooManyStreamsException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+        problem.setTitle("Acompanhamento indisponível");
         return problem;
     }
 

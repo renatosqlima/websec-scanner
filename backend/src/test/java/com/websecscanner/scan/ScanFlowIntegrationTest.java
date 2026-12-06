@@ -157,6 +157,9 @@ class ScanFlowIntegrationTest {
     @Autowired
     RabbitTemplate rabbit;
 
+    @Autowired
+    ScanProgressHub progressHub;
+
     private static final AtomicInteger nextIp = new AtomicInteger(1);
 
     /** Each call comes from a new client address, so the rate limit only matters where tested. */
@@ -218,6 +221,25 @@ class ScanFlowIntegrationTest {
         body.extractingPath("$.findings[?(@.checkId=='headers.hsts-missing')].owaspCategory").asArray()
                 .containsExactly("A02:2025");
         body.extractingPath("$.expiresAt").isNotNull();
+    }
+
+    @Test
+    void workerPublishesProgressThatReachesTheEventStream() {
+        UUID id = createScan("https://modulo-quebrado.exemplo.com/");
+        assertThat(awaitFinished(id)).isEqualTo(ScanStatus.COMPLETED);
+
+        // The api instance got the worker's snapshots through the scan.progress exchange.
+        await().atMost(Duration.ofSeconds(10)).until(() -> progressHub.latest(id)
+                .map(m -> m.status() == ScanStatus.COMPLETED).orElse(false));
+        ScanProgressMessage last = progressHub.latest(id).orElseThrow();
+        assertThat(last.modules()).contains(
+                new ModuleProgress("fake-headers", ModuleProgress.State.DONE),
+                new ModuleProgress("fake-broken", ModuleProgress.State.FAILED));
+
+        MvcTestResult stream = mvc.get().uri("/api/scans/{id}/events", id).exchange();
+        assertThat(stream).hasStatusOk();
+        assertThat(stream.getResponse().getContentType()).startsWith("text/event-stream");
+        assertThat(contentOf(stream)).contains("event:progress", "\"status\":\"COMPLETED\"", "\"fake-broken\"");
     }
 
     @Test
