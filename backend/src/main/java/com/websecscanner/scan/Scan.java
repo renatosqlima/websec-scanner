@@ -67,6 +67,10 @@ public class Scan {
     @Column(nullable = false)
     private boolean scheduled;
 
+    /** Ran the access-control check with two test accounts (the credentials are never stored). */
+    @Column(nullable = false)
+    private boolean authenticated;
+
     protected Scan() {
     }
 
@@ -99,6 +103,14 @@ public class Scan {
 
     public boolean isScheduled() {
         return scheduled;
+    }
+
+    public void markAuthenticated() {
+        authenticated = true;
+    }
+
+    public boolean isAuthenticated() {
+        return authenticated;
     }
 
     public void markRunning(Instant now) {

@@ -9,6 +9,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 
@@ -72,6 +73,31 @@ public class GuardedHttpClient {
                 return new GuardedResponse(
                         current, visited, response.statusCode(), response.headers(), body, truncated);
             }
+        }
+    }
+
+    /**
+     * One request that never follows a redirect (the caller sees the 3xx). Used by the authenticated
+     * scan, whose requests carry a session that must never leave the validated target.
+     *
+     * @param body null for no body
+     */
+    public GuardedResponse exchange(ValidatedTarget target, String method, Map<String, String> headers, byte[] body)
+            throws IOException, InterruptedException {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(target.uri())
+                .timeout(REQUEST_TIMEOUT)
+                .header("User-Agent", USER_AGENT)
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofByteArray(body));
+        if ("http".equals(target.uri().getScheme())) {
+            builder.version(HttpClient.Version.HTTP_1_1);
+        }
+        headers.forEach(builder::header);
+        HttpResponse<InputStream> response = client.send(builder.build(), HttpResponse.BodyHandlers.ofInputStream());
+        try (InputStream in = response.body()) {
+            byte[] content = in.readNBytes(MAX_BODY_BYTES);
+            boolean truncated = in.read() != -1;
+            return new GuardedResponse(target, List.of(), response.statusCode(), response.headers(), content, truncated);
         }
     }
 

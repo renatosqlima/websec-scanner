@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { errorMessage } from '@/features/scan/errors'
 import { formatDateTime } from '@/features/scan/format'
+import { AuthenticatedScanForm } from './AuthenticatedScanForm'
 import { MonitoringControl } from './MonitoringControl'
 
 const METHOD_LABEL: Record<string, string> = {
@@ -91,6 +92,11 @@ export function TargetCard({ target }: { target: TargetResponse }) {
             )}
             Rodar scan ativo
           </Button>
+          <AuthenticatedScanForm
+            host={target.host}
+            pending={activeScan.isPending}
+            onSubmit={(data) => activeScan.mutate({ data })}
+          />
         </div>
       )}
 

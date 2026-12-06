@@ -191,4 +191,41 @@ class ScanOrchestratorTest {
         assertThat(outcome.findings()).hasSize(1);
         assertThat(outcome.moduleErrors()).isEmpty();
     }
+
+    @Test
+    void modulesThatDoNotApplyAreLeftOutOfThePlanAndTheRun() {
+        ScannerModule needsAuth = new ScannerModule() {
+            @Override
+            public String id() {
+                return "auth-only";
+            }
+
+            @Override
+            public Set<ScanType> supportedTypes() {
+                return Set.of(ScanType.PASSIVE);
+            }
+
+            @Override
+            public boolean appliesTo(ScanContext ctx) {
+                return ctx.auth() != null;
+            }
+
+            @Override
+            public List<ModuleFinding> scan(ScanContext ctx) throws ScannerException {
+                throw ScannerException.forUser("Não foi possível entrar com a conta A (HTTP 401).");
+            }
+        };
+        var orchestrator = new ScanOrchestrator(List.of(needsAuth,
+                module("ok", Set.of(ScanType.PASSIVE), List.of())));
+
+        assertThat(orchestrator.plan(PASSIVE)).containsExactly("ok");
+        assertThat(orchestrator.run(PASSIVE).moduleErrors()).isEmpty();
+
+        var withAuth = new ScanContext(PASSIVE.scanId(), ScanType.PASSIVE, PASSIVE.target(), null,
+                com.websecscanner.scanner.access.AuthContext.failed("x"));
+        assertThat(orchestrator.plan(withAuth)).containsExactly("auth-only", "ok");
+        // An error written for the user is shown as is; others stay generic.
+        assertThat(orchestrator.run(withAuth).moduleErrors())
+                .containsEntry("auth-only", "Não foi possível entrar com a conta A (HTTP 401).");
+    }
 }

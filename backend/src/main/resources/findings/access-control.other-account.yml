@@ -1,0 +1,13 @@
+checkId: access-control.other-account
+severity: HIGH
+owasp: A01:2025
+title: Dados de uma conta visíveis para outra conta
+description: Uma página da conta A devolveu o mesmo conteúdo quando aberta com a conta B (falha do tipo IDOR).
+impact: Um usuário comum pode ler os dados de outros usuários trocando o identificador no endereço.
+remediation:
+  geral: 'Em cada requisição, confira no servidor se o registro pedido pertence ao usuário da sessão (por exemplo, filtrando a consulta pelo id do dono) e responda 404 quando não pertencer.'
+  spring: 'repository.findByIdAndOwnerId(id, currentUser.id()).orElseThrow(NotFoundException::new)'
+  express: 'const order = await Order.findOne({ _id: req.params.id, ownerId: req.user.id }); if (!order) return res.sendStatus(404);'
+references:
+  - https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/
+  - https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html

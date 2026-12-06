@@ -72,7 +72,7 @@ public class ScanController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "503", description = "Verificação anti-robô indisponível",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "422", description = "Alvo não permitido (campo reason)",
+    @ApiResponse(responseCode = "422", description = "Alvo não permitido ou scan autenticado que não pode rodar (campo reason: ACTIVE_REQUIRED, NOT_CONFIGURED, OTHER_HOST, SAME_ACCOUNT)",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     public ResponseEntity<ScanResponse> create(@Valid @RequestBody CreateScanRequest request,
             HttpServletRequest http, Authentication auth) {

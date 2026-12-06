@@ -17,6 +17,7 @@ import com.websecscanner.scanner.ScanContext;
 import com.websecscanner.scanner.ScannerModule;
 import com.websecscanner.scanner.TargetPage;
 import com.websecscanner.scanner.TargetPageFactory;
+import com.websecscanner.scanner.access.AuthContext;
 import com.websecscanner.scanner.email.TxtLookup;
 import com.websecscanner.security.HostResolver;
 import com.websecscanner.security.ValidatedTarget;
@@ -51,6 +52,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 /** Active scans: only for the owner of a verified host, and the proof is checked again in the worker. */
 @SpringBootTest(properties = {"scanner.modules.tls.enabled=false", "scanner.modules.email.enabled=false",
         "scanner.modules.nuclei.enabled=false", "scanner.modules.zap.enabled=false",
+        "scanner.modules.access-control.enabled=false",
+        "scanner.credentials.key=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
         "scanner.turnstile.enabled=false",
         "auth.github.client-id=github-client", "auth.github.client-secret=github-secret"})
 @AutoConfigureMockMvc
@@ -63,6 +66,7 @@ class ActiveScanIntegrationTest {
 
         static final Map<String, List<String>> txt = new ConcurrentHashMap<>();
         static final AtomicInteger activeRuns = new AtomicInteger();
+        static final Map<UUID, AuthContext> authSeen = new ConcurrentHashMap<>();
 
         @Bean
         @Primary
@@ -109,6 +113,33 @@ class ActiveScanIntegrationTest {
                 public List<ModuleFinding> scan(ScanContext ctx) {
                     activeRuns.incrementAndGet();
                     return List.of(ModuleFinding.of("headers.csp-missing", Severity.HIGH, Map.of()));
+                }
+            };
+        }
+
+        /** Stands in for the access-control module: records what the worker handed over. */
+        @Bean
+        ScannerModule fakeAuthenticated() {
+            return new ScannerModule() {
+                @Override
+                public String id() {
+                    return "fake-auth";
+                }
+
+                @Override
+                public Set<ScanType> supportedTypes() {
+                    return Set.of(ScanType.ACTIVE);
+                }
+
+                @Override
+                public boolean appliesTo(ScanContext ctx) {
+                    return ctx.auth() != null;
+                }
+
+                @Override
+                public List<ModuleFinding> scan(ScanContext ctx) {
+                    authSeen.put(ctx.scanId(), ctx.auth());
+                    return List.of();
                 }
             };
         }
@@ -238,5 +269,33 @@ class ActiveScanIntegrationTest {
 
         // Now the API refuses up front.
         assertThat(postActive(alice, "https://removido.exemplo.com/")).hasStatus(403);
+    }
+
+    @Test
+    void workerOpensTheSealedCredentialsOnlyForAnAuthenticatedScan() {
+        verifiedTarget(alice, "autenticado.exemplo.com");
+        MvcTestResult result = mvc.post().uri("/api/scans").with(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"url":"https://autenticado.exemplo.com/","type":"ACTIVE","authentication":{
+                          "loginType":"FORM","loginUrl":"https://autenticado.exemplo.com/login",
+                          "usernameField":"user","passwordField":"pass",
+                          "accountA":{"username":"ana","password":"senha-a"},
+                          "accountB":{"username":"bia","password":"senha-b"},
+                          "urls":["https://autenticado.exemplo.com/pedidos/1"]}}
+                        """).exchange();
+        assertThat(result).hasStatus(202);
+        UUID id = UUID.fromString(json(result, "$.id"));
+
+        Scan scan = awaitFinished(id.toString());
+        assertThat(scan.getStatus()).isEqualTo(ScanStatus.COMPLETED);
+        assertThat(scan.getModuleErrors()).doesNotContainKey("fake-auth");
+        AuthContext auth = Fakes.authSeen.get(id);
+        assertThat(auth.problem()).isNull();
+        assertThat(auth.credentials().accountB().password()).isEqualTo("senha-b");
+        assertThat(auth.credentials().urls()).containsExactly("https://autenticado.exemplo.com/pedidos/1");
+
+        // A plain active scan of the same site does not run it.
+        Scan plain = awaitFinished(json(postActive(alice, "https://autenticado.exemplo.com/"), "$.id"));
+        assertThat(Fakes.authSeen).doesNotContainKey(plain.getId());
     }
 }

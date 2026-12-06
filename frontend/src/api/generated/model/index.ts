@@ -5,6 +5,9 @@
  * OpenAPI spec version: v0
  */
 
+export * from './account';
+export * from './authenticationRequest';
+export * from './authenticationRequestLoginType';
 export * from './createScanRequest';
 export * from './createScanRequestType';
 export * from './createTargetRequest';

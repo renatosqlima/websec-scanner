@@ -4,6 +4,7 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { AuthenticationRequest } from './authenticationRequest';
 import type { CreateScanRequestType } from './createScanRequestType';
 
 export interface CreateScanRequest {
@@ -18,4 +19,6 @@ export interface CreateScanRequest {
      * @maxLength 2048
      */
   turnstileToken?: string;
+  /** Scan autenticado: duas contas de teste, usadas só neste scan e nunca guardadas */
+  authentication?: AuthenticationRequest;
 }

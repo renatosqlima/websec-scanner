@@ -16,11 +16,12 @@ public record ScanSummary(
         String grade,
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,
         Instant finishedAt,
-        @Schema(requiredMode = RequiredMode.REQUIRED, description = "Iniciado pelo monitoramento semanal") boolean scheduled) {
+        @Schema(requiredMode = RequiredMode.REQUIRED, description = "Iniciado pelo monitoramento semanal") boolean scheduled,
+        @Schema(requiredMode = RequiredMode.REQUIRED, description = "Scan autenticado (controle de acesso com duas contas)") boolean authenticated) {
 
     static ScanSummary from(Scan s) {
         return new ScanSummary(s.getId(), s.getUrl(), s.getHost(), s.getType(), s.getStatus(),
                 s.getScore() == null ? null : s.getScore().intValue(), s.getGrade(), s.getCreatedAt(),
-                s.getFinishedAt(), s.isScheduled());
+                s.getFinishedAt(), s.isScheduled(), s.isAuthenticated());
     }
 }

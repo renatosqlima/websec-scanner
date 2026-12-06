@@ -60,6 +60,11 @@ export function HistoryPage() {
                         agendado
                       </span>
                     )}
+                    {scan.authenticated && (
+                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                        autenticado
+                      </span>
+                    )}
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">{scan.url}</span>
                 </span>

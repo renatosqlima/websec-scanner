@@ -12,5 +12,10 @@ public interface ScannerModule {
 
     Set<ScanType> supportedTypes();
 
+    /** Whether this module has anything to do for this scan (beyond its type). */
+    default boolean appliesTo(ScanContext ctx) {
+        return true;
+    }
+
     List<ModuleFinding> scan(ScanContext ctx) throws ScannerException;
 }

@@ -53,6 +53,7 @@ export const MODULE_LABEL: Record<string, string> = {
   zap: 'ZAP',
   'safe-browsing': 'Google Safe Browsing',
   lighthouse: 'Lighthouse (PageSpeed Insights)',
+  'access-control': 'Controle de acesso (scan autenticado)',
   domain: 'Verificação do domínio',
 }
 

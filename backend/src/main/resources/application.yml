@@ -56,3 +56,11 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+scanner:
+  credentials:
+    # Authenticated scan: AES-256 key (base64, 32 bytes) shared by api and worker to seal the test
+    # accounts into the queue message. Empty: authenticated scans are refused.
+    key: ${SCAN_CREDENTIALS_KEY:}
+    # Sealed credentials of a scan that waited longer than this in the queue are refused.
+    ttl: 2h

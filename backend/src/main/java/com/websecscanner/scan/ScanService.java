@@ -3,6 +3,7 @@ package com.websecscanner.scan;
 import com.websecscanner.finding.Finding;
 import com.websecscanner.finding.FindingCatalog;
 import com.websecscanner.finding.FindingRepository;
+import com.websecscanner.scanner.access.CredentialsSealer;
 import com.websecscanner.security.TargetGuard;
 import com.websecscanner.security.ValidatedTarget;
 import com.websecscanner.target.Target;
@@ -31,9 +32,12 @@ public class ScanService {
     private final ApplicationEventPublisher events;
     private final FindingCatalog catalog;
     private final Clock clock;
+    private final CredentialsSealer sealer;
 
     public ScanService(TargetGuard targetGuard, ScanRepository scans, TargetRepository targets,
-            FindingRepository findings, ApplicationEventPublisher events, FindingCatalog catalog, Clock clock) {
+            FindingRepository findings, ApplicationEventPublisher events, FindingCatalog catalog, Clock clock,
+            CredentialsSealer sealer) {
+        this.sealer = sealer;
         this.targetGuard = targetGuard;
         this.scans = scans;
         this.targets = targets;
@@ -53,6 +57,15 @@ public class ScanService {
         if (type == ScanType.ACTIVE && ownerId == null) {
             throw new ActiveScanNotAllowedException(ActiveScanNotAllowedException.Reason.LOGIN_REQUIRED);
         }
+        AuthenticationRequest authentication = request.authentication();
+        if (authentication != null) {
+            if (type != ScanType.ACTIVE) {
+                throw new AuthenticatedScanNotAllowedException(AuthenticatedScanNotAllowedException.Reason.ACTIVE_REQUIRED);
+            }
+            if (!sealer.configured()) {
+                throw new AuthenticatedScanNotAllowedException(AuthenticatedScanNotAllowedException.Reason.NOT_CONFIGURED);
+            }
+        }
         ValidatedTarget target = targetGuard.validate(request.url());
         if (type == ScanType.ACTIVE) {
             // Exact host: www.exemplo.com and exemplo.com are verified separately. The worker checks the
@@ -62,13 +75,41 @@ public class ScanService {
                 throw new ActiveScanNotAllowedException(ActiveScanNotAllowedException.Reason.DOMAIN_NOT_VERIFIED);
             }
         }
+        var credentials = authentication == null ? null : credentials(authentication, target);
         Instant now = clock.instant();
         String url = target.uri().toString();
-        Scan scan = scans.save(ownerId == null
+        Scan scan = ownerId == null
                 ? Scan.anonymous(url, target.host(), type, now, now.plus(ANONYMOUS_TTL))
-                : Scan.owned(ownerId, url, target.host(), type, now));
-        events.publishEvent(new ScanRequestedMessage(scan.getId()));
+                : Scan.owned(ownerId, url, target.host(), type, now);
+        if (credentials != null) {
+            scan.markAuthenticated();
+        }
+        scan = scans.save(scan);
+        events.publishEvent(new ScanRequestedMessage(scan.getId(),
+                credentials == null ? null : sealer.seal(scan.getId(), credentials)));
         return ScanResponse.from(scan, List.of());
+    }
+
+    /**
+     * The test accounts with every URL normalized by the guard and on the scan's exact host and port,
+     * so the worker's sessions are only ever sent to the verified target.
+     */
+    private com.websecscanner.scanner.access.ScanCredentials credentials(AuthenticationRequest auth,
+            ValidatedTarget target) {
+        if (auth.accountA().username().strip().equalsIgnoreCase(auth.accountB().username().strip())) {
+            throw new AuthenticatedScanNotAllowedException(AuthenticatedScanNotAllowedException.Reason.SAME_ACCOUNT);
+        }
+        String loginUrl = sameHost(auth.loginUrl(), target);
+        List<String> urls = auth.urls().stream().map(u -> sameHost(u, target)).distinct().toList();
+        return auth.toCredentials(urls, loginUrl);
+    }
+
+    private String sameHost(String url, ValidatedTarget target) {
+        ValidatedTarget other = targetGuard.validate(url);
+        if (!other.host().equals(target.host()) || other.port() != target.port()) {
+            throw new AuthenticatedScanNotAllowedException(AuthenticatedScanNotAllowedException.Reason.OTHER_HOST);
+        }
+        return other.uri().toString();
     }
 
     /**
@@ -103,15 +144,16 @@ public class ScanService {
 
     /**
      * The scan this one is compared with: the same owner's last completed scan of the same host and
-     * type. Anonymous scans have no history; passive and active scans run different modules, so they
-     * are never compared with each other.
+     * type (and with or without the authenticated check). Anonymous scans have no history; passive and
+     * active scans run different modules, so they are never compared with each other.
      */
     private Optional<Scan> previousOf(Scan scan) {
         if (scan.getOwnerId() == null || scan.getStatus() != ScanStatus.COMPLETED) {
             return Optional.empty();
         }
-        return scans.findFirstByOwnerIdAndHostAndTypeAndStatusAndCreatedAtBeforeOrderByCreatedAtDesc(
-                scan.getOwnerId(), scan.getHost(), scan.getType(), ScanStatus.COMPLETED, scan.getCreatedAt());
+        return scans.findFirstByOwnerIdAndHostAndTypeAndAuthenticatedAndStatusAndCreatedAtBeforeOrderByCreatedAtDesc(
+                scan.getOwnerId(), scan.getHost(), scan.getType(), scan.isAuthenticated(), ScanStatus.COMPLETED,
+                scan.getCreatedAt());
     }
 
     private FindingResponse response(Finding f, FindingChange change) {

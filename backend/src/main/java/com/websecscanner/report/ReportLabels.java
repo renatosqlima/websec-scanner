@@ -35,6 +35,7 @@ public final class ReportLabels {
             Map.entry("zap", "ZAP"),
             Map.entry("safe-browsing", "Google Safe Browsing"),
             Map.entry("lighthouse", "Lighthouse (PageSpeed Insights)"),
+            Map.entry("access-control", "Controle de acesso (scan autenticado)"),
             Map.entry("domain", "Verificação do domínio"));
 
     public static final Map<String, String> SCAN_TYPE = Map.of(

@@ -8,6 +8,8 @@ import com.websecscanner.finding.GradeCalculator;
 import com.websecscanner.finding.GradeCalculator.ScoredCheck;
 import com.websecscanner.scanner.TargetPageFactory;
 import com.websecscanner.scanner.ScanContext;
+import com.websecscanner.scanner.access.AuthContext;
+import com.websecscanner.scanner.access.CredentialsSealer;
 import com.websecscanner.security.TargetGuard;
 import com.websecscanner.security.TargetRejectedException;
 import com.websecscanner.security.ValidatedTarget;
@@ -50,11 +52,13 @@ public class ScanWorker {
     private final TransactionTemplate tx;
     private final Clock clock;
     private final ScanProgressPublisher progress;
+    private final CredentialsSealer sealer;
 
     public ScanWorker(ScanRepository scans, FindingRepository findings, ScanOrchestrator orchestrator,
             GradeCalculator gradeCalculator, TargetGuard targetGuard, TargetPageFactory pageFactory,
             ActiveScanAuthorizer activeAuthorizer, FindingCatalog catalog, TransactionTemplate tx, Clock clock,
-            ScanProgressPublisher progress) {
+            ScanProgressPublisher progress, CredentialsSealer sealer) {
+        this.sealer = sealer;
         this.progress = progress;
         this.activeAuthorizer = activeAuthorizer;
         this.scans = scans;
@@ -73,6 +77,14 @@ public class ScanWorker {
      *     (previous attempt failed or the worker died); otherwise the message is a duplicate.
      */
     public Result process(UUID scanId, boolean redelivered) {
+        return process(scanId, redelivered, null);
+    }
+
+    /**
+     * @param sealedCredentials test accounts of an authenticated scan, sealed by the api; opened only
+     *     here, kept in memory for this run and never stored or logged
+     */
+    public Result process(UUID scanId, boolean redelivered, String sealedCredentials) {
         record Start(Scan scan, Result early) {
         }
         Start start = tx.execute(status -> {
@@ -97,8 +109,10 @@ public class ScanWorker {
             return start.early();
         }
         Scan scan = start.scan();
+        AuthContext auth = authContext(scan, sealedCredentials);
         // Published after the RUNNING commit, so a page that reloads on this event sees the new status.
-        List<ModuleProgress> planned = orchestrator.plan(scan.getType()).stream()
+        // Modules decide from the type and the auth only, so the target and page are not needed yet.
+        List<ModuleProgress> planned = orchestrator.plan(new ScanContext(scanId, scan.getType(), null, null, auth)).stream()
                 .map(id -> new ModuleProgress(id, ModuleProgress.State.PENDING)).toList();
         progress.publish(scanId, ScanStatus.RUNNING, planned);
 
@@ -122,7 +136,7 @@ public class ScanWorker {
 
         AtomicReference<List<ModuleProgress>> last = new AtomicReference<>(planned);
         ScanOrchestrator.Outcome outcome = orchestrator.run(
-                new ScanContext(scanId, scan.getType(), target, pageFactory.create(target)),
+                new ScanContext(scanId, scan.getType(), target, pageFactory.create(target), auth),
                 modules -> {
                     last.set(modules);
                     progress.publish(scanId, ScanStatus.RUNNING, modules);
@@ -149,6 +163,24 @@ public class ScanWorker {
         });
         progress.publish(scanId, ScanStatus.COMPLETED, last.get());
         return Result.DONE;
+    }
+
+    /**
+     * The credentials of an authenticated scan, or why they cannot be used (shown as the module's
+     * error). Null for a scan that did not ask for it. Only ACTIVE scans get them, like in the api.
+     */
+    private AuthContext authContext(Scan scan, String sealed) {
+        if (!scan.isAuthenticated() || scan.getType() != ScanType.ACTIVE) {
+            return null;
+        }
+        if (sealed == null) {
+            return AuthContext.failed("As credenciais do scan autenticado não chegaram ao worker.");
+        }
+        try {
+            return AuthContext.of(sealer.open(scan.getId(), sealed));
+        } catch (CredentialsSealer.SealException e) {
+            return AuthContext.failed(e.getMessage());
+        }
     }
 
     /**

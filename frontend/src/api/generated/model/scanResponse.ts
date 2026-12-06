@@ -28,6 +28,8 @@ export interface ScanResponse {
   expiresAt?: string;
   /** Iniciado pelo monitoramento semanal */
   scheduled: boolean;
+  /** Scan autenticado (controle de acesso com duas contas) */
+  authenticated: boolean;
   findings: FindingResponse[];
   /** Comparação com o scan anterior do mesmo site (só scans concluídos de usuários com um scan anterior) */
   comparison?: ScanComparison;

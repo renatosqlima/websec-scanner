@@ -43,8 +43,9 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
         <div className="min-w-0 flex-1 space-y-2">
           <h1 className="text-2xl font-semibold break-words">Relatório de {scan.host}</h1>
           <p className="text-sm text-muted-foreground">
-            {SCAN_TYPE_LABEL[scan.type] ?? 'Scan'} · pontuação {scan.score ?? 0} de 100 · concluído
-            em {formatDateTime(scan.finishedAt)}
+            {SCAN_TYPE_LABEL[scan.type] ?? 'Scan'}
+            {scan.authenticated ? ' autenticado' : ''} · pontuação {scan.score ?? 0} de 100 ·
+            concluído em {formatDateTime(scan.finishedAt)}
           </p>
           <ul className="flex flex-wrap gap-2" aria-label="Achados por severidade">
             {countBySeverity(findings).map(({ severity, count }) => (

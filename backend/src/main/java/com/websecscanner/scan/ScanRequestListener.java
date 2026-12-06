@@ -36,7 +36,7 @@ class ScanRequestListener {
             return;
         }
         try {
-            if (worker.process(message.scanId(), Boolean.TRUE.equals(redelivered)) == ScanWorker.Result.GAVE_UP) {
+            if (worker.process(message.scanId(), Boolean.TRUE.equals(redelivered), message.sealedCredentials()) == ScanWorker.Result.GAVE_UP) {
                 channel.basicReject(tag, false);
             } else {
                 channel.basicAck(tag, false);

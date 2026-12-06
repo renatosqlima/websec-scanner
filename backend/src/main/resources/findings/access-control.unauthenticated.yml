@@ -1,0 +1,13 @@
+checkId: access-control.unauthenticated
+severity: HIGH
+owasp: A01:2025
+title: Página de usuário acessível sem login
+description: Uma página que a conta A vê depois de entrar devolveu o mesmo conteúdo para quem não fez login.
+impact: Qualquer pessoa na internet pode ler os dados dessa página sem ter conta, só sabendo ou adivinhando o endereço.
+remediation:
+  geral: 'Exija uma sessão válida em toda rota que mostra dados de usuário (negar por padrão) e responda 401 ou redirecione para o login quando ela faltar.'
+  spring: 'http.authorizeHttpRequests(a -> a.requestMatchers("/publico/**").permitAll().anyRequest().authenticated())'
+  express: 'app.use("/api", requireAuth); // middleware que responde 401 sem sessão'
+references:
+  - https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/
+  - https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html

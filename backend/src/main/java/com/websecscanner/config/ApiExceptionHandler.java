@@ -1,6 +1,7 @@
 package com.websecscanner.config;
 
 import com.websecscanner.scan.ActiveScanNotAllowedException;
+import com.websecscanner.scan.AuthenticatedScanNotAllowedException;
 import com.websecscanner.scan.ReportNotReadyException;
 import com.websecscanner.scan.ScanNotFoundException;
 import com.websecscanner.scan.TooManyStreamsException;
@@ -87,6 +88,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail activeNotAllowed(ActiveScanNotAllowedException e) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
         problem.setTitle("Scan ativo não permitido");
+        problem.setProperty("reason", e.reason().name());
+        return problem;
+    }
+
+    @ExceptionHandler(AuthenticatedScanNotAllowedException.class)
+    ProblemDetail authenticatedNotAllowed(AuthenticatedScanNotAllowedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+        problem.setTitle("Scan autenticado não permitido");
         problem.setProperty("reason", e.reason().name());
         return problem;
     }

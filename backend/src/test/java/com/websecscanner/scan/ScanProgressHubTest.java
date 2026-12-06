@@ -17,7 +17,7 @@ class ScanProgressHubTest {
 
     private static ScanResponse scan(UUID id, ScanStatus status) {
         return new ScanResponse(id, "https://exemplo.com/", "exemplo.com", ScanType.PASSIVE, status, null, null,
-                Map.of(), Instant.now(), null, null, null, false, List.of(), null);
+                Map.of(), Instant.now(), null, null, null, false, false, List.of(), null);
     }
 
     @Test

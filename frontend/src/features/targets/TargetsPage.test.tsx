@@ -134,6 +134,74 @@ describe('TargetsPage', () => {
     })
   })
 
+  it('starts an authenticated active scan with two test accounts', async () => {
+    const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
+      if (url === '/api/scans' && init.method === 'POST') {
+        return jsonResponse(422, {
+          title: 'Scan autenticado não permitido',
+          detail: 'As contas A e B precisam ser diferentes.',
+          reason: 'SAME_ACCOUNT',
+        })
+      }
+      return jsonResponse(200, [
+        target({
+          verified: true,
+          verificationMethod: 'DNS_TXT',
+          verifiedAt: '2026-12-05T22:00:00Z',
+        }),
+      ])
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderRoute('/sites', USER)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByText('Scan ativo autenticado (controle de acesso)'))
+    const fill = async (label: string, value: string, index = 0) => {
+      const input = screen.getAllByLabelText(label)[index]
+      await user.clear(input)
+      await user.type(input, value)
+    }
+    await fill('URL de login', '/rest/user/login')
+    await fill('Caminho do token na resposta (opcional)', 'authentication.token')
+    await fill('Usuário', 'ana@exemplo.com', 0)
+    await fill('Senha', 'senha a', 0)
+    await fill('Usuário', 'ana@exemplo.com', 1)
+    await fill('Senha', 'senha-b', 1)
+    await fill('Páginas da conta A', '/rest/basket/1{enter}https://outro.com/x')
+    await user.click(screen.getByRole('button', { name: 'Rodar scan ativo autenticado' }))
+
+    // Checked before any request.
+    expect(await screen.findByText('Use uma conta diferente da conta A.')).toBeVisible()
+    expect(screen.getByText(/Use uma URL de exemplo.com/)).toBeVisible()
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/scans')).toBe(false)
+
+    await fill('Usuário', 'bia@exemplo.com', 1)
+    await fill('Páginas da conta A', '/rest/basket/1')
+    await user.click(screen.getByRole('button', { name: 'Rodar scan ativo autenticado' }))
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => url === '/api/scans')).toBe(true),
+    )
+    const post = fetchMock.mock.calls.find(([url]) => url === '/api/scans')
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({
+      url: 'https://exemplo.com/',
+      type: 'ACTIVE',
+      authentication: {
+        loginType: 'JSON',
+        loginUrl: 'https://exemplo.com/rest/user/login',
+        usernameField: 'email',
+        passwordField: 'password',
+        tokenPath: 'authentication.token',
+        accountA: { username: 'ana@exemplo.com', password: 'senha a' },
+        accountB: { username: 'bia@exemplo.com', password: 'senha-b' },
+        urls: ['https://exemplo.com/rest/basket/1'],
+      },
+    })
+    // The server's answer is shown, and the passwords are cleared from the page.
+    expect(await screen.findByText('As contas A e B precisam ser diferentes.')).toBeVisible()
+    expect(screen.getAllByLabelText('Senha')[0]).toHaveValue('')
+  })
+
   it('turns weekly monitoring on for a verified site', async () => {
     let list: TargetResponse[] = [
       target({ verified: true, verificationMethod: 'DNS_TXT', verifiedAt: '2026-12-05T21:05:00Z' }),

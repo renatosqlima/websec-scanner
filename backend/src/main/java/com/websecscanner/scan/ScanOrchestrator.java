@@ -88,15 +88,24 @@ public class ScanOrchestrator {
         return modules.stream().filter(m -> m.supportedTypes().contains(type)).map(ScannerModule::id).toList();
     }
 
+    /** The modules this scan runs, in order (type and {@link ScannerModule#appliesTo}). */
+    public List<String> plan(ScanContext ctx) {
+        return modules.stream().filter(m -> runs(m, ctx)).map(ScannerModule::id).toList();
+    }
+
+    private static boolean runs(ScannerModule module, ScanContext ctx) {
+        return module.supportedTypes().contains(ctx.type()) && module.appliesTo(ctx);
+    }
+
     public Outcome run(ScanContext ctx, ProgressListener listener) {
         Instant deadline = Instant.now().plus(scanTimeout);
         Map<String, DetectedFinding> byFingerprint = new LinkedHashMap<>();
         Map<String, String> moduleErrors = new LinkedHashMap<>();
         Map<String, ModuleProgress.State> states = new LinkedHashMap<>();
-        plan(ctx.type()).forEach(id -> states.put(id, ModuleProgress.State.PENDING));
+        plan(ctx).forEach(id -> states.put(id, ModuleProgress.State.PENDING));
         int modulesRun = 0;
         for (ScannerModule module : modules) {
-            if (!module.supportedTypes().contains(ctx.type())) {
+            if (!runs(module, ctx)) {
                 continue;
             }
             modulesRun++;
@@ -125,7 +134,8 @@ public class ScanOrchestrator {
             } catch (ScannerException | RuntimeException e) {
                 // Exception class only: messages may echo target content.
                 log.warn("Module {} failed for scan {}: {}", module.id(), ctx.scanId(), e.getClass().getSimpleName());
-                moduleErrors.put(module.id(), MODULE_ERROR_MESSAGE);
+                String userMessage = e instanceof ScannerException se ? se.userMessage() : null;
+                moduleErrors.put(module.id(), userMessage != null ? userMessage : MODULE_ERROR_MESSAGE);
                 report(listener, states, module.id(), ModuleProgress.State.FAILED);
             }
         }

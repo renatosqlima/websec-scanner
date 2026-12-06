@@ -19,4 +19,6 @@ export interface ScanSummary {
   finishedAt?: string;
   /** Iniciado pelo monitoramento semanal */
   scheduled: boolean;
+  /** Scan autenticado (controle de acesso com duas contas) */
+  authenticated: boolean;
 }

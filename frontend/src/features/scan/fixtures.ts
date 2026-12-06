@@ -34,6 +34,7 @@ export function scan(overrides: Partial<ScanResponse> = {}): ScanResponse {
     finishedAt: '2026-12-05T21:00:30Z',
     expiresAt: '2026-12-12T21:00:00Z',
     scheduled: false,
+    authenticated: false,
     findings: [],
     ...overrides,
   }

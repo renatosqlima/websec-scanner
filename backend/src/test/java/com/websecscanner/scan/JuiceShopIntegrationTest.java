@@ -38,7 +38,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
- * Full active scan of OWASP Juice Shop with the real tools (retire.js, Nuclei, ZAP). Runs only
+ * Full authenticated active scan of OWASP Juice Shop with the real tools (retire.js, Nuclei, ZAP) and
+ * the access-control check with two of its demo accounts. Runs only
  * inside the test stack, where the tools, Postgres, RabbitMQ, ZAP and Juice Shop exist:
  *
  * <pre>docker compose -f docker-compose.test.yml --profile it up --build --exit-code-from backend-it</pre>
@@ -52,6 +53,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
         "scanner.test-allowlist=juice-shop,juice-shop:3000",
         "scanner.turnstile.enabled=false",
         "scanner.modules.email.enabled=false", // "juice-shop" has no public DNS
+        "scanner.credentials.key=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
         "auth.github.client-id=github-client", "auth.github.client-secret=github-secret"})
 @AutoConfigureMockMvc
 @ActiveProfiles({"api", "worker", "test"})
@@ -112,7 +114,15 @@ class JuiceShopIntegrationTest {
 
         MvcTestResult created = mvc.post().uri("/api/scans").with(user).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"url\":\"" + TARGET + "\",\"type\":\"ACTIVE\"}").exchange();
+                // Authenticated: Juice Shop's own demo accounts. Any logged-in user reads any basket (IDOR).
+                .content("""
+                        {"url":"%1$s","type":"ACTIVE","authentication":{
+                          "loginType":"JSON","loginUrl":"%1$srest/user/login",
+                          "usernameField":"email","passwordField":"password","tokenPath":"authentication.token",
+                          "accountA":{"username":"admin@juice-sh.op","password":"admin123"},
+                          "accountB":{"username":"jim@juice-sh.op","password":"ncc-1701"},
+                          "urls":["%1$srest/basket/1"]}}
+                        """.formatted(TARGET)).exchange();
         assertThat(created).hasStatus(202);
         UUID id = UUID.fromString(json(created, "$.id"));
 
@@ -129,6 +139,7 @@ class JuiceShopIntegrationTest {
                 "headers.csp-missing",          // headers
                 "nuclei.exposed-data",          // /metrics (Prometheus) and /api-docs
                 "nuclei.technology",
-                "zap.other");                   // CORS: Access-Control-Allow-Origin: *
+                "zap.other",                    // CORS: Access-Control-Allow-Origin: *
+                "access-control.other-account"); // Jim reads the admin's basket
     }
 }
