@@ -1,0 +1,17 @@
+# Applies block-metadata.sh after Docker starts, on every boot.
+# Install:  cp block-metadata.sh /usr/local/sbin/websec-block-metadata.sh
+#           cp websec-block-metadata.service /etc/systemd/system/
+#           systemctl enable --now websec-block-metadata.service
+[Unit]
+Description=Block cloud metadata for Docker containers (websec-scanner)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/websec-block-metadata.sh apply
+ExecStop=/usr/local/sbin/websec-block-metadata.sh remove
+
+[Install]
+WantedBy=multi-user.target
