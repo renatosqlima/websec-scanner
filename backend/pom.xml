@@ -84,7 +84,7 @@
 		<dependency>
 			<groupId>dnsjava</groupId>
 			<artifactId>dnsjava</artifactId>
-			<version>3.6.3</version>
+			<version>3.7.1</version>
 		</dependency>
 		<!-- HTML parser for the js-libs module: finds <script src> and inline scripts in untrusted pages,
 		     which regular expressions cannot do reliably. -->
