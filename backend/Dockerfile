@@ -45,7 +45,7 @@ ARG TESTSSL_VERSION
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git
 RUN git clone --depth 1 --branch "v${TESTSSL_VERSION}" https://github.com/testssl/testssl.sh.git /opt/testssl
 
-FROM node:24-slim AS retire
+FROM node:26-slim AS retire
 ARG RETIRE_VERSION
 RUN npm install -g --ignore-scripts "retire@${RETIRE_VERSION}"
 
