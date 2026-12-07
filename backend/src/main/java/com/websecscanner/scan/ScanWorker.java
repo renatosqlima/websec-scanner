@@ -142,7 +142,7 @@ public class ScanWorker {
                     last.set(modules);
                     progress.publish(scanId, ScanStatus.RUNNING, modules);
                 });
-        if (outcome.allModulesFailed()) {
+        if (outcome.targetUnreachable()) {
             tx.executeWithoutResult(status -> scans.findById(scanId)
                     .ifPresent(s -> s.markFailed("target", UNREACHABLE_MESSAGE, clock.instant())));
             progress.publish(scanId, ScanStatus.FAILED, last.get());

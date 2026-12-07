@@ -96,6 +96,41 @@ class ScanOrchestratorTest {
     }
 
     @Test
+    void siteIsUnreachableWhenEveryModuleThatTalksToItFailed() {
+        ScannerModule dnsOnly = new ScannerModule() {
+            @Override
+            public String id() {
+                return "dns";
+            }
+
+            @Override
+            public Set<ScanType> supportedTypes() {
+                return Set.of(ScanType.PASSIVE);
+            }
+
+            @Override
+            public boolean contactsTarget() {
+                return false;
+            }
+
+            @Override
+            public List<ModuleFinding> scan(ScanContext ctx) {
+                return List.of(ModuleFinding.of("dns.caa-missing", Severity.LOW, Map.of()));
+            }
+        };
+
+        var down = new ScanOrchestrator(List.of(failing("headers", null), failing("tls", null), dnsOnly)).run(PASSIVE);
+        assertThat(down.allModulesFailed()).isFalse();
+        assertThat(down.targetUnreachable()).isTrue();
+
+        var up = new ScanOrchestrator(List.of(failing("tls", null),
+                module("headers", Set.of(ScanType.PASSIVE), List.of()), dnsOnly)).run(PASSIVE);
+        assertThat(up.targetUnreachable()).isFalse();
+
+        assertThat(new ScanOrchestrator(List.of(dnsOnly)).run(PASSIVE).targetUnreachable()).isFalse();
+    }
+
+    @Test
     void deduplicatesByFingerprint() {
         var orchestrator = new ScanOrchestrator(List.of(module("cookies", Set.of(ScanType.PASSIVE), List.of(
                 new ModuleFinding("cookies.secure-missing", Severity.MEDIUM, Map.of("cookie", "sid"), "sid"),

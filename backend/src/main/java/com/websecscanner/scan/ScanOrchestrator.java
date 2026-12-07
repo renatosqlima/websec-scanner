@@ -10,6 +10,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -45,12 +46,31 @@ public class ScanOrchestrator {
     public record DetectedFinding(String module, ModuleFinding finding, String fingerprint) {
     }
 
-    /** @param modulesRun how many modules supported the scan type and were started */
-    public record Outcome(List<DetectedFinding> findings, Map<String, String> moduleErrors, int modulesRun) {
+    /**
+     * @param modulesRun how many modules supported the scan type and were started
+     * @param targetModules the modules run that send requests to the site ({@link ScannerModule#contactsTarget})
+     */
+    public record Outcome(List<DetectedFinding> findings, Map<String, String> moduleErrors, int modulesRun,
+            List<String> targetModules) {
 
-        /** Every module failed (usually the site could not be reached): there is no result to grade. */
+        public Outcome(List<DetectedFinding> findings, Map<String, String> moduleErrors, int modulesRun) {
+            this(findings, moduleErrors, modulesRun, List.of());
+        }
+
+        /** Every module failed: there is no result to grade. */
         public boolean allModulesFailed() {
             return modulesRun > 0 && moduleErrors.size() == modulesRun;
+        }
+
+        /**
+         * The site could not be scanned: every module that talks to it failed (DNS-only modules may still
+         * have answered), or every module failed. A grade from DNS records alone would look like a pass.
+         */
+        public boolean targetUnreachable() {
+            if (targetModules.isEmpty()) {
+                return allModulesFailed();
+            }
+            return moduleErrors.keySet().containsAll(targetModules);
         }
     }
 
@@ -105,11 +125,15 @@ public class ScanOrchestrator {
         Map<String, ModuleProgress.State> states = new LinkedHashMap<>();
         plan(ctx).forEach(id -> states.put(id, ModuleProgress.State.PENDING));
         int modulesRun = 0;
+        List<String> targetModules = new ArrayList<>();
         for (ScannerModule module : modules) {
             if (!runs(module, ctx)) {
                 continue;
             }
             modulesRun++;
+            if (module.contactsTarget()) {
+                targetModules.add(module.id());
+            }
             Duration remaining = Duration.between(Instant.now(), deadline);
             if (remaining.isNegative() || remaining.isZero()) {
                 moduleErrors.put(module.id(), TIMEOUT_MESSAGE);
@@ -140,7 +164,7 @@ public class ScanOrchestrator {
                 report(listener, states, module.id(), ModuleProgress.State.FAILED);
             }
         }
-        return new Outcome(List.copyOf(byFingerprint.values()), moduleErrors, modulesRun);
+        return new Outcome(List.copyOf(byFingerprint.values()), moduleErrors, modulesRun, List.copyOf(targetModules));
     }
 
     /** Progress is best effort: a failing listener never affects the scan. */

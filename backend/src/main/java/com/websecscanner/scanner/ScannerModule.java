@@ -17,5 +17,14 @@ public interface ScannerModule {
         return true;
     }
 
+    /**
+     * Whether the module sends requests to the target site. Modules that only ask DNS or a third-party
+     * API (email, dns, safe-browsing, lighthouse) say no, so they cannot make an unreachable site look
+     * scanned.
+     */
+    default boolean contactsTarget() {
+        return true;
+    }
+
     List<ModuleFinding> scan(ScanContext ctx) throws ScannerException;
 }

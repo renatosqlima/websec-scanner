@@ -172,7 +172,7 @@ public interface ScannerModule {
 record ModuleFinding(String checkId, Severity severity, Map<String, Object> evidence, String fingerprintKey)
 ```
 
-Os módulos passivos leem a página pelo `ctx.page()` (`TargetPage`), que faz o GET uma vez por scan e é compartilhado entre eles; a lógica de análise fica numa classe pura (`HeadersAnalyzer`, `CookiesAnalyzer`), testada com fixtures. A evidência de cookies guarda só nome e atributos, nunca o valor. Se todos os módulos falharem (site inacessível), o scan fica `FAILED` em vez de receber nota.
+Os módulos passivos leem a página pelo `ctx.page()` (`TargetPage`), que faz o GET uma vez por scan e é compartilhado entre eles; a lógica de análise fica numa classe pura (`HeadersAnalyzer`, `CookiesAnalyzer`), testada com fixtures. A evidência de cookies guarda só nome e atributos, nunca o valor. Se todos os módulos que acessam o site falharem (site inacessível), o scan fica `FAILED` em vez de receber nota, mesmo que os módulos que só consultam DNS ou APIs do Google (`email`, `dns`, `safe-browsing`, `lighthouse`, com `ScannerModule.contactsTarget()` falso) tenham respondido.
 
 O módulo `tls` roda o testssl.sh pelo `ProcessRunner` num `ScanWorkspace` e fixa o IP validado pelo `TargetGuard` com `--ip`, para que uma troca de DNS depois da validação não mude o alvo. A severidade vem das nossas regras no `TestsslParser`, não do campo `severity` do testssl (ele muda entre versões). Um `scanProblem` FATAL vira erro do módulo. Fora do Docker o testssl.sh não existe: desligue com `scanner.modules.tls.enabled=false` ou aponte `scanner.tools.testssl` para o executável.
 

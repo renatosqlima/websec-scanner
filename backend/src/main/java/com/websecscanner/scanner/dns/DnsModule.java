@@ -24,6 +24,11 @@ public class DnsModule implements ScannerModule {
     }
 
     @Override
+    public boolean contactsTarget() {
+        return false; // only DNS or a Google API, never the site
+    }
+
+    @Override
     public String id() {
         return "dns";
     }
