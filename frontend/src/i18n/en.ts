@@ -24,6 +24,8 @@ export const en = {
       'Find misconfigurations, vulnerable libraries and exposed data before an attacker does. Get an A–F grade and a report with the fix for every issue.',
     urlLabel: 'Application URL',
     urlPlaceholder: 'https://example.com',
+    robotCheckFailed:
+      'The anti-bot check could not load. Turn off content blockers for this site and reload the page.',
     analyze: 'Scan',
     passive: 'Passive scan',
     noAttack: 'No attack against the site',

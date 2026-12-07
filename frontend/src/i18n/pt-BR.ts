@@ -26,6 +26,8 @@ export const ptBR: Messages = {
       'Encontre falhas de configuração, bibliotecas vulneráveis e dados expostos antes de um atacante. Nota de A a F e relatório com a correção de cada problema.',
     urlLabel: 'URL da aplicação',
     urlPlaceholder: 'https://exemplo.com',
+    robotCheckFailed:
+      'Não foi possível carregar a verificação anti-robô. Desative bloqueadores de conteúdo para este site e recarregue a página.',
     analyze: 'Analisar',
     passive: 'Scan passivo',
     noAttack: 'Nenhum ataque contra o site',

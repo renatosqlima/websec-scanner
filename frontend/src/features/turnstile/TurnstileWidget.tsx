@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadTurnstile, type TurnstileApi } from './turnstile-script'
-import { getLocale } from '@/i18n'
+import { getLocale, useT } from '@/i18n'
 
 interface Props {
   siteKey: string
@@ -11,6 +11,7 @@ interface Props {
 }
 
 export function TurnstileWidget({ siteKey, onToken, resetKey }: Props) {
+  const t = useT()
   const container = useRef<HTMLDivElement>(null)
   const api = useRef<{ turnstile: TurnstileApi; id: string } | null>(null)
   const onTokenRef = useRef(onToken)
@@ -30,6 +31,8 @@ export function TurnstileWidget({ siteKey, onToken, resetKey }: Props) {
           action: 'scan',
           language: getLocale() === 'pt-BR' ? 'pt-br' : 'en',
           theme: 'dark',
+          // The check runs in the background; a challenge only shows if Cloudflare asks for one.
+          appearance: 'interaction-only',
           callback: (token) => onTokenRef.current(token),
           'expired-callback': () => onTokenRef.current(null),
           'error-callback': () => onTokenRef.current(null),
@@ -54,10 +57,9 @@ export function TurnstileWidget({ siteKey, onToken, resetKey }: Props) {
   if (failed) {
     return (
       <p className="text-sm text-destructive" role="alert">
-        Não foi possível carregar a verificação anti-robô. Desative bloqueadores de conteúdo para
-        este site e recarregue a página.
+        {t.home.robotCheckFailed}
       </p>
     )
   }
-  return <div ref={container} className="min-h-[65px]" data-testid="turnstile" />
+  return <div ref={container} data-testid="turnstile" />
 }

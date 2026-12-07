@@ -184,7 +184,7 @@ export function HomePage() {
               </p>
             )}
             {siteKey && (
-              <div className="px-2 pt-3">
+              <div className="px-2">
                 <TurnstileWidget
                   siteKey={siteKey}
                   onToken={setTurnstileToken}

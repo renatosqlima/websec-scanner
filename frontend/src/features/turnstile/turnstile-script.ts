@@ -9,6 +9,8 @@ export interface TurnstileApi {
       'error-callback'?: () => void
       language?: string
       theme?: 'light' | 'dark' | 'auto'
+      /** interaction-only: invisible unless Cloudflare needs the visitor to click. */
+      appearance?: 'always' | 'execute' | 'interaction-only'
       action?: string
     },
   ): string
