@@ -1,0 +1,9 @@
+checkId: subdomains.takeover
+title: 'Subdomain can be taken over'
+description: 'A subdomain has a CNAME to a hosting service (GitHub Pages, S3, Heroku, Azure...) where the resource no longer exists. The evidence shows the name, the CNAME chain, the service and the reason (the target does not exist in DNS, or the service''s page says the site does not exist). Nothing was registered to confirm it.'
+impact: 'Anyone can create a resource with that name on the service and control the subdomain''s content: phishing on your domain, theft of parent-domain cookies and valid certificates.'
+remediation:
+  geral: 'Remove the subdomain''s CNAME record from DNS, or recreate the resource on the service with your account. When retiring a service, delete the DNS record first and the resource afterwards.'
+  dns: |
+    ; remove the record that points to the resource that no longer exists
+    ; old.example.com.  CNAME  example.github.io.

@@ -1,0 +1,10 @@
+checkId: security-txt.expired
+severity: LOW
+owasp: A02:2025
+title: security.txt vencido
+description: A data do campo Expires do security.txt já passou. A evidência mostra a data.
+impact: Pela RFC 9116, um arquivo vencido não deve ser usado; o contato pode estar desatualizado e os avisos de falhas podem não chegar.
+remediation:
+  geral: 'Confira o contato e atualize o Expires para uma data em até um ano. Coloque a renovação na agenda.'
+references:
+  - https://www.rfc-editor.org/rfc/rfc9116#section-2.5.5

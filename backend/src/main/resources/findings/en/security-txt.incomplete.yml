@@ -1,0 +1,9 @@
+checkId: security-txt.incomplete
+title: 'security.txt missing required fields'
+description: 'The security.txt file exists, but a field required by RFC 9116 is missing or invalid (Contact, an email or URL, and Expires, an ISO 8601 date). The evidence lists the fields.'
+impact: 'Tools and researchers may ignore the file or be unable to use the contact.'
+remediation:
+  geral: 'Include at least one Contact line (mailto:, https: or tel:) and an Expires line in the 2027-12-31T23:59:59Z format.'
+  html: |
+    Contact: mailto:security@example.com
+    Expires: 2027-12-31T23:59:59Z

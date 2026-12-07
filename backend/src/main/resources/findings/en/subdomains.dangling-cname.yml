@@ -1,0 +1,6 @@
+checkId: subdomains.dangling-cname
+title: 'Subdomain with a CNAME to a name that does not exist'
+description: 'A subdomain has a CNAME whose target does not exist in DNS (NXDOMAIN) and is not a known hosting service. The evidence shows the name and the CNAME chain.'
+impact: 'If the target domain can be registered, whoever registers it controls the subdomain. Even if it cannot, the record is clutter that confuses whoever looks after the DNS.'
+remediation:
+  geral: 'Remove the CNAME record if the subdomain is no longer used, or fix the target.'

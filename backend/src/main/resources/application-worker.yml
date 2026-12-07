@@ -22,3 +22,6 @@ scanner:
     # PageSpeed Insights (Lighthouse run by Google). Empty: the lighthouse module is off.
     # The same Google Cloud key can enable both APIs.
     api-key: ${PAGESPEED_API_KEY:}
+  subdomains:
+    # Cert Spotter (Certificate Transparency). Optional: without a key only the first page is read.
+    certspotter-api-key: ${CERTSPOTTER_API_KEY:}

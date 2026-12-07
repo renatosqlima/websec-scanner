@@ -1,0 +1,14 @@
+checkId: subdomains.takeover
+severity: HIGH
+owasp: A02:2025
+title: Subdomínio pode ser tomado (subdomain takeover)
+description: Um subdomínio tem um CNAME para um serviço de hospedagem (GitHub Pages, S3, Heroku, Azure...) onde o recurso não existe mais. A evidência mostra o nome, a cadeia de CNAME, o serviço e o motivo (o destino não existe no DNS ou a página do serviço diz que o site não existe). Nada foi registrado para confirmar.
+impact: Qualquer pessoa pode criar no serviço um recurso com esse nome e passar a controlar o conteúdo do subdomínio, com phishing no seu domínio, roubo de cookies do domínio pai e certificados válidos.
+remediation:
+  geral: 'Apague do DNS o registro CNAME do subdomínio ou recrie o recurso no serviço com a sua conta. Ao desativar um serviço, apague primeiro o registro DNS e só depois o recurso.'
+  dns: |
+    ; remova o registro que aponta para o recurso que não existe mais
+    ; antigo.exemplo.com.  CNAME  exemplo.github.io.
+references:
+  - https://github.com/EdOverflow/can-i-take-over-xyz
+  - https://developer.mozilla.org/en-US/docs/Web/Security/Subdomain_takeovers

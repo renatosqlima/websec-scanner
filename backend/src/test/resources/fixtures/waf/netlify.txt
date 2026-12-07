@@ -1,0 +1,16 @@
+HTTP/2 200 
+accept-ranges: bytes
+age: 188952
+cache-control: public,max-age=0,must-revalidate
+cache-status: "Netlify Edge"; hit; ttl=31347048
+content-type: text/html; charset=UTF-8
+date: Mon, 07 Dec 2026 01:28:57 GMT
+etag: "6665dea5fbcac1192b5a277c52c89c1a-ssl"
+link: </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </.well-known/ard.json>; rel="ard"; type="application/ai-catalog+json"
+permissions-policy: browsing-topics=()
+server: Netlify
+server-timing: cr;desc="hit-fresh", ds;dur=1, dc;desc="aws-gru", cg;desc="global-production", cl;dur=197762, dist;dur=874, tls;desc="new";dur=46
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+vary: Accept-Encoding
+x-nf-request-id: 01M971WJ63JPK1Y75XG79VKKWR
+content-length: 197762

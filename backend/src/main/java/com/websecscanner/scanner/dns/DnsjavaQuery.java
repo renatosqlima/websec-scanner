@@ -49,6 +49,24 @@ public class DnsjavaQuery implements DnsQuery {
         };
     }
 
+    @Override
+    public boolean exists(String name) throws ScannerException {
+        Lookup lookup;
+        try {
+            lookup = new Lookup(Name.fromString(name.endsWith(".") ? name : name + "."), Type.A);
+        } catch (TextParseException e) {
+            return false;
+        }
+        lookup.setResolver(resolver);
+        lookup.setCache(null);
+        lookup.run();
+        return switch (lookup.getResult()) {
+            case Lookup.SUCCESSFUL, Lookup.TYPE_NOT_FOUND -> true;
+            case Lookup.HOST_NOT_FOUND -> false;
+            default -> throw new ScannerException("DNS lookup failed: " + lookup.getErrorString());
+        };
+    }
+
     private static List<Answer> answers(Record[] records) {
         List<Answer> result = new ArrayList<>();
         for (Record record : records) {

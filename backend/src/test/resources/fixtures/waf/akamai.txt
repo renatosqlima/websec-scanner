@@ -1,0 +1,24 @@
+HTTP/1.1 403 Forbidden
+Mime-Version: 1.0
+Content-Type: text/html
+Content-Length: 366
+Cache-Control: max-age=0
+Date: Mon, 07 Dec 2026 01:28:56 GMT
+Connection: close
+Server-Timing: cdn-cache; desc=HIT
+Server-Timing: edge; dur=1
+Alt-Svc: h3=":443"; ma=93600
+X-Akam-SW-Version: 0.5.0
+Set-Cookie: akaas_production=REDACTED; path=/; Secure; SameSite=None
+Strict-Transport-Security: max-age=31536000 ; includeSubDomains ; preload
+expect-ct: max-age=3600, report-uri=https://reporting.go-mpulse.net/report/FDSGP-LEB9B-T8Y2A-5V5ED-9WX2T
+nel: {"report_to":"default","max_age":3600,"include_subdomains":true}
+content-security-policy-report-only: report-uri https://reporting.go-mpulse.net/report/FDSGP-LEB9B-T8Y2A-5V5ED-9WX2T
+report-to: {"max_age":3600,"endpoints":[{"url":"https://reporting.go-mpulse.net/report/FDSGP-LEB9B-T8Y2A-5V5ED-9WX2T"}],"include_subdomains":true}
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 1; mode=block; report=https://reporting.go-mpulse.net/report/FDSGP-LEB9B-T8Y2A-5V5ED-9WX2T
+X-Frame-Options: SAMEORIGIN
+Akamai-GRN: 0.acfbd217.1796606936.e980c43
+Set-Cookie: _akmCtx=REDACTED; path=/; domain=.www.akamai.com; Secure
+Accept-CH: DPR, Downlink, Save-Data, Sec-CH-DPR, Sec-CH-Viewport-Width, Sec-CH-Width, Viewport-Width, Width
+Server-Timing: ak_p; desc="1796606936567_399702956_244845635_31_21571_15_28_-";dur=1

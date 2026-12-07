@@ -40,7 +40,7 @@ export const ptBR: Messages = {
       { severity: 'LOW', title: 'Cookie sem o atributo SameSite' },
     ],
     stats: [
-      { value: '14', label: 'módulos de verificação' },
+      { value: '18', label: 'módulos de verificação' },
       { value: 'A–F', label: 'nota de segurança' },
       { value: '0', label: 'ataques sem domínio verificado' },
     ],
@@ -58,7 +58,10 @@ export const ptBR: Messages = {
         text: 'HSTS, CSP, proteção contra clickjacking e versão exposta do servidor.',
       },
       { title: 'Cookies', text: 'Flags Secure, HttpOnly e SameSite.' },
-      { title: 'E-mail e DNS', text: 'SPF, DMARC, DKIM, registro CAA e DNSSEC do domínio.' },
+      {
+        title: 'E-mail e DNS',
+        text: 'SPF, DMARC, DKIM, CAA, DNSSEC e subdomínios sujeitos a takeover.',
+      },
       {
         title: 'JavaScript',
         text: 'Bibliotecas com falhas conhecidas e scripts de terceiros sem SRI.',
@@ -111,6 +114,10 @@ export const ptBR: Messages = {
     content: 'Conteúdo da página (SRI e conteúdo misto)',
     dns: 'DNS (CAA e DNSSEC)',
     cors: 'CORS',
+    subdomains: 'Subdomínios (takeover)',
+    'security-txt': 'security.txt',
+    waf: 'WAF e CDN',
+    'zone-transfer': 'Transferência de zona DNS (AXFR)',
     nuclei: 'Nuclei',
     zap: 'ZAP',
     'safe-browsing': 'Google Safe Browsing',

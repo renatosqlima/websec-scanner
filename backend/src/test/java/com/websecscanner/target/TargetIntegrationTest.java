@@ -36,6 +36,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** Targets API: ownership, verification and isolation between users. */
 @SpringBootTest(properties = {"scanner.modules.tls.enabled=false", "scanner.modules.email.enabled=false", "scanner.modules.dns.enabled=false",
+        "scanner.modules.subdomains.enabled=false", "scanner.modules.security-txt.enabled=false",
+        "scanner.modules.waf.enabled=false", "scanner.modules.zone-transfer.enabled=false",
         "scanner.turnstile.enabled=false",
         "auth.github.client-id=github-client", "auth.github.client-secret=github-secret"})
 @AutoConfigureMockMvc

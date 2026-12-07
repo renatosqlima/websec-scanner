@@ -1,0 +1,13 @@
+checkId: security-txt.incomplete
+severity: LOW
+owasp: A02:2025
+title: security.txt sem campos obrigatórios
+description: O arquivo security.txt existe, mas falta ou está inválido um campo exigido pela RFC 9116 (Contact, um e-mail ou URL, e Expires, uma data no formato ISO 8601). A evidência lista os campos.
+impact: Ferramentas e pesquisadores podem ignorar o arquivo ou não conseguir usar o contato.
+remediation:
+  geral: 'Inclua ao menos uma linha Contact (mailto:, https: ou tel:) e uma Expires no formato 2027-12-31T23:59:59Z.'
+  html: |
+    Contact: mailto:seguranca@exemplo.com
+    Expires: 2027-12-31T23:59:59Z
+references:
+  - https://www.rfc-editor.org/rfc/rfc9116#section-2.5

@@ -1,0 +1,10 @@
+checkId: dns.zone-transfer
+title: 'DNS zone transfer (AXFR) allowed'
+description: 'An authoritative name server of the domain handed the whole zone to anyone who asked (AXFR). The evidence shows the server, how many records came back and some names. Only the count and a sample were kept.'
+impact: 'Anyone gets every name and address of the domain, including internal, test and forgotten systems, which makes reconnaissance for an attack much easier.'
+remediation:
+  geral: 'Allow AXFR only to the IPs of the secondary servers (or with TSIG). With managed providers, turn off zone transfer in the dashboard.'
+  dns: |
+    // BIND (named.conf)
+    options { allow-transfer { none; }; };
+    zone "example.com" { allow-transfer { 192.0.2.53; }; };

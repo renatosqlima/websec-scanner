@@ -1,0 +1,6 @@
+checkId: security-txt.expired
+title: 'security.txt expired'
+description: 'The date in the security.txt Expires field has passed. The evidence shows the date.'
+impact: 'Under RFC 9116, an expired file should not be used; the contact may be out of date and flaw reports may not arrive.'
+remediation:
+  geral: 'Check the contact and update Expires to a date within one year. Put the renewal on the calendar.'

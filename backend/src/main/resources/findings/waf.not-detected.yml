@@ -1,0 +1,11 @@
+checkId: waf.not-detected
+severity: INFO
+owasp: A02:2025
+title: Nenhum WAF identificado
+description: Os cabeçalhos e cookies da resposta não mostram nenhum firewall de aplicação (WAF) conhecido. Um WAF pode existir sem se identificar.
+impact: Sem um WAF, ataques automatizados comuns (injeção, varreduras, robôs) chegam direto à aplicação.
+remediation:
+  geral: 'Avalie colocar o site atrás de um WAF (Cloudflare, AWS WAF, ModSecurity com o OWASP Core Rule Set...). Ele é uma camada a mais: as falhas da aplicação ainda precisam ser corrigidas.'
+references:
+  - https://owasp.org/www-community/Web_Application_Firewall
+  - https://coreruleset.org/

@@ -1,0 +1,6 @@
+checkId: waf.not-detected
+title: 'No WAF identified'
+description: 'The response headers and cookies show no known web application firewall (WAF). A WAF may exist without identifying itself.'
+impact: 'Without a WAF, common automated attacks (injection, scans, bots) reach the application directly.'
+remediation:
+  geral: 'Consider putting the site behind a WAF (Cloudflare, AWS WAF, ModSecurity with the OWASP Core Rule Set...). It is an extra layer: the application''s flaws still need fixing.'

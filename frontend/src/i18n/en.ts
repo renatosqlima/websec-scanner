@@ -38,7 +38,7 @@ export const en = {
       { severity: 'LOW', title: 'Cookie without the SameSite attribute' },
     ],
     stats: [
-      { value: '14', label: 'security checks' },
+      { value: '18', label: 'security checks' },
       { value: 'A–F', label: 'security grade' },
       { value: '0', label: 'attacks without a verified domain' },
     ],
@@ -56,7 +56,10 @@ export const en = {
         text: 'HSTS, CSP, clickjacking protection and the server version it leaks.',
       },
       { title: 'Cookies', text: 'Secure, HttpOnly and SameSite flags.' },
-      { title: 'Email and DNS', text: 'SPF, DMARC, DKIM, CAA record and DNSSEC of the domain.' },
+      {
+        title: 'Email and DNS',
+        text: 'SPF, DMARC, DKIM, CAA, DNSSEC and subdomains open to takeover.',
+      },
       {
         title: 'JavaScript',
         text: 'Libraries with known vulnerabilities and third-party scripts without SRI.',
@@ -106,6 +109,10 @@ export const en = {
     content: 'Page content (SRI and mixed content)',
     dns: 'DNS (CAA and DNSSEC)',
     cors: 'CORS',
+    subdomains: 'Subdomains (takeover)',
+    'security-txt': 'security.txt',
+    waf: 'WAF and CDN',
+    'zone-transfer': 'DNS zone transfer (AXFR)',
     nuclei: 'Nuclei',
     zap: 'ZAP',
     'safe-browsing': 'Google Safe Browsing',

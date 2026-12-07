@@ -51,6 +51,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** Active scans: only for the owner of a verified host, and the proof is checked again in the worker. */
 @SpringBootTest(properties = {"scanner.modules.tls.enabled=false", "scanner.modules.email.enabled=false", "scanner.modules.dns.enabled=false",
+        "scanner.modules.subdomains.enabled=false", "scanner.modules.security-txt.enabled=false",
+        "scanner.modules.waf.enabled=false", "scanner.modules.zone-transfer.enabled=false",
         "scanner.modules.nuclei.enabled=false", "scanner.modules.zap.enabled=false",
         "scanner.modules.access-control.enabled=false",
         "scanner.credentials.key=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",

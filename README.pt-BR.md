@@ -10,8 +10,8 @@ Pensada para devs, freelancers, agências e pequenas empresas sem equipe de segu
 
 | Tipo | Quem pode rodar | O que testa |
 |---|---|---|
-| **Passivo** | qualquer pessoa, em qualquer site público (com limite de uso) | HTTPS e certificado (testssl.sh), cabeçalhos de segurança, cookies, SPF/DMARC/DKIM, CAA e DNSSEC, bibliotecas JS vulneráveis (retire.js), chaves e tokens expostos no código da página, scripts sem SRI e conteúdo misto, lista de bloqueio do Google (Safe Browsing), desempenho e acessibilidade (Lighthouse, fora da nota) |
-| **Ativo** | só com login, em domínio **verificado** | tudo do passivo + Nuclei (CVEs, painéis e arquivos expostos), OWASP ZAP (injeção, XSS e outros, inclusive os endpoints do OpenAPI/Swagger do site) e CORS mal configurado |
+| **Passivo** | qualquer pessoa, em qualquer site público (com limite de uso) | HTTPS e certificado (testssl.sh), cabeçalhos de segurança, cookies, SPF/DMARC/DKIM, CAA e DNSSEC, bibliotecas JS vulneráveis (retire.js), chaves e tokens expostos no código da página, scripts sem SRI e conteúdo misto, security.txt, detecção de WAF/CDN, subdomínios do Certificate Transparency e subdomain takeover, lista de bloqueio do Google (Safe Browsing), desempenho e acessibilidade (Lighthouse, fora da nota) |
+| **Ativo** | só com login, em domínio **verificado** | tudo do passivo + Nuclei (CVEs, painéis e arquivos expostos), OWASP ZAP (injeção, XSS e outros, inclusive os endpoints do OpenAPI/Swagger do site), CORS mal configurado e transferência de zona DNS (AXFR) |
 | **Ativo autenticado** | o mesmo, com duas contas de teste | página de um usuário lida sem login ou por outro usuário (IDOR), falhas no JWT do login (`alg: none`, segredo fraco, validade longa) e ZAP logado |
 
 Também tem: histórico de scans, comparação com o scan anterior (achados novos, corrigidos e persistentes), gráfico de evolução da nota, monitoramento semanal e progresso em tempo real.
@@ -68,6 +68,7 @@ Troque pelo menos as senhas `change-me` (gere com `openssl rand -base64 32`). O 
 | `GOOGLE_CLIENT_ID` / `_SECRET` | login com Google | o botão não aparece |
 | `SAFE_BROWSING_API_KEY` | módulo Safe Browsing | o módulo não roda |
 | `PAGESPEED_API_KEY` | módulo Lighthouse | o módulo não roda |
+| `CERTSPOTTER_API_KEY` | busca de subdomínios (Certificate Transparency) | cota grátis menor: só os 100 certificados mais recentes são lidos |
 | `SCAN_CREDENTIALS_KEY` | scan autenticado | o scan autenticado fica desligado |
 | `TURNSTILE_SITE_KEY` / `_SECRET_KEY` | anti-robô nos scans anônimos | o `.env.example` traz as chaves de **teste** da Cloudflare, que não servem para produção |
 

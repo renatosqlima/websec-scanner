@@ -57,7 +57,7 @@ public final class DnsAnalyzer {
         return names;
     }
 
-    private static Optional<String> zoneApex(List<String> names, DnsQuery dns) throws ScannerException {
+    static Optional<String> zoneApex(List<String> names, DnsQuery dns) throws ScannerException {
         for (String name : names) {
             if (dns.query(name, "SOA").stream().anyMatch(a -> a.type().equals("SOA") && a.name().equals(name))) {
                 return Optional.of(name);

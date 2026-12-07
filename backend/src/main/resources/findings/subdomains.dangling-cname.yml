@@ -1,0 +1,10 @@
+checkId: subdomains.dangling-cname
+severity: MEDIUM
+owasp: A02:2025
+title: Subdomínio com CNAME para um nome que não existe
+description: Um subdomínio tem um CNAME cujo destino não existe no DNS (NXDOMAIN) e não é de um serviço de hospedagem conhecido. A evidência mostra o nome e a cadeia de CNAME.
+impact: Se o domínio de destino estiver livre para registro, quem o registrar passa a controlar o subdomínio. Mesmo que não esteja, o registro é lixo que confunde quem cuida do DNS.
+remediation:
+  geral: 'Apague o registro CNAME se o subdomínio não é mais usado, ou corrija o destino.'
+references:
+  - https://developer.mozilla.org/en-US/docs/Web/Security/Subdomain_takeovers

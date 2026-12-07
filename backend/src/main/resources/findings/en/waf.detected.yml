@@ -1,0 +1,6 @@
+checkId: waf.detected
+title: 'WAF or CDN identified'
+description: 'The response headers and cookies show that the site sits behind a web application firewall (WAF) or a CDN. The evidence lists the services and the names of the headers or cookies that identified them. No attempt was made to bypass the protection.'
+impact: 'Informational. A WAF helps block common attacks but does not replace fixing the application''s flaws, and a CDN alone does not filter attacks.'
+remediation:
+  geral: 'Check that the WAF rules are in blocking mode and that the origin server only accepts connections from the CDN, so nobody can bypass it by going to the IP directly.'

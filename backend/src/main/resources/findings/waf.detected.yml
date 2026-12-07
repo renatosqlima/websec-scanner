@@ -1,0 +1,9 @@
+checkId: waf.detected
+severity: INFO
+title: WAF ou CDN identificado
+description: Os cabeçalhos e cookies da resposta mostram que o site passa por um firewall de aplicação (WAF) ou uma CDN. A evidência lista os serviços e os nomes dos cabeçalhos ou cookies que os identificaram. Nenhuma tentativa de contornar a proteção foi feita.
+impact: Informativo. Um WAF ajuda a barrar ataques comuns, mas não substitui corrigir as falhas da aplicação, e uma CDN sozinha não filtra ataques.
+remediation:
+  geral: 'Confira se as regras do WAF estão em modo de bloqueio e se o servidor de origem só aceita conexões vindas da CDN, para ninguém contorná-la acessando o IP direto.'
+references:
+  - https://owasp.org/www-community/Web_Application_Firewall

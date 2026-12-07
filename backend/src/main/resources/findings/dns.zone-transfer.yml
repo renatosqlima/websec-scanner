@@ -1,0 +1,15 @@
+checkId: dns.zone-transfer
+severity: HIGH
+owasp: A02:2025
+title: Transferência de zona DNS (AXFR) liberada
+description: Um servidor de nomes autoritativo do domínio entregou a zona inteira a quem pediu (AXFR). A evidência mostra o servidor, quantos registros vieram e alguns nomes. Só a contagem e uma amostra foram guardadas.
+impact: Qualquer pessoa obtém todos os nomes e endereços do domínio, inclusive sistemas internos, de teste e esquecidos, o que facilita muito o reconhecimento para um ataque.
+remediation:
+  geral: 'Permita AXFR só para os IPs dos servidores secundários (ou com TSIG). Em provedores gerenciados, desligue a transferência de zona no painel.'
+  dns: |
+    // BIND (named.conf)
+    options { allow-transfer { none; }; };
+    zone "exemplo.com" { allow-transfer { 192.0.2.53; }; };
+references:
+  - https://www.rfc-editor.org/rfc/rfc5936
+  - https://digi.ninja/projects/zonetransferme.php

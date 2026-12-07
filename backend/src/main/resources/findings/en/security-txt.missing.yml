@@ -1,0 +1,10 @@
+checkId: security-txt.missing
+title: 'security.txt file missing'
+description: 'The site does not publish /.well-known/security.txt (RFC 9116), the file that tells security researchers how to report a flaw.'
+impact: 'Someone who finds a flaw on the site does not know whom to tell; the report may get lost, or the flaw may be disclosed without you knowing.'
+remediation:
+  geral: 'Publish at https://<your-site>/.well-known/security.txt, as text/plain, at least the Contact and Expires fields (a date within one year). The generator at securitytxt.org helps.'
+  html: |
+    Contact: mailto:security@example.com
+    Expires: 2027-12-31T23:59:59Z
+    Preferred-Languages: en

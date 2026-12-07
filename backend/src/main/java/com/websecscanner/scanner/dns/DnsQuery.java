@@ -12,4 +12,9 @@ public interface DnsQuery {
     }
 
     List<Answer> query(String name, String type) throws ScannerException;
+
+    /** Whether the name exists at all (false only for NXDOMAIN). */
+    default boolean exists(String name) throws ScannerException {
+        return !query(name, "A").isEmpty() || !query(name, "AAAA").isEmpty() || !query(name, "CNAME").isEmpty();
+    }
 }

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Error><Code>NoSuchBucket</Code><Message>The specified bucket does not exist</Message><BucketName>websec-nonexistent-x7q2</BucketName><RequestId>4GWFZ6WWSZE5SZ5H</RequestId><HostId>7LlQ5rTxcq9h622SaavFKnyi3i7PusnAUccfjMnSnQQd+M1GO9ukZ+gVuqpwPHPw/7v5/GEQ8gk=</HostId></Error>

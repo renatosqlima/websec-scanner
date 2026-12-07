@@ -1,0 +1,10 @@
+checkId: subdomains.discovered
+severity: INFO
+title: Subdomínios encontrados nos certificados
+description: Nomes do domínio que apareceram em certificados TLS públicos (registros de Certificate Transparency). A evidência traz quantos foram achados, quantos foram verificados contra takeover e uma amostra.
+impact: Todo certificado emitido fica num registro público, então qualquer pessoa vê esses nomes. Subdomínios esquecidos (testes, homologação, sistemas antigos) costumam ser os mais fáceis de atacar.
+remediation:
+  geral: 'Revise a lista: desligue o que não é mais usado, apague do DNS os nomes que não apontam para nada e confira se os sistemas que ficaram no ar têm o mesmo cuidado de segurança do site principal.'
+references:
+  - https://certificate.transparency.dev/
+  - https://sslmate.com/certspotter/

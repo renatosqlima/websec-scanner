@@ -1,0 +1,6 @@
+checkId: subdomains.discovered
+title: 'Subdomains found in certificates'
+description: 'Names of the domain that appeared in public TLS certificates (Certificate Transparency logs). The evidence shows how many were found, how many were checked for takeover and a sample.'
+impact: 'Every certificate issued goes into a public log, so anyone can see these names. Forgotten subdomains (tests, staging, old systems) are often the easiest to attack.'
+remediation:
+  geral: 'Review the list: shut down what is no longer used, remove from DNS the names that point to nothing and make sure the systems still online get the same security care as the main site.'

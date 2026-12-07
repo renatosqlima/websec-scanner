@@ -1,0 +1,17 @@
+HTTP/2 200 
+content-type: text/html;charset=utf-8
+date: Mon, 07 Dec 2026 01:28:55 GMT
+set-cookie: aws-priv=REDACTED; Version=1; Comment="Anonymous cookie for privacy regulations"; Domain=.aws.amazon.com; Max-Age=31536000; Expires=Tue, 07 Dec 2027 01:28:55 GMT; Path=/; Secure
+set-cookie: aws_lang=REDACTED; Domain=.amazon.com; Path=/
+x-content-type-options: nosniff
+server: Server
+x-frame-options: SAMEORIGIN
+x-xss-protection: 1; mode=block
+strict-transport-security: max-age=47304000; includeSubDomains
+x-amz-id-1: 6064D1EAFA70426D9AE2
+last-modified: Fri, 04 Dec 2026 20:49:42 GMT
+vary: accept,accept-encoding
+x-cache: Miss from cloudfront
+via: 1.1 87ee4dc3b28a26181cafbde91a44f8c4.cloudfront.net (CloudFront)
+x-amz-cf-pop: GIG52-P2
+x-amz-cf-id: NK-E0YNyyNRVIZQy8aGGBYNmJw3QhqBeEZg_bjiB0QyxOuAawbMZoA==

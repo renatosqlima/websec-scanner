@@ -1,0 +1,15 @@
+checkId: security-txt.missing
+severity: INFO
+owasp: A02:2025
+title: Arquivo security.txt ausente
+description: O site não publica /.well-known/security.txt (RFC 9116), o arquivo que diz a pesquisadores de segurança como avisar sobre uma falha.
+impact: Quem encontra uma falha no site não sabe a quem avisar; o aviso pode se perder ou a falha pode ser divulgada sem que você saiba.
+remediation:
+  geral: 'Publique em https://<seu-site>/.well-known/security.txt, como text/plain, ao menos os campos Contact e Expires (data em até um ano). O gerador em securitytxt.org ajuda.'
+  html: |
+    Contact: mailto:seguranca@exemplo.com
+    Expires: 2027-12-31T23:59:59Z
+    Preferred-Languages: pt, en
+references:
+  - https://www.rfc-editor.org/rfc/rfc9116
+  - https://securitytxt.org/

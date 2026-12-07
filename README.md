@@ -10,8 +10,8 @@ Built for developers, freelancers, agencies and small businesses without a secur
 
 | Type | Who can run it | What it tests |
 |---|---|---|
-| **Passive** | anyone, on any public site (rate limited) | HTTPS and certificate (testssl.sh), security headers, cookies, SPF/DMARC/DKIM, CAA and DNSSEC, vulnerable JS libraries (retire.js), keys and tokens exposed in the page code, scripts without SRI and mixed content, Google block list (Safe Browsing), performance and accessibility (Lighthouse, outside the grade) |
-| **Active** | logged-in users only, on a **verified** domain | everything in passive + Nuclei (CVEs, exposed panels and files), OWASP ZAP (injection, XSS and more, including the endpoints in the site's OpenAPI/Swagger spec) and misconfigured CORS |
+| **Passive** | anyone, on any public site (rate limited) | HTTPS and certificate (testssl.sh), security headers, cookies, SPF/DMARC/DKIM, CAA and DNSSEC, vulnerable JS libraries (retire.js), keys and tokens exposed in the page code, scripts without SRI and mixed content, security.txt, WAF/CDN detection, subdomains from Certificate Transparency and subdomain takeover, Google block list (Safe Browsing), performance and accessibility (Lighthouse, outside the grade) |
+| **Active** | logged-in users only, on a **verified** domain | everything in passive + Nuclei (CVEs, exposed panels and files), OWASP ZAP (injection, XSS and more, including the endpoints in the site's OpenAPI/Swagger spec), misconfigured CORS and DNS zone transfer (AXFR) |
 | **Authenticated active** | the same, with two test accounts | a user's page read without login or by another user (IDOR), flaws in the login JWT (`alg: none`, weak secret, long validity) and ZAP logged in |
 
 It also has: scan history, comparison with the previous scan (new, fixed and persistent findings), a grade trend chart, weekly monitoring and real-time progress.
@@ -69,6 +69,7 @@ At least replace the `change-me` passwords (generate them with `openssl rand -ba
 | `GOOGLE_CLIENT_ID` / `_SECRET` | Google login | the button does not show |
 | `SAFE_BROWSING_API_KEY` | Safe Browsing module | the module does not run |
 | `PAGESPEED_API_KEY` | Lighthouse module | the module does not run |
+| `CERTSPOTTER_API_KEY` | subdomain search (Certificate Transparency) | a smaller free quota: only the latest 100 certificates are read |
 | `SCAN_CREDENTIALS_KEY` | authenticated scan | the authenticated scan is off |
 | `TURNSTILE_SITE_KEY` / `_SECRET_KEY` | anti-bot check on anonymous scans | `.env.example` has Cloudflare's **test** keys, which must not be used in production |
 
