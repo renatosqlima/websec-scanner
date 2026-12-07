@@ -1,0 +1,6 @@
+checkId: tls.no-forward-secrecy
+title: 'No forward secrecy'
+description: 'The server does not offer strong ciphers with ephemeral key exchange (ECDHE or DHE).'
+impact: 'If the certificate''s private key leaks one day, all traffic recorded before can be decrypted too.'
+remediation:
+  geral: 'Prefer ECDHE ciphers; Mozilla''s "Intermediate" configuration already does this.'

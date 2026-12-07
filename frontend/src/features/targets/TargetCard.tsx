@@ -13,16 +13,14 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { errorMessage } from '@/features/scan/errors'
-import { formatDateTime } from '@/features/scan/format'
+import { useFormat } from '@/features/scan/format'
+import { useT } from '@/i18n'
 import { AuthenticatedScanForm } from './AuthenticatedScanForm'
 import { MonitoringControl } from './MonitoringControl'
 
-const METHOD_LABEL: Record<string, string> = {
-  DNS_TXT: 'registro DNS',
-  WELL_KNOWN_FILE: 'arquivo .well-known',
-}
-
 export function TargetCard({ target }: { target: TargetResponse }) {
+  const t = useT()
+  const format = useFormat()
   const queryClient = useQueryClient()
   const refresh = () => queryClient.invalidateQueries({ queryKey: getListTargetsQueryKey() })
   const verify = useVerifyTarget({ mutation: { onSuccess: refresh } })
@@ -42,7 +40,7 @@ export function TargetCard({ target }: { target: TargetResponse }) {
   const runVerify = (method: VerifyTargetRequestMethod) =>
     verify.mutate({ id: target.id, data: { method } })
   const onDelete = () => {
-    if (window.confirm(`Remover ${target.host}?`)) remove.mutate({ id: target.id })
+    if (window.confirm(t.targets.remove(target.host))) remove.mutate({ id: target.id })
   }
 
   return (
@@ -53,11 +51,13 @@ export function TargetCard({ target }: { target: TargetResponse }) {
           {target.verified ? (
             <p className="flex items-center gap-1.5 text-sm text-emerald-300">
               <CheckCircle2Icon className="size-4" aria-hidden />
-              Verificado por {METHOD_LABEL[target.verificationMethod ?? ''] ?? 'DNS'} em{' '}
-              {formatDateTime(target.verifiedAt)}
+              {t.targets.verifiedBy(
+                t.targets.methods[target.verificationMethod ?? ''] ?? 'DNS',
+                format.dateTime(target.verifiedAt),
+              )}
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">Aguardando verificação</p>
+            <p className="text-sm text-muted-foreground">{t.targets.pending}</p>
           )}
         </div>
         <Button
@@ -65,7 +65,7 @@ export function TargetCard({ target }: { target: TargetResponse }) {
           size="sm"
           onClick={onDelete}
           disabled={remove.isPending}
-          aria-label={`Remover ${target.host}`}
+          aria-label={t.targets.removeLabel(target.host)}
         >
           <Trash2Icon aria-hidden />
         </Button>
@@ -73,11 +73,7 @@ export function TargetCard({ target }: { target: TargetResponse }) {
 
       {target.verified && (
         <div className="space-y-2 text-sm">
-          <p className="text-muted-foreground">
-            O scan ativo procura falhas de aplicação (injeção, XSS, arquivos expostos, bibliotecas
-            com falhas conhecidas). Ele envia requisições de teste ao site e pode levar até 30
-            minutos. A verificação do domínio é checada de novo antes de começar.
-          </p>
+          <p className="text-muted-foreground">{t.targets.activeText}</p>
           <Button
             size="sm"
             onClick={() =>
@@ -90,7 +86,7 @@ export function TargetCard({ target }: { target: TargetResponse }) {
             ) : (
               <RadarIcon aria-hidden />
             )}
-            Rodar scan ativo
+            {t.targets.runActive}
           </Button>
           <AuthenticatedScanForm
             host={target.host}
@@ -104,28 +100,28 @@ export function TargetCard({ target }: { target: TargetResponse }) {
 
       {!target.verified && (
         <Tabs defaultValue="dns" className="gap-3">
-          <TabsList aria-label="Método de verificação">
-            <TabsTrigger value="dns">Registro DNS</TabsTrigger>
-            <TabsTrigger value="file">Arquivo</TabsTrigger>
+          <TabsList aria-label={t.targets.methodLabel}>
+            <TabsTrigger value="dns">{t.targets.dnsTab}</TabsTrigger>
+            <TabsTrigger value="file">{t.targets.fileTab}</TabsTrigger>
           </TabsList>
           <TabsContent value="dns" className="space-y-3 text-sm">
-            <p>Crie um registro TXT no DNS do domínio:</p>
-            <Field label="Nome" value={target.instructions.dnsName} />
-            <Field label="Valor" value={target.instructions.dnsValue} />
+            <p>{t.targets.dnsText}</p>
+            <Field label={t.targets.name} value={target.instructions.dnsName} />
+            <Field label={t.targets.value} value={target.instructions.dnsValue} />
             <VerifyButton
               pending={verify.isPending}
               onClick={() => runVerify('DNS_TXT')}
-              label="Verificar DNS"
+              label={t.targets.verifyDns}
             />
           </TabsContent>
           <TabsContent value="file" className="space-y-3 text-sm">
-            <p>Publique um arquivo de texto, acessível por HTTPS, com este conteúdo:</p>
-            <Field label="Endereço" value={target.instructions.fileUrl} />
-            <Field label="Conteúdo" value={target.instructions.fileContent} />
+            <p>{t.targets.fileText}</p>
+            <Field label={t.targets.address} value={target.instructions.fileUrl} />
+            <Field label={t.targets.content} value={target.instructions.fileContent} />
             <VerifyButton
               pending={verify.isPending}
               onClick={() => runVerify('WELL_KNOWN_FILE')}
-              label="Verificar arquivo"
+              label={t.targets.verifyFile}
             />
           </TabsContent>
         </Tabs>

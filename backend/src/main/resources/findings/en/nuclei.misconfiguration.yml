@@ -1,0 +1,6 @@
+checkId: nuclei.misconfiguration
+title: 'Insecure configuration detected'
+description: 'Nuclei found an insecure configuration on the server or in the application. The evidence has the check name and where it was confirmed.'
+impact: 'Insecure configurations open paths for attacks that do not depend on code flaws, such as access to internal resources or information leaks.'
+remediation:
+  geral: 'Fix the configuration shown in the evidence following the check''s references and confirm with a new scan.'

@@ -1,0 +1,4 @@
+checkId: headers.referrer-policy-unsafe
+title: 'Permissive Referrer-Policy'
+description: 'The Referrer-Policy is unsafe-url or no-referrer-when-downgrade, which send the full page address to other sites.'
+impact: 'Tokens, IDs and other data in the URL can leak to third-party sites (ads, analytics, external links).'

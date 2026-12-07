@@ -58,7 +58,7 @@ class ReportPdfRendererTest {
         ScanComparison comparison = new ScanComparison(UUID.randomUUID(), 70, "C", FINISHED.minusSeconds(86_400),
                 1, 0, List.of(fixed), List.of("tls"));
 
-        byte[] pdf = renderer.render(scan(List.of(hsts), comparison));
+        byte[] pdf = renderer.render(scan(List.of(hsts), comparison), ReportLabels.PORTUGUESE);
 
         assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
         if (System.getProperty("report.preview") != null) {
@@ -76,13 +76,30 @@ class ReportPdfRendererTest {
         FindingResponse hostile = finding("headers.server-version", Severity.LOW, "Versão do servidor exposta",
                 Map.of("server", "<img src=\"http://169.254.169.254/latest\"><b>nginx/1.18</b>"), null);
 
-        String text = text(renderer.render(scan(List.of(hostile), null)));
+        String text = text(renderer.render(scan(List.of(hostile), null), ReportLabels.ENGLISH));
 
         assertThat(text).contains("<img src=").contains("<b>nginx/1.18</b>");
     }
 
     @Test
     void cleanScanSaysNothingWasFound() throws IOException {
-        assertThat(text(renderer.render(scan(List.of(), null)))).contains("Nenhum problema encontrado");
+        assertThat(text(renderer.render(scan(List.of(), null), ReportLabels.PORTUGUESE))).contains("Nenhum problema encontrado");
+        assertThat(text(renderer.render(scan(List.of(), null), ReportLabels.ENGLISH))).contains("No problems found");
+    }
+
+    @Test
+    void rendersTheFixedTextsInEnglish() throws IOException {
+        FindingResponse hsts = finding("headers.hsts-missing", Severity.MEDIUM, "HSTS header missing", Map.of(),
+                FindingChange.NEW);
+        ScanComparison comparison = new ScanComparison(UUID.randomUUID(), 70, "C", FINISHED.minusSeconds(86_400),
+                1, 0, List.of(), List.of("tls"));
+
+        String text = text(renderer.render(scan(List.of(hsts), comparison), ReportLabels.ENGLISH));
+
+        assertThat(text).contains("Security report for loja.exemplo.com", "HSTS header missing",
+                "Passive scan · score 80 of 100 · finished on 05 Dec 2026 at 15:30", "Comparison with the previous scan",
+                "1 new, 0 fixed and 0 persistent", "Left out of the comparison", "TLS and certificate",
+                "Medium severity", "A02 · Security Misconfiguration", "New", "Page 1 of")
+                .doesNotContain("Relatório", "Página");
     }
 }

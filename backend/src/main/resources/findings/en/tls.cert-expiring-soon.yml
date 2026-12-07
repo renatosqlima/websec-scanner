@@ -1,0 +1,6 @@
+checkId: tls.cert-expiring-soon
+title: 'Certificate about to expire'
+description: 'The TLS certificate expires in less than 30 days.'
+impact: 'If it is not renewed in time, the site starts showing a security warning to every visitor.'
+remediation:
+  geral: 'Renew it now and automate renewal (certbot renew, cert-manager or your provider''s feature).'

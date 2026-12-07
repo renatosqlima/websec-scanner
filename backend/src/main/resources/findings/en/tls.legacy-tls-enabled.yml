@@ -1,0 +1,4 @@
+checkId: tls.legacy-tls-enabled
+title: 'TLS 1.0 or 1.1 enabled'
+description: 'The server accepts TLS 1.0 or 1.1, versions deprecated since 2021 (RFC 8996) and already refused by current browsers.'
+impact: 'Old clients can connect with weak encryption, and audits such as PCI DSS fail the server.'

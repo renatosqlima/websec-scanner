@@ -1,0 +1,6 @@
+checkId: tls.obsolete-ciphers
+title: 'Obsolete CBC ciphers accepted'
+description: 'The server still accepts CBC-mode ciphers, which are considered obsolete. Many sites keep them for old clients.'
+impact: 'Low risk today, but CBC mode has seen several attacks (such as Lucky13), and AEAD ciphers (GCM, ChaCha20) are safer.'
+remediation:
+  geral: 'If you do not need to serve very old clients, use AEAD ciphers only (Mozilla''s "Intermediate" configuration).'

@@ -1,0 +1,6 @@
+checkId: email.spf-too-many-lookups
+title: 'SPF with too many DNS lookups'
+description: 'Evaluating the SPF record takes more than 10 DNS lookups (include, a, mx, ptr, exists and redirect, counting nested includes), above the limit of the specification.'
+impact: 'Receiving servers stop the evaluation with a permanent error (permerror), and SPF fails, legitimate emails included.'
+remediation:
+  dns: 'Remove includes of services you no longer use, replace "a" and "mx" mechanisms with "ip4:"/"ip6:" when the addresses are fixed, or use a separate subdomain for each sending service.'

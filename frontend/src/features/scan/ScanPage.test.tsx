@@ -144,7 +144,7 @@ describe('ScanPage', () => {
 
     expect(await screen.findByRole('link', { name: 'Baixar PDF' })).toHaveAttribute(
       'href',
-      `/api/scans/${SCAN_ID}/report.pdf`,
+      `/api/scans/${SCAN_ID}/report.pdf?lang=pt-BR`,
     )
     const comparison = screen.getByRole('region', { name: 'Desde o scan anterior' })
     expect(within(comparison).getByText('Certificado expirado')).toBeInTheDocument()

@@ -1,0 +1,6 @@
+checkId: nuclei.known-cve
+title: 'Known vulnerability (CVE) detected'
+description: 'Nuclei found signs of software with a public vulnerability (CVE). The evidence has the check name, the CVE and the address where it was confirmed.'
+impact: 'Vulnerabilities with a CVE have public details and often automated exploits. Depending on the flaw, an attacker can read data, run code or take the service down.'
+remediation:
+  geral: 'Update the affected software to the fixed version given in the CVE. If that is not possible right now, apply the vendor''s mitigation or block the vulnerable path at the proxy until you update.'

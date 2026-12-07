@@ -1,5 +1,6 @@
 package com.websecscanner.scan;
 
+import com.websecscanner.i18n.I18n;
 import com.websecscanner.finding.Finding;
 import com.websecscanner.finding.FindingCatalog;
 import com.websecscanner.finding.FindingRepository;
@@ -33,11 +34,13 @@ public class ScanService {
     private final FindingCatalog catalog;
     private final Clock clock;
     private final CredentialsSealer sealer;
+    private final I18n i18n;
 
     public ScanService(TargetGuard targetGuard, ScanRepository scans, TargetRepository targets,
             FindingRepository findings, ApplicationEventPublisher events, FindingCatalog catalog, Clock clock,
-            CredentialsSealer sealer) {
+            CredentialsSealer sealer, I18n i18n) {
         this.sealer = sealer;
+        this.i18n = i18n;
         this.targetGuard = targetGuard;
         this.scans = scans;
         this.targets = targets;
@@ -87,7 +90,7 @@ public class ScanService {
         scan = scans.save(scan);
         events.publishEvent(new ScanRequestedMessage(scan.getId(),
                 credentials == null ? null : sealer.seal(scan.getId(), credentials)));
-        return ScanResponse.from(scan, List.of());
+        return ScanResponse.from(scan, List.of(), null, i18n::stored);
     }
 
     /**
@@ -124,7 +127,7 @@ public class ScanService {
         List<Finding> current = findings.findByScanId(id);
         Optional<Scan> previous = previousOf(scan);
         if (previous.isEmpty()) {
-            return ScanResponse.from(scan, current.stream().map(f -> response(f, null)).toList());
+            return ScanResponse.from(scan, current.stream().map(f -> response(f, null)).toList(), null, i18n::stored);
         }
         Scan before = previous.get();
         FindingDiff.Result diff = FindingDiff.of(current, scan.getModuleErrors(),
@@ -139,7 +142,7 @@ public class ScanService {
                 (int) diff.changes().values().stream().filter(c -> c == FindingChange.PERSISTENT).count(),
                 diff.fixed().stream().map(f -> response(f, FindingChange.FIXED)).toList(),
                 List.copyOf(diff.skippedModules()));
-        return ScanResponse.from(scan, found, comparison);
+        return ScanResponse.from(scan, found, comparison, i18n::stored);
     }
 
     /**
@@ -157,7 +160,7 @@ public class ScanService {
     }
 
     private FindingResponse response(Finding f, FindingChange change) {
-        return FindingResponse.from(f, catalog.find(f.getCheckId()).orElse(null), change);
+        return FindingResponse.from(f, catalog.find(f.getCheckId(), i18n.locale()).orElse(null), change);
     }
 
     /** The user's latest scans, newest first, without findings. */

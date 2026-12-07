@@ -1,0 +1,6 @@
+checkId: jwt.sensitive-claims
+title: 'JWT carries sensitive data'
+description: 'The token payload holds fields such as a password, password hash, 2FA secret or personal document. A JWT is only base64-encoded, not encrypted, so anyone who sees the token can read this data. The evidence shows only the field names.'
+impact: 'Whoever gets the token (XSS, logs, browser extensions, proxy) also gets the password hash or the 2FA secret, which can be cracked or used to log in to the account.'
+remediation:
+  geral: 'Put in the token only what is needed for authorization (user id, role, expiry). Fetch the other data from the server when you need it.'

@@ -1,0 +1,7 @@
+checkId: tls.cert-expired
+title: 'Certificate expired'
+description: 'The site''s TLS certificate is past its expiry date.'
+impact: 'Browsers show a security warning, and users get used to ignoring warnings, which makes interception attacks easier.'
+remediation:
+  geral: 'Renew the certificate and automate renewal (for example, certbot renew on a schedule).'
+  nginx: 'ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;'

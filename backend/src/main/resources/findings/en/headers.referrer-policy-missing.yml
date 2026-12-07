@@ -1,0 +1,4 @@
+checkId: headers.referrer-policy-missing
+title: 'Referrer-Policy not set'
+description: 'The site does not set a Referrer-Policy. Current browsers default to strict-origin-when-cross-origin, which is already reasonable.'
+impact: 'Low in current browsers; in old browsers, the full page address (with parameters) may be sent to other sites.'

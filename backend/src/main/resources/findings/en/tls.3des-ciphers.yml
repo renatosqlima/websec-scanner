@@ -1,0 +1,6 @@
+checkId: tls.3des-ciphers
+title: '3DES or IDEA ciphers accepted'
+description: 'The server accepts 3DES or IDEA ciphers, which use 64-bit blocks.'
+impact: 'On long connections, the Sweet32 attack can recover parts of the traffic, such as cookies.'
+remediation:
+  geral: 'Remove 3DES and IDEA from the cipher list; use Mozilla''s "Intermediate" configuration.'

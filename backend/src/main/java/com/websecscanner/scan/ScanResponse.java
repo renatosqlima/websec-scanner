@@ -3,9 +3,11 @@ package com.websecscanner.scan;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 public record ScanResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
@@ -26,14 +28,14 @@ public record ScanResponse(
         @Schema(description = "Comparação com o scan anterior do mesmo site (só scans concluídos de usuários com um scan anterior)")
         ScanComparison comparison) {
 
-    static ScanResponse from(Scan s, List<FindingResponse> findings) {
-        return from(s, findings, null);
-    }
-
-    static ScanResponse from(Scan s, List<FindingResponse> findings, ScanComparison comparison) {
+    /** {@code text} turns a stored module error into the reader's language. */
+    static ScanResponse from(Scan s, List<FindingResponse> findings, ScanComparison comparison,
+            UnaryOperator<String> text) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        s.getModuleErrors().forEach((module, message) -> errors.put(module, text.apply(message)));
         return new ScanResponse(
                 s.getId(), s.getUrl(), s.getHost(), s.getType(), s.getStatus(),
-                s.getScore() == null ? null : s.getScore().intValue(), s.getGrade(), s.getModuleErrors(),
+                s.getScore() == null ? null : s.getScore().intValue(), s.getGrade(), errors,
                 s.getCreatedAt(), s.getStartedAt(), s.getFinishedAt(), s.getExpiresAt(), s.isScheduled(), s.isAuthenticated(), findings,
                 comparison);
     }

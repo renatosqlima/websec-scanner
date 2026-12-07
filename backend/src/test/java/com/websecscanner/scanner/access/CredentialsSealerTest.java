@@ -1,5 +1,6 @@
 package com.websecscanner.scanner.access;
 
+import com.websecscanner.i18n.TestMessages;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -44,7 +45,7 @@ class CredentialsSealerTest {
 
         assertThatThrownBy(() -> sealer(KEY, NOW).open(UUID.randomUUID(), sealed))
                 .isInstanceOf(CredentialsSealer.SealException.class)
-                .hasMessage("Não foi possível abrir as credenciais do scan.");
+                .extracting(e -> TestMessages.pt(e.getMessage())).isEqualTo("Não foi possível abrir as credenciais do scan.");
     }
 
     @Test
@@ -69,7 +70,7 @@ class CredentialsSealerTest {
 
         assertThatThrownBy(() -> sealer(KEY, NOW.plus(Duration.ofHours(2)).plusSeconds(1)).open(scan, sealed))
                 .isInstanceOf(CredentialsSealer.SealException.class)
-                .hasMessageContaining("expiraram");
+                .extracting(e -> TestMessages.en(e.getMessage())).asString().contains("expired");
     }
 
     @Test
@@ -78,7 +79,8 @@ class CredentialsSealerTest {
 
         assertThat(none.configured()).isFalse();
         assertThatThrownBy(() -> none.seal(UUID.randomUUID(), credentials())).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> none.open(UUID.randomUUID(), "x")).hasMessageContaining("SCAN_CREDENTIALS_KEY");
+        assertThatThrownBy(() -> none.open(UUID.randomUUID(), "x"))
+                .extracting(e -> TestMessages.en(e.getMessage())).asString().contains("SCAN_CREDENTIALS_KEY");
     }
 
     @Test

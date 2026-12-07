@@ -21,31 +21,31 @@ public final class SecretScanner {
     public static final String WEBHOOK = "js-secrets.webhook-url";
     public static final String GOOGLE_API_KEY = "js-secrets.google-api-key";
 
-    /** A kind of credential: the checkId it becomes, a pt-BR name and its format. */
+    /** A kind of credential: the checkId it becomes, an English name (shown in the evidence) and its format. */
     record Kind(String checkId, Severity severity, String label, Pattern pattern) {
     }
 
     // JS strings often carry PEM line breaks as "\n": the body allows them.
     static final List<Kind> KINDS = List.of(
-            kind(SERVER_SECRET, Severity.CRITICAL, "Chave privada (PEM)",
+            kind(SERVER_SECRET, Severity.CRITICAL, "Private key (PEM)",
                     "-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----"
                             + "(?:\\s|\\\\n|\\\\r)*[A-Za-z0-9+/=]{40}"),
-            kind(SERVER_SECRET, Severity.CRITICAL, "Chave de acesso da AWS", "\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b"),
-            kind(SERVER_SECRET, Severity.CRITICAL, "Chave secreta do Stripe", "\\b[rs]k_live_[0-9A-Za-z]{20,99}\\b"),
-            kind(SERVER_SECRET, Severity.CRITICAL, "Token do GitHub",
+            kind(SERVER_SECRET, Severity.CRITICAL, "AWS access key", "\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b"),
+            kind(SERVER_SECRET, Severity.CRITICAL, "Stripe secret key", "\\b[rs]k_live_[0-9A-Za-z]{20,99}\\b"),
+            kind(SERVER_SECRET, Severity.CRITICAL, "GitHub token",
                     "\\b(?:gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{82})\\b"),
-            kind(SERVER_SECRET, Severity.CRITICAL, "Token do GitLab", "\\bglpat-[0-9A-Za-z_-]{20}\\b"),
-            kind(SERVER_SECRET, Severity.CRITICAL, "Token do Slack", "\\bxox[abprs]-[0-9A-Za-z-]{10,100}\\b"),
-            kind(SERVER_SECRET, Severity.CRITICAL, "Chave da SendGrid", "\\bSG\\.[0-9A-Za-z_-]{22}\\.[0-9A-Za-z_-]{43}\\b"),
-            kind(SERVER_SECRET, Severity.CRITICAL, "Chave da OpenAI",
+            kind(SERVER_SECRET, Severity.CRITICAL, "GitLab token", "\\bglpat-[0-9A-Za-z_-]{20}\\b"),
+            kind(SERVER_SECRET, Severity.CRITICAL, "Slack token", "\\bxox[abprs]-[0-9A-Za-z-]{10,100}\\b"),
+            kind(SERVER_SECRET, Severity.CRITICAL, "SendGrid key", "\\bSG\\.[0-9A-Za-z_-]{22}\\.[0-9A-Za-z_-]{43}\\b"),
+            kind(SERVER_SECRET, Severity.CRITICAL, "OpenAI key",
                     "\\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,200}T3BlbkFJ[A-Za-z0-9_-]{20,200}\\b"),
-            kind(SERVER_SECRET, Severity.CRITICAL, "Chave da Anthropic", "\\bsk-ant-(?:api|admin)\\d{2}-[A-Za-z0-9_-]{80,120}\\b"),
-            kind(SERVER_SECRET, Severity.CRITICAL, "Token do npm", "\\bnpm_[A-Za-z0-9]{36}\\b"),
-            kind(WEBHOOK, Severity.MEDIUM, "Webhook do Slack",
+            kind(SERVER_SECRET, Severity.CRITICAL, "Anthropic key", "\\bsk-ant-(?:api|admin)\\d{2}-[A-Za-z0-9_-]{80,120}\\b"),
+            kind(SERVER_SECRET, Severity.CRITICAL, "npm token", "\\bnpm_[A-Za-z0-9]{36}\\b"),
+            kind(WEBHOOK, Severity.MEDIUM, "Slack webhook",
                     "https://hooks\\.slack\\.com/services/T[A-Z0-9]{6,12}/B[A-Z0-9]{6,12}/[A-Za-z0-9]{20,30}"),
-            kind(WEBHOOK, Severity.MEDIUM, "Webhook do Discord",
+            kind(WEBHOOK, Severity.MEDIUM, "Discord webhook",
                     "https://(?:ptb\\.|canary\\.)?discord(?:app)?\\.com/api/webhooks/\\d{15,20}/[A-Za-z0-9_-]{60,70}"),
-            kind(GOOGLE_API_KEY, Severity.LOW, "Chave de API do Google", "\\bAIza[0-9A-Za-z_-]{35}\\b"));
+            kind(GOOGLE_API_KEY, Severity.LOW, "Google API key", "\\bAIza[0-9A-Za-z_-]{35}\\b"));
 
     /** Placeholders in docs and examples. */
     private static final Pattern PLACEHOLDER = Pattern.compile("example|sample|dummy|xxxxxx|your[_-]?", Pattern.CASE_INSENSITIVE);

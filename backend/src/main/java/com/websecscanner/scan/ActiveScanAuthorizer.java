@@ -1,5 +1,6 @@
 package com.websecscanner.scan;
 
+import com.websecscanner.i18n.I18n;
 import com.websecscanner.target.DomainVerifier;
 import com.websecscanner.target.Target;
 import com.websecscanner.target.TargetRepository;
@@ -17,10 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Profile("worker")
 public class ActiveScanAuthorizer {
 
-    static final String NOT_VERIFIED_MESSAGE =
-            "O domínio não está verificado para esta conta. Verifique o site em Meus sites e rode o scan de novo.";
-    static final String PROOF_GONE_MESSAGE =
-            "A prova de que o domínio é seu não foi encontrada de novo antes do scan: ";
+    static final String NOT_VERIFIED_MESSAGE = I18n.code("module.error.domainNotVerified");
 
     private final TargetRepository targets;
     private final DomainVerifier verifier;
@@ -32,7 +30,7 @@ public class ActiveScanAuthorizer {
         this.tx = tx;
     }
 
-    /** Empty when the active scan may run; otherwise the pt-BR reason it may not. */
+    /** Empty when the active scan may run; otherwise the reason it may not (a module error code, see I18n.code). */
     public Optional<String> refusal(Scan scan) {
         if (scan.getType() != ScanType.ACTIVE) {
             return Optional.empty();
@@ -54,6 +52,11 @@ public class ActiveScanAuthorizer {
             // The proof is gone: the user has to verify again. A site that is just down keeps its flag.
             tx.executeWithoutResult(status -> targets.findById(target.getId()).ifPresent(Target::markUnverified));
         }
-        return Optional.of(PROOF_GONE_MESSAGE + outcome.message());
+        return Optional.of(proofGone(outcome));
+    }
+
+    /** Stored as a code: shown in the language of whoever reads the scan. */
+    static String proofGone(DomainVerifier.Outcome outcome) {
+        return I18n.code("module.error.proofGone", I18n.key("error.verification." + outcome.name()));
     }
 }

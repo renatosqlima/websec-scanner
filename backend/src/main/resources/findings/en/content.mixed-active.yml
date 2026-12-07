@@ -1,0 +1,6 @@
+checkId: content.mixed-active
+title: 'Active mixed content (scripts, CSS or iframes over HTTP)'
+description: 'The page is served over HTTPS but loads scripts, stylesheets, iframes or objects over http://. Current browsers block these resources, which often breaks parts of the site. The evidence lists the URLs.'
+impact: 'Where the resource is not blocked, an attacker on the same network can swap the file in transit and run code on the site. Where it is blocked, the feature that depends on it stops working.'
+remediation:
+  geral: 'Change http:// to https:// in those addresses (or use relative paths). As a backstop, send the Content-Security-Policy header with upgrade-insecure-requests.'

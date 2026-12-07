@@ -1,0 +1,8 @@
+checkId: js-libs.vulnerable-library
+title: 'JavaScript library with known vulnerabilities'
+description: 'The page loads a version of a JavaScript library that has published vulnerabilities. The evidence shows the library, the version, where it was loaded from and the known flaws.'
+impact: 'The flaws of these versions are public and often have documented exploits, such as XSS or prototype pollution, that an attacker can use against the site''s visitors.'
+remediation:
+  geral: 'Update the library to the version given in "fixed in" (or the latest) and test the site. If it comes from a CDN, change the URL to the new version and use Subresource Integrity (the integrity attribute).'
+  npm: 'npm install <library>@latest && npm audit'
+  html: '<script src="https://cdn.example.com/library@new-version/library.min.js" integrity="sha384-..." crossorigin="anonymous"></script>'

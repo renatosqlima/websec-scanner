@@ -4,37 +4,32 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { errorMessage } from './errors'
-import { formatDateTime } from './format'
+import { useT } from '@/i18n'
+import { useFormat } from './format'
 import { GRADE_CLASS } from './labels'
 
-const STATUS_LABEL: Record<string, string> = {
-  PENDING: 'Na fila',
-  RUNNING: 'Analisando',
-  FAILED: 'Falhou',
-}
-
 export function HistoryPage() {
+  const t = useT()
+  const format = useFormat()
   const scans = useListScans()
 
   return (
     <section className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="page-title">Histórico</h1>
+        <h1 className="page-title">{t.history.title}</h1>
         <Button asChild size="sm">
-          <Link to="/">Novo scan</Link>
+          <Link to="/">{t.common.newScan}</Link>
         </Button>
       </div>
 
       {scans.isPending ? (
-        <p className="text-muted-foreground">Carregando…</p>
+        <p className="text-muted-foreground">{t.common.loading}</p>
       ) : scans.isError ? (
         <Alert variant="destructive">
           <AlertDescription>{errorMessage(scans.error)}</AlertDescription>
         </Alert>
       ) : scans.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Nenhum scan ainda. Os scans que você fizer com login aparecem aqui.
-        </p>
+        <p className="text-sm text-muted-foreground">{t.history.empty}</p>
       ) : (
         <ul className="divide-y overflow-hidden rounded-3xl border bg-card/50">
           {scans.data.map((scan) => (
@@ -48,7 +43,7 @@ export function HistoryPage() {
                     'flex size-10 shrink-0 items-center justify-center rounded-xl font-display text-lg font-normal',
                     scan.grade ? GRADE_CLASS[scan.grade] : 'bg-muted text-muted-foreground',
                   )}
-                  aria-label={scan.grade ? `Nota ${scan.grade}` : undefined}
+                  aria-label={scan.grade ? t.report.grade(scan.grade) : undefined}
                 >
                   {scan.grade ?? '–'}
                 </span>
@@ -57,21 +52,21 @@ export function HistoryPage() {
                     <span className="truncate font-medium">{scan.host}</span>
                     {scan.scheduled && (
                       <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                        agendado
+                        {t.history.scheduled}
                       </span>
                     )}
                     {scan.authenticated && (
                       <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                        autenticado
+                        {t.history.authenticated}
                       </span>
                     )}
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">{scan.url}</span>
                 </span>
                 <span className="text-right text-xs text-muted-foreground">
-                  {STATUS_LABEL[scan.status] ?? `${scan.score ?? 0}/100`}
+                  {t.history.status[scan.status] ?? `${scan.score ?? 0}/100`}
                   <br />
-                  {formatDateTime(scan.createdAt)}
+                  {format.dateTime(scan.createdAt)}
                 </span>
               </Link>
             </li>

@@ -1,0 +1,7 @@
+checkId: content.style-without-sri
+title: 'Third-party CSS without Subresource Integrity'
+description: 'The page loads stylesheets from a third-party domain without the integrity attribute. The evidence lists the files.'
+impact: 'A CSS file swapped on the third-party server can change how the page looks, hide warnings or build a fake screen, and in some cases leak page data through attribute selectors.'
+remediation:
+  geral: 'Add integrity and crossorigin="anonymous" to the <link> of every CDN stylesheet with a pinned version, or host the file on your domain.'
+  html: '<link rel="stylesheet" href="https://cdn.example.com/lib@1.2.3/lib.min.css" integrity="sha384-..." crossorigin="anonymous">'

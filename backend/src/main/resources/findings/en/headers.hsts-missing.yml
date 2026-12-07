@@ -1,0 +1,4 @@
+checkId: headers.hsts-missing
+title: 'HSTS header missing'
+description: 'The site does not force the browser to always use HTTPS.'
+impact: 'An attacker on the same network can force the first connection to go unencrypted (SSL stripping) and capture data.'

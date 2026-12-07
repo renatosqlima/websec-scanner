@@ -1,0 +1,6 @@
+checkId: zap.path-traversal
+title: 'Access to files outside the allowed ones (path traversal)'
+description: 'A parameter that names a file accepts paths such as ../ or external addresses, and the application returned a file it should not. The evidence has the URL, the parameter and the test used.'
+impact: 'An attacker can read server files, such as configuration with passwords, or include code from another address.'
+remediation:
+  geral: 'Do not build file paths from user input. Use a list of allowed files or identifiers, normalize the path and check that it stays inside the expected folder.'

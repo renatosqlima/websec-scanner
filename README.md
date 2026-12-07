@@ -1,39 +1,41 @@
 # websec-scanner
 
-Plataforma gratuita (projeto de estudo) que testa a segurança de aplicações web. Você informa a URL e recebe uma **nota de A a F** e um **relatório em português** com o que está errado, por que importa e como corrigir, na tela e em PDF.
+**English** · [Português](README.pt-BR.md)
 
-Pensada para devs, freelancers, agências e pequenas empresas sem equipe de segurança. Os achados seguem as categorias do **OWASP Top 10:2025**.
+A free web application security scanner (a study project). Enter a URL and get an **A to F grade** and a **report** that explains what is wrong, why it matters and how to fix it, on screen and as a PDF. The interface, the findings and the PDF are available in **English** (default) and **Brazilian Portuguese**.
 
-## O que ele verifica
+Built for developers, freelancers, agencies and small businesses without a security team. Findings follow the **OWASP Top 10:2025** categories.
 
-| Tipo | Quem pode rodar | O que testa |
+## What it checks
+
+| Type | Who can run it | What it tests |
 |---|---|---|
-| **Passivo** | qualquer pessoa, em qualquer site público (com limite de uso) | HTTPS e certificado (testssl.sh), cabeçalhos de segurança, cookies, SPF/DMARC/DKIM, CAA e DNSSEC, bibliotecas JS vulneráveis (retire.js), chaves e tokens expostos no código da página, scripts sem SRI e conteúdo misto, lista de bloqueio do Google (Safe Browsing), desempenho e acessibilidade (Lighthouse, fora da nota) |
-| **Ativo** | só com login, em domínio **verificado** | tudo do passivo + Nuclei (CVEs, painéis e arquivos expostos), OWASP ZAP (injeção, XSS e outros, inclusive os endpoints do OpenAPI/Swagger do site) e CORS mal configurado |
-| **Ativo autenticado** | o mesmo, com duas contas de teste | página de um usuário lida sem login ou por outro usuário (IDOR), falhas no JWT do login (`alg: none`, segredo fraco, validade longa) e ZAP logado |
+| **Passive** | anyone, on any public site (rate limited) | HTTPS and certificate (testssl.sh), security headers, cookies, SPF/DMARC/DKIM, CAA and DNSSEC, vulnerable JS libraries (retire.js), keys and tokens exposed in the page code, scripts without SRI and mixed content, Google block list (Safe Browsing), performance and accessibility (Lighthouse, outside the grade) |
+| **Active** | logged-in users only, on a **verified** domain | everything in passive + Nuclei (CVEs, exposed panels and files), OWASP ZAP (injection, XSS and more, including the endpoints in the site's OpenAPI/Swagger spec) and misconfigured CORS |
+| **Authenticated active** | the same, with two test accounts | a user's page read without login or by another user (IDOR), flaws in the login JWT (`alg: none`, weak secret, long validity) and ZAP logged in |
 
-Também tem: histórico de scans, comparação com o scan anterior (achados novos, corrigidos e persistentes), gráfico de evolução da nota, monitoramento semanal e progresso em tempo real.
+It also has: scan history, comparison with the previous scan (new, fixed and persistent findings), a grade trend chart, weekly monitoring and real-time progress.
 
-### Como a nota é calculada
+### How the grade works
 
-A pontuação começa em 100 e cada tipo de problema desconta uma vez: crítico −40, alto −15, médio −5, baixo −1 e informativo 0. A nota é **A** a partir de 90, **B** a partir de 80, **C** a partir de 70, **D** a partir de 60 e **F** abaixo disso.
+The score starts at 100 and each kind of problem counts once: critical −40, high −15, medium −5, low −1 and info 0. The grade is **A** from 90, **B** from 80, **C** from 70, **D** from 60 and **F** below that.
 
-## Segurança da própria ferramenta
+## Safety of the tool itself
 
-Esta ferramenta manda tráfego para sites de terceiros, então ela tem travas:
+This tool sends traffic to third-party sites, so it has guardrails:
 
-- **Scan ativo só em domínio verificado.** O dono prova a posse com um registro DNS TXT em `_websec-verify.<host>` ou com o arquivo `https://<host>/.well-known/websec-verify.txt`. A prova é conferida de novo pelo worker logo antes de cada scan.
-- **Proteção contra SSRF.** O scan nunca alcança endereços internos (loopback, redes privadas, metadados da nuvem etc.) e só usa as portas 80 e 443. Isso vale em cada redirecionamento e também contra DNS rebinding.
-- **Intensidade controlada.** Um scan por worker e 30 minutos no máximo por scan. As ferramentas rodam com limite de requisições e nenhum teste de DoS ou intrusivo.
-- **Credenciais de teste nunca são guardadas.** No scan autenticado, elas viajam cifradas (AES-256-GCM) só até o worker.
+- **Active scans only on verified domains.** The owner proves ownership with a DNS TXT record at `_websec-verify.<host>` or the file `https://<host>/.well-known/websec-verify.txt`. The worker checks the proof again right before every scan.
+- **SSRF protection.** A scan never reaches internal addresses (loopback, private networks, cloud metadata and so on) and only uses ports 80 and 443. This holds on every redirect and against DNS rebinding.
+- **Controlled intensity.** One scan per worker and at most 30 minutes per scan. The tools run rate limited and with no DoS or intrusive tests.
+- **Test credentials are never stored.** In the authenticated scan they travel encrypted (AES-256-GCM) only as far as the worker.
 
-As regras completas estão no [CLAUDE.md](CLAUDE.md).
+The full rules are in [CLAUDE.md](CLAUDE.md) (in Portuguese).
 
-## Arquitetura
+## Architecture
 
 ```
 React (Nginx) ──/api──▶ Spring Boot [api] ──▶ PostgreSQL
-                              │ fila scan.requested
+                              │ scan.requested queue
                               ▼
                           RabbitMQ
                               │
@@ -41,104 +43,105 @@ React (Nginx) ──/api──▶ Spring Boot [api] ──▶ PostgreSQL
                      Spring Boot [worker] ──▶ Nuclei · testssl.sh · retire.js · OWASP ZAP
 ```
 
-- **Backend:** Java 25 e Spring Boot 4 (um só app com os perfis `api` e `worker`), PostgreSQL, Flyway, RabbitMQ e Spring Security (login com GitHub ou Google).
-- **Frontend:** React, TypeScript, Vite, Tailwind, shadcn/ui, TanStack Query e Recharts.
-- **Infra:** Docker Compose e Nginx (HTTPS com Let's Encrypt no deploy).
+- **Backend:** Java 25 and Spring Boot 4 (a single app with the `api` and `worker` profiles), PostgreSQL, Flyway, RabbitMQ and Spring Security (login with GitHub or Google).
+- **Frontend:** React, TypeScript, Vite, Tailwind, shadcn/ui, TanStack Query and Recharts.
+- **Infra:** Docker Compose and Nginx (HTTPS with Let's Encrypt on deploy).
+- **Languages:** the frontend has its own dictionaries (`frontend/src/i18n`) and an EN | PT switch in the header; the API answers in the language of the `Accept-Language` header (or `?lang=`), with English as the default.
 
-## Como rodar
+## Running it
 
-### Pré-requisitos
+### Requirements
 
-- Docker com Docker Compose
-- Para desenvolver: Java 25 e Node.js 24 (versão em `frontend/.nvmrc`)
+- Docker with Docker Compose
+- For development: Java 25 and Node.js 24 (version in `frontend/.nvmrc`)
 
-### 1. Configurar
+### 1. Configure
 
 ```bash
 cp .env.example .env
 ```
 
-Troque pelo menos as senhas `change-me` (gere com `openssl rand -base64 32`). O resto é opcional:
+At least replace the `change-me` passwords (generate them with `openssl rand -base64 32`). The rest is optional:
 
-| Variável | Para que serve | Sem ela |
+| Variable | What it is for | Without it |
 |---|---|---|
-| `GITHUB_CLIENT_ID` / `_SECRET` | login com GitHub | o botão não aparece |
-| `GOOGLE_CLIENT_ID` / `_SECRET` | login com Google | o botão não aparece |
-| `SAFE_BROWSING_API_KEY` | módulo Safe Browsing | o módulo não roda |
-| `PAGESPEED_API_KEY` | módulo Lighthouse | o módulo não roda |
-| `SCAN_CREDENTIALS_KEY` | scan autenticado | o scan autenticado fica desligado |
-| `TURNSTILE_SITE_KEY` / `_SECRET_KEY` | anti-robô nos scans anônimos | o `.env.example` traz as chaves de **teste** da Cloudflare, que não servem para produção |
+| `GITHUB_CLIENT_ID` / `_SECRET` | GitHub login | the button does not show |
+| `GOOGLE_CLIENT_ID` / `_SECRET` | Google login | the button does not show |
+| `SAFE_BROWSING_API_KEY` | Safe Browsing module | the module does not run |
+| `PAGESPEED_API_KEY` | Lighthouse module | the module does not run |
+| `SCAN_CREDENTIALS_KEY` | authenticated scan | the authenticated scan is off |
+| `TURNSTILE_SITE_KEY` / `_SECRET_KEY` | anti-bot check on anonymous scans | `.env.example` has Cloudflare's **test** keys, which must not be used in production |
 
-Sem login configurado, o app funciona só com scans passivos anônimos. As URLs de callback do OAuth estão comentadas no `.env.example`.
+Without login configured, the app only runs anonymous passive scans. The OAuth callback URLs are commented in `.env.example`.
 
-### 2. Subir tudo com Docker
+### 2. Start everything with Docker
 
 ```bash
 docker compose up --build
 ```
 
-Abra <http://localhost>.
+Open <http://localhost>.
 
-### 3. Desenvolvimento local
+### 3. Local development
 
 ```bash
-# dependências
+# dependencies
 docker compose up -d postgres rabbitmq zap
 
-# backend (api + worker no mesmo processo), porta 8080
+# backend (api + worker in the same process), port 8080
 cd backend
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=api,worker
 
-# frontend, em outro terminal: http://localhost:5173
+# frontend, in another terminal: http://localhost:5173
 cd frontend
 npm install
 npm run dev
 ```
 
-Fora do Docker, o testssl.sh e o retire.js podem não estar instalados. Nesse caso, desligue os módulos com `scanner.modules.tls.enabled=false` e `scanner.modules.js-libs.enabled=false`, ou aponte `scanner.tools.testssl` e `scanner.tools.retire` para os executáveis.
+Outside Docker, testssl.sh and retire.js may not be installed. In that case, turn the modules off with `scanner.modules.tls.enabled=false` and `scanner.modules.js-libs.enabled=false`, or point `scanner.tools.testssl` and `scanner.tools.retire` to the executables.
 
-### Primeiro scan
+### First scan
 
-1. Cole a URL na página inicial e rode um **scan passivo**.
-2. Para o **scan ativo**: entre com GitHub ou Google, cadastre o site em **Meus sites** e publique o token por DNS TXT ou pelo arquivo `.well-known`. Depois de verificar, clique em **Rodar scan ativo**.
-3. Para o **scan autenticado**: no cartão do site verificado, abra "Scan ativo autenticado" e informe duas contas **de teste** (nunca contas reais).
+1. Paste the URL on the home page and run a **passive scan**.
+2. For the **active scan**: log in with GitHub or Google, add the site in **My sites** and publish the token with a DNS TXT record or the `.well-known` file. Once verified, click **Run active scan**.
+3. For the **authenticated scan**: on the verified site's card, open "Authenticated active scan" and enter two **test** accounts (never real ones).
 
-## Testes
+## Tests
 
 ```bash
-cd backend && ./mvnw verify            # testes do backend (Testcontainers: precisa do Docker)
+cd backend && ./mvnw verify            # backend tests (Testcontainers: needs Docker)
 cd frontend && npm run lint && npm test
 
-# alvo vulnerável para testes manuais: Juice Shop em http://localhost:3000
+# vulnerable target for manual tests: Juice Shop at http://localhost:3000
 docker compose -f docker-compose.test.yml up -d
 
-# scan ativo completo contra o Juice Shop com as ferramentas reais (~15 min)
+# full active scan against Juice Shop with the real tools (~15 min)
 docker compose -f docker-compose.test.yml --profile it up --build --exit-code-from backend-it
 ```
 
-Depois de mudar a API, rode `npm run generate:api` no frontend para regenerar o cliente.
+After changing the API, run `npm run generate:api` in the frontend to regenerate the client.
 
-## Deploy em uma VPS
+## Deploying to a VPS
 
-1. Aponte o DNS do domínio para a VPS e defina `SITE_DOMAIN=<seu-domínio>` no `.env`.
-2. Instale o bloqueio dos metadados da nuvem: `sudo infra/firewall/block-metadata.sh apply`. Para valer a cada boot, use o `websec-block-metadata.service` da mesma pasta.
-3. Suba a pilha:
+1. Point the domain's DNS to the VPS and set `SITE_DOMAIN=<your-domain>` in `.env`.
+2. Install the cloud metadata block: `sudo infra/firewall/block-metadata.sh apply`. To apply it on every boot, use the `websec-block-metadata.service` in the same folder.
+3. Start the stack:
    ```bash
    docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
    ```
-4. Peça o primeiro certificado com o comando `certbot certonly --webroot` descrito no `docker-compose.prod.yml`. As renovações são automáticas.
+4. Request the first certificate with the `certbot certonly --webroot` command described in `docker-compose.prod.yml`. Renewals are automatic.
 
-Uma VPS de 4 GB aguenta o modo "tudo em um". Com 8 GB, dá para separar a api e o worker em containers diferentes. Só o Nginx (portas 80 e 443) fica exposto à internet.
+A 4 GB VPS handles the "all in one" mode. With 8 GB you can split the api and the worker into separate containers. Only Nginx (ports 80 and 443) is exposed to the internet.
 
-## Estrutura
+## Layout
 
 ```
-backend/    Spring Boot (pacotes por funcionalidade: scan, scanner, target, auth, report...)
-frontend/   React (src/features por funcionalidade; src/api é gerado, não editar)
-infra/      Nginx e firewall
-CLAUDE.md   especificação completa, regras de segurança e roadmap
+backend/    Spring Boot (packages by feature: scan, scanner, target, auth, report, i18n...)
+frontend/   React (src/features by feature; src/i18n has the EN and PT texts; src/api is generated, do not edit)
+infra/      Nginx and firewall
+CLAUDE.md   full specification, safety rules and roadmap (in Portuguese)
 ```
 
-## Aviso
+## Disclaimer
 
-Use o scan ativo **somente em sites seus ou com autorização por escrito**. Testar sistemas de terceiros sem permissão pode ser crime. O projeto não tem fins comerciais, e a API do Safe Browsing só pode ser usada assim. Para uso comercial, ela teria de ser trocada pela Web Risk API.
+Run active scans **only on sites you own or have written permission to test**. Testing third-party systems without permission may be a crime. The project is non-commercial, and the Safe Browsing API may only be used that way. For commercial use it would have to be replaced with the Web Risk API.

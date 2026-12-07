@@ -1,0 +1,4 @@
+checkId: headers.permissions-policy-missing
+title: 'Permissions-Policy not set'
+description: 'The site does not restrict browser features such as camera, microphone and geolocation.'
+impact: 'If a third-party script is compromised, it can ask for access to these features on the site''s behalf.'

@@ -3,6 +3,11 @@
 spring:
   application:
     name: websec-scanner
+  messages:
+    # User-facing texts: messages.properties (English, the default) and messages_pt_BR.properties.
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
   config:
     # Local dev: reads the root .env (never committed). In containers the same keys come as env vars.
     import: optional:file:../.env[.properties]

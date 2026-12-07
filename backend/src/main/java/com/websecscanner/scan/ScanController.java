@@ -13,11 +13,13 @@ import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import com.websecscanner.report.ReportLabels;
 import com.websecscanner.report.ReportPdfRenderer;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -123,12 +125,14 @@ public class ScanController {
         }
         String date = scan.finishedAt() == null ? "" : "-" + scan.finishedAt().toString().substring(0, 10);
         // The host passed the TargetGuard: letters, digits, dots and hyphens only.
-        String filename = "relatorio-" + scan.host() + date + ".pdf";
+        // The language comes from ?lang= or Accept-Language, like the texts ScanService already filled in.
+        ReportLabels labels = ReportLabels.of(LocaleContextHolder.getLocale());
+        String filename = labels.filePrefix() + scan.host() + date + ".pdf";
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
                 .cacheControl(CacheControl.noStore())
-                .body(pdf.render(scan));
+                .body(pdf.render(scan, labels));
     }
 
     /**

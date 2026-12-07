@@ -1,0 +1,7 @@
+checkId: content.script-without-sri
+title: 'Third-party script without Subresource Integrity'
+description: 'The page loads JavaScript from a third-party domain (such as a CDN) without the integrity attribute, so the browser runs whatever that server delivers without checking that the file is the expected one. The evidence lists the scripts.'
+impact: 'If the CDN or third-party domain is breached or swaps the file, the attacker''s code runs on your site with access to everything the visitor sees and types, including passwords and payment details.'
+remediation:
+  geral: 'Add integrity (the file hash) and crossorigin="anonymous" to every CDN script with a pinned version, or host the file on your own domain. Generate the hash with: openssl dgst -sha384 -binary file.js | openssl base64 -A'
+  html: '<script src="https://cdn.example.com/lib@1.2.3/lib.min.js" integrity="sha384-..." crossorigin="anonymous"></script>'

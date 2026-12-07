@@ -87,7 +87,7 @@ public class PageSpeedModule implements ScannerModule {
         for (String category : List.of("PERFORMANCE", "ACCESSIBILITY", "BEST_PRACTICES", "SEO")) {
             query.append("&category=").append(category);
         }
-        query.append("&strategy=MOBILE&locale=pt-BR");
+        query.append("&strategy=MOBILE&locale=en");
         return URI.create(endpoint + "?" + query);
     }
 }

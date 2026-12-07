@@ -1,0 +1,9 @@
+checkId: dns.caa-missing
+title: 'Domain without a CAA record'
+description: 'Neither the host nor the domains above it have a DNS CAA record, which says which certificate authorities may issue certificates for the domain. The evidence shows the names queried.'
+impact: 'Any certificate authority can issue a certificate for your domain. If one of them is tricked or breached, an attacker can get a valid certificate to impersonate the site.'
+remediation:
+  geral: 'Create a CAA record in the domain''s DNS for each authority you use (for example, Let''s Encrypt) and, if you like, an iodef record to be told about refused requests.'
+  dns: |
+    example.com.  CAA  0 issue "letsencrypt.org"
+    example.com.  CAA  0 iodef "mailto:security@example.com"

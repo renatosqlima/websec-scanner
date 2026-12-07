@@ -1,0 +1,6 @@
+checkId: email.spf-neutral
+title: 'SPF without a policy for unauthorized servers'
+description: 'The SPF record ends in "?all" or has no "all" mechanism, so it does not say what to do with emails from servers outside the list.'
+impact: 'Providers treat those emails as neutral, and fake messages using your domain may be delivered.'
+remediation:
+  dns: 'End the record with "~all" or "-all": "v=spf1 include:_spf.google.com ~all"'

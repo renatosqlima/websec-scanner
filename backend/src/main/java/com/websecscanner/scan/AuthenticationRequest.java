@@ -18,29 +18,29 @@ import java.util.List;
  *     {@code authentication.token}); empty means the session is in the cookies
  */
 public record AuthenticationRequest(
-        @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull(message = "Informe o tipo de login.")
+        @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull(message = "{validation.loginType.required}")
         ScanCredentials.LoginType loginType,
         @Schema(requiredMode = RequiredMode.REQUIRED)
-        @NotBlank(message = "Informe a URL de login.") @Size(max = 2048, message = "A URL de login é longa demais.")
+        @NotBlank(message = "{validation.loginUrl.required}") @Size(max = 2048, message = "{validation.loginUrl.tooLong}")
         String loginUrl,
         @Schema(requiredMode = RequiredMode.REQUIRED)
-        @NotBlank(message = "Informe o nome do campo de usuário.") @Size(max = 100, message = "Nome de campo longo demais.")
+        @NotBlank(message = "{validation.usernameField.required}") @Size(max = 100, message = "{validation.field.tooLong}")
         String usernameField,
         @Schema(requiredMode = RequiredMode.REQUIRED)
-        @NotBlank(message = "Informe o nome do campo de senha.") @Size(max = 100, message = "Nome de campo longo demais.")
+        @NotBlank(message = "{validation.passwordField.required}") @Size(max = 100, message = "{validation.field.tooLong}")
         String passwordField,
-        @Size(max = 200, message = "Caminho do token longo demais.") String tokenPath,
-        @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull(message = "Informe a conta A.") @Valid Account accountA,
-        @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull(message = "Informe a conta B.") @Valid Account accountB,
+        @Size(max = 200, message = "{validation.tokenPath.tooLong}") String tokenPath,
+        @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull(message = "{validation.accountA.required}") @Valid Account accountA,
+        @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull(message = "{validation.accountB.required}") @Valid Account accountB,
         @Schema(requiredMode = RequiredMode.REQUIRED, description = "Páginas da conta A (mesmo host do scan), até 20")
-        @NotEmpty(message = "Informe ao menos uma página da conta A.") @Size(max = 20, message = "Informe no máximo 20 páginas.")
-        List<@NotBlank(message = "URL vazia.") @Size(max = 2048, message = "Uma das URLs é longa demais.") String> urls) {
+        @NotEmpty(message = "{validation.pages.required}") @Size(max = 20, message = "{validation.pages.max}")
+        List<@NotBlank(message = "{validation.page.blank}") @Size(max = 2048, message = "{validation.page.tooLong}") String> urls) {
 
     public record Account(
             @Schema(requiredMode = RequiredMode.REQUIRED)
-            @NotBlank(message = "Informe o usuário.") @Size(max = 320, message = "Usuário longo demais.") String username,
+            @NotBlank(message = "{validation.username.required}") @Size(max = 320, message = "{validation.username.tooLong}") String username,
             @Schema(requiredMode = RequiredMode.REQUIRED)
-            @NotBlank(message = "Informe a senha.") @Size(max = 1024, message = "Senha longa demais.") String password) {
+            @NotBlank(message = "{validation.password.required}") @Size(max = 1024, message = "{validation.password.tooLong}") String password) {
 
         @Override
         public String toString() {

@@ -169,7 +169,15 @@ class ScanFlowIntegrationTest {
     }
 
     private MvcTestResult postFrom(String remoteAddr, String json) {
-        return mvc.post().uri("/api/scans").contentType(MediaType.APPLICATION_JSON).content(json)
+        return postFrom(remoteAddr, json, null);
+    }
+
+    private MvcTestResult postFrom(String remoteAddr, String json, String language) {
+        var builder = mvc.post().uri("/api/scans").contentType(MediaType.APPLICATION_JSON).content(json);
+        if (language != null) {
+            builder = builder.header("Accept-Language", language);
+        }
+        return builder
                 .with(csrf())
                 .with(request -> {
                     request.setRemoteAddr(remoteAddr);
@@ -217,7 +225,13 @@ class ScanFlowIntegrationTest {
         body.extractingPath("$.grade").isEqualTo("B");
         body.extractingPath("$.findings.length()").isEqualTo(2);
         body.extractingPath("$.findings[?(@.checkId=='headers.hsts-missing')].title").asArray()
+                .containsExactly("HSTS header missing");
+        assertThat(mvc.get().uri("/api/scans/{id}", id).header("Accept-Language", "pt-BR,pt;q=0.9")).hasStatusOk()
+                .bodyJson().extractingPath("$.findings[?(@.checkId=='headers.hsts-missing')].title").asArray()
                 .containsExactly("Cabeçalho HSTS ausente");
+        assertThat(mvc.get().uri("/api/scans/{id}?lang=pt-BR", id)).hasStatusOk()
+                .bodyJson().extractingPath("$.findings[?(@.checkId=='headers.hsts-missing')].impact").asArray()
+                .containsExactly("Um atacante na mesma rede pode forçar a primeira conexão sem criptografia (SSL stripping) e capturar dados.");
         body.extractingPath("$.findings[?(@.checkId=='headers.hsts-missing')].owaspCategory").asArray()
                 .containsExactly("A02:2025");
         body.extractingPath("$.expiresAt").isNotNull();
@@ -317,10 +331,14 @@ class ScanFlowIntegrationTest {
     }
 
     @Test
-    void rejectsInternalTargetWithProblemDetailInPortuguese() {
+    void rejectsInternalTargetWithProblemDetailInTheRequestLanguage() {
         var body = assertThat(post("{\"url\":\"https://interno.exemplo.com/\"}")).hasStatus(422).bodyJson();
         body.extractingPath("$.reason").isEqualTo("BLOCKED_ADDRESS");
-        body.extractingPath("$.detail").asString().contains("endereço interno");
+        body.extractingPath("$.detail").asString().contains("internal or reserved address");
+        var pt = assertThat(postFrom("198.51.99.1", withToken("{\"url\":\"https://interno.exemplo.com/\"}"), "pt-BR"))
+                .hasStatus(422).bodyJson();
+        pt.extractingPath("$.reason").isEqualTo("BLOCKED_ADDRESS");
+        pt.extractingPath("$.detail").asString().contains("endereço interno");
     }
 
     @Test
@@ -331,13 +349,17 @@ class ScanFlowIntegrationTest {
     @Test
     void rejectsBlankUrl() {
         var body = assertThat(post("{\"url\":\" \"}")).hasStatus(400).bodyJson();
-        body.extractingPath("$.errors.url").isEqualTo("Informe a URL.");
+        body.extractingPath("$.errors.url").isEqualTo("Enter the URL.");
+        assertThat(postFrom("198.51.99.2", withToken("{\"url\":\" \"}"), "pt")).hasStatus(400).bodyJson()
+                .extractingPath("$.errors.url").isEqualTo("Informe a URL.");
     }
 
     @Test
-    void rejectsMalformedJsonInPortuguese() {
+    void rejectsMalformedJsonInTheRequestLanguage() {
         var body = assertThat(post("{not json")).hasStatus(400).bodyJson();
-        body.extractingPath("$.title").isEqualTo("Requisição inválida");
+        body.extractingPath("$.title").isEqualTo("Invalid request");
+        assertThat(postFrom("198.51.99.3", "{not json", "pt-BR")).hasStatus(400).bodyJson()
+                .extractingPath("$.title").isEqualTo("Requisição inválida");
     }
 
     @Test
@@ -349,7 +371,7 @@ class ScanFlowIntegrationTest {
         MvcTestResult limited = postFrom("203.0.113.7", body);
         assertThat(limited).hasStatus(429);
         assertThat(limited).headers().containsHeader("Retry-After");
-        assertThat(limited).bodyJson().extractingPath("$.detail").asString().contains("limite de scans");
+        assertThat(limited).bodyJson().extractingPath("$.detail").asString().contains("scan limit");
         // Another client is not affected; IPv6 counts per /64.
         assertThat(postFrom("203.0.113.8", body)).hasStatus(422);
         assertThat(postFrom("2001:db8:1:2::1", body)).hasStatus(422);
@@ -361,7 +383,7 @@ class ScanFlowIntegrationTest {
     void requiresAValidTurnstileToken() {
         var missing = assertThat(postFrom("203.0.113.20", "{\"url\":\"https://exemplo.com/\"}")).hasStatus(400).bodyJson();
         missing.extractingPath("$.reason").isEqualTo("TURNSTILE_FAILED");
-        missing.extractingPath("$.detail").asString().contains("robô");
+        missing.extractingPath("$.detail").asString().contains("robot");
         assertThat(postFrom("203.0.113.21", "{\"url\":\"https://exemplo.com/\",\"turnstileToken\":\"forjado\"}"))
                 .hasStatus(400);
     }

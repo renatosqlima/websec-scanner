@@ -1,0 +1,6 @@
+checkId: nuclei.technology
+title: 'Technologies identified'
+description: 'The technologies and versions Nuclei could identify on the site. This is not a problem in itself.'
+impact: 'Knowing the technologies and versions helps an attacker choose which known flaws to try. Use the list to check that everything is up to date.'
+remediation:
+  geral: 'Keep every technology on the list up to date and, where possible, hide versions in headers and error pages.'

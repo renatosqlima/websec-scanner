@@ -1,0 +1,6 @@
+checkId: tls.tls13-not-offered
+title: 'TLS 1.3 not offered'
+description: 'The server does not accept TLS 1.3, the latest and most secure version of the protocol.'
+impact: 'Slightly slower connections without the extra protections of TLS 1.3. It is not a flaw in itself if TLS 1.2 is well configured.'
+remediation:
+  nginx: 'ssl_protocols TLSv1.2 TLSv1.3;  # needs OpenSSL 1.1.1 or newer'

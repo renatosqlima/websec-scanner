@@ -43,9 +43,10 @@ public class ReportPdfRenderer {
         this.views = new ReportViewFactory(clock, zone);
     }
 
-    public byte[] render(ScanResponse scan) {
-        Context context = new Context();
-        context.setVariable("report", views.create(scan));
+    /** Renders in the language of {@code labels}; the scan's texts must already be in it. */
+    public byte[] render(ScanResponse scan, ReportLabels labels) {
+        Context context = new Context(labels.locale());
+        context.setVariable("report", views.create(scan, labels));
         String html = engine.process("report", context);
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();

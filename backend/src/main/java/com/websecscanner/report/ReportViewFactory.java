@@ -1,7 +1,6 @@
 package com.websecscanner.report;
 
 import com.websecscanner.finding.Severity;
-import com.websecscanner.scan.FindingChange;
 import com.websecscanner.scan.FindingResponse;
 import com.websecscanner.scan.ScanComparison;
 import com.websecscanner.scan.ScanResponse;
@@ -11,7 +10,6 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -23,79 +21,98 @@ final class ReportViewFactory {
     static final int MAX_EVIDENCE_CHARS = 1500;
 
     private static final JsonMapper JSON = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
-    private static final Map<FindingChange, String> CHANGE = Map.of(
-            FindingChange.NEW, "Novo",
-            FindingChange.PERSISTENT, "Persistente");
-
     private final Clock clock;
-    private final DateTimeFormatter dateTime;
+    private final ZoneId zone;
 
     ReportViewFactory(Clock clock, ZoneId zone) {
         this.clock = clock;
-        this.dateTime = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm", Locale.of("pt", "BR")).withZone(zone);
+        this.zone = zone;
     }
 
-    ReportView create(ScanResponse scan) {
-        List<ReportView.SeverityCount> counts = new ArrayList<>();
-        List<ReportView.Group> groups = new ArrayList<>();
-        for (Severity severity : Severity.values()) {
-            List<ReportView.Item> items = scan.findings().stream()
-                    .filter(f -> f.severity() == severity)
-                    .map(this::item)
-                    .toList();
-            counts.add(new ReportView.SeverityCount(severity.name(), ReportLabels.SEVERITY.get(severity), items.size()));
-            if (!items.isEmpty()) {
-                groups.add(new ReportView.Group(severity.name(),
-                        "Severidade " + ReportLabels.SEVERITY.get(severity).toLowerCase(Locale.ROOT), items));
+    /** The scan's texts (findings, module errors) must already be in the language of {@code labels}. */
+    ReportView create(ScanResponse scan, ReportLabels labels) {
+        return new Builder(labels, labels.dateTimeFormatter().withZone(zone)).create(scan);
+    }
+
+    private final class Builder {
+
+        private final ReportLabels labels;
+        private final DateTimeFormatter dateTime;
+
+        Builder(ReportLabels labels, DateTimeFormatter dateTime) {
+            this.labels = labels;
+            this.dateTime = dateTime;
+        }
+
+        ReportView create(ScanResponse scan) {
+            List<ReportView.SeverityCount> counts = new ArrayList<>();
+            List<ReportView.Group> groups = new ArrayList<>();
+            for (Severity severity : Severity.values()) {
+                List<ReportView.Item> items = scan.findings().stream()
+                        .filter(f -> f.severity() == severity)
+                        .map(this::item)
+                        .toList();
+                counts.add(new ReportView.SeverityCount(severity.name(), labels.severity().get(severity), items.size()));
+                if (!items.isEmpty()) {
+                    groups.add(new ReportView.Group(severity.name(), labels.severityGroup(severity), items));
+                }
             }
+            List<ReportView.ModuleError> errors = scan.moduleErrors().entrySet().stream()
+                    .map(e -> new ReportView.ModuleError(labels.module().getOrDefault(e.getKey(), e.getKey()), e.getValue()))
+                    .toList();
+            return new ReportView(
+                    labels.text(),
+                    scan.host(),
+                    scan.url(),
+                    labels.scanType().getOrDefault(scan.type().name(), "Scan"),
+                    labels.score(scan.score() == null ? 0 : scan.score()),
+                    scan.grade() == null ? "?" : scan.grade(),
+                    scan.grade() == null ? "grade-unknown" : "grade-" + scan.grade(),
+                    scan.score() == null ? 0 : scan.score(),
+                    format(scan.finishedAt()),
+                    format(clock.instant()),
+                    counts,
+                    errors,
+                    comparison(scan.comparison()),
+                    scan.findings().size(),
+                    groups);
         }
-        List<ReportView.ModuleError> errors = scan.moduleErrors().entrySet().stream()
-                .map(e -> new ReportView.ModuleError(ReportLabels.MODULE.getOrDefault(e.getKey(), e.getKey()), e.getValue()))
-                .toList();
-        return new ReportView(
-                scan.host(),
-                scan.url(),
-                ReportLabels.SCAN_TYPE.getOrDefault(scan.type().name(), "Scan"),
-                scan.grade() == null ? "?" : scan.grade(),
-                scan.grade() == null ? "grade-unknown" : "grade-" + scan.grade(),
-                scan.score() == null ? 0 : scan.score(),
-                format(scan.finishedAt()),
-                format(clock.instant()),
-                counts,
-                errors,
-                comparison(scan.comparison()),
-                scan.findings().size(),
-                groups);
-    }
 
-    private ReportView.Comparison comparison(ScanComparison c) {
-        if (c == null) {
-            return null;
+        private ReportView.Comparison comparison(ScanComparison c) {
+            if (c == null) {
+                return null;
+            }
+            List<String> skipped = c.skippedModules().stream().map(m -> labels.module().getOrDefault(m, m)).toList();
+            return new ReportView.Comparison(
+                    labels.comparisonSummary(format(c.previousFinishedAt()), c.previousGrade(), c.previousScore(),
+                            c.newCount(), c.fixed().size(), c.persistentCount()),
+                    c.fixed().stream().map(f -> subject(f) == null ? f.title() : f.title() + " (" + subject(f) + ")").toList(),
+                    skipped.isEmpty() ? null : labels.skipped(skipped));
         }
-        return new ReportView.Comparison(format(c.previousFinishedAt()), c.previousGrade(), c.previousScore(),
-                c.newCount(), c.fixed().size(), c.persistentCount(),
-                c.fixed().stream().map(f -> subject(f) == null ? f.title() : f.title() + " (" + subject(f) + ")").toList(),
-                c.skippedModules().stream().map(m -> ReportLabels.MODULE.getOrDefault(m, m)).toList());
-    }
 
-    private ReportView.Item item(FindingResponse f) {
-        List<ReportView.Remediation> remediation = f.remediation().entrySet().stream()
-                .map(e -> new ReportView.Remediation(ReportLabels.REMEDIATION.getOrDefault(e.getKey(), e.getKey()), e.getValue()))
-                .toList();
-        return new ReportView.Item(
-                f.title(),
-                f.severity().name(),
-                ReportLabels.SEVERITY.get(f.severity()),
-                ReportLabels.owasp(f.owaspCategory()),
-                ReportLabels.MODULE.getOrDefault(f.module(), f.module()),
-                f.checkId(),
-                subject(f),
-                f.change() == null ? null : CHANGE.get(f.change()),
-                f.description(),
-                f.impact(),
-                remediation,
-                evidence(f.evidence()),
-                f.references());
+        private ReportView.Item item(FindingResponse f) {
+            List<ReportView.Remediation> remediation = f.remediation().entrySet().stream()
+                    .map(e -> new ReportView.Remediation(labels.remediation().getOrDefault(e.getKey(), e.getKey()), e.getValue()))
+                    .toList();
+            return new ReportView.Item(
+                    f.title(),
+                    f.severity().name(),
+                    labels.severity().get(f.severity()),
+                    labels.owaspLabel(f.owaspCategory()),
+                    labels.module().getOrDefault(f.module(), f.module()),
+                    f.checkId(),
+                    subject(f),
+                    f.change() == null ? null : labels.change().get(f.change()),
+                    f.description(),
+                    f.impact(),
+                    remediation,
+                    evidence(f.evidence()),
+                    f.references());
+        }
+
+        private String format(Instant instant) {
+            return instant == null ? "" : dateTime.format(instant);
+        }
     }
 
     /** Which occurrence this is, when a check repeats; mirrors evidenceSubject in FindingItem.tsx. */
@@ -117,9 +134,5 @@ final class ReportViewFactory {
         }
         String text = JSON.writeValueAsString(evidence);
         return text.length() <= MAX_EVIDENCE_CHARS ? text : text.substring(0, MAX_EVIDENCE_CHARS) + "\n…";
-    }
-
-    private String format(Instant instant) {
-        return instant == null ? "" : dateTime.format(instant);
     }
 }

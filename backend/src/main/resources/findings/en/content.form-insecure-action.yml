@@ -1,0 +1,7 @@
+checkId: content.form-insecure-action
+title: 'Form sends data over HTTP'
+description: 'A form on the page, served over HTTPS, sends its data to an http:// address. The evidence lists the destinations.'
+impact: 'What the visitor fills in travels unencrypted and can be read or changed by anyone on the same network.'
+remediation:
+  geral: 'Use https:// (or a relative path) in the form''s action attribute.'
+  html: '<form action="https://www.example.com/search" method="post">'

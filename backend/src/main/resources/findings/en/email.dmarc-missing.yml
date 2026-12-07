@@ -1,0 +1,6 @@
+checkId: email.dmarc-missing
+title: 'DMARC record missing'
+description: 'There is no TXT record at "_dmarc" for the domain, so providers do not know what to do with emails that fail SPF and DKIM.'
+impact: 'Fake emails with your domain in the visible sender can reach the inbox, and you get no reports of spoofing attempts. Gmail and Yahoo require DMARC from bulk senders.'
+remediation:
+  dns: '_dmarc.example.com. TXT "v=DMARC1; p=none; rua=mailto:dmarc@example.com"  (start with p=none, follow the reports, then move up to quarantine or reject)'

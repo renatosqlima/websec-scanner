@@ -210,7 +210,10 @@ class ScanIsolationIntegrationTest {
 
         MvcTestResult pdf = mvc.get().uri("/api/scans/{id}/report.pdf", own).with(alice).exchange();
         assertThat(pdf).hasStatusOk().hasContentType("application/pdf");
-        assertThat(pdf.getResponse().getHeader("Content-Disposition")).contains("relatorio-" + host);
+        assertThat(pdf.getResponse().getHeader("Content-Disposition")).contains("report-" + host);
+        MvcTestResult pt = mvc.get().uri("/api/scans/{id}/report.pdf?lang=pt-BR", own).with(alice).exchange();
+        assertThat(pt).hasStatusOk();
+        assertThat(pt.getResponse().getHeader("Content-Disposition")).contains("relatorio-" + host);
         assertThat(new String(pdf.getResponse().getContentAsByteArray(), 0, 5)).isEqualTo("%PDF-");
 
         assertThat(mvc.get().uri("/api/scans/{id}/report.pdf", own).with(bob)).hasStatus(404);
@@ -223,7 +226,7 @@ class ScanIsolationIntegrationTest {
         String id = createScan(alice, "https://pendente.exemplo.com/");
 
         assertThat(mvc.get().uri("/api/scans/{id}/report.pdf", id).with(alice)).hasStatus(409).bodyJson()
-                .extractingPath("$.title").isEqualTo("Relatório indisponível");
+                .extractingPath("$.title").isEqualTo("Report unavailable");
     }
 
     @Test

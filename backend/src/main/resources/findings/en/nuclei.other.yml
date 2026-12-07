@@ -1,0 +1,6 @@
+checkId: nuclei.other
+title: 'Other problem detected by Nuclei'
+description: 'Nuclei confirmed a problem that does not fit the other categories. The evidence has the check name and where it was confirmed.'
+impact: 'It depends on the check; see the description and references in the evidence.'
+remediation:
+  geral: 'Follow the check''s references to fix it and confirm with a new scan.'

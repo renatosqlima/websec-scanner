@@ -1,5 +1,6 @@
 package com.websecscanner.scanner.access;
 
+import com.websecscanner.i18n.I18n;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -85,10 +86,10 @@ public class CredentialsSealer {
         }
     }
 
-    /** The credentials, or a pt-BR reason that can be shown to the user. */
+    /** The credentials, or a reason that can be shown to the user (a module error code, see I18n.code). */
     public ScanCredentials open(UUID scanId, String sealed) throws SealException {
         if (key == null) {
-            throw new SealException("O worker não tem a chave para abrir as credenciais (SCAN_CREDENTIALS_KEY).");
+            throw new SealException(I18n.code("module.error.seal.noKey"));
         }
         Payload payload;
         try {
@@ -100,10 +101,10 @@ public class CredentialsSealer {
             payload = JSON.readValue(plain, Payload.class);
             java.util.Arrays.fill(plain, (byte) 0);
         } catch (GeneralSecurityException | IllegalArgumentException | tools.jackson.core.JacksonException e) {
-            throw new SealException("Não foi possível abrir as credenciais do scan.");
+            throw new SealException(I18n.code("module.error.seal.invalid"));
         }
         if (clock.instant().isAfter(payload.expiresAt())) {
-            throw new SealException("As credenciais expiraram antes de o scan começar. Rode o scan autenticado de novo.");
+            throw new SealException(I18n.code("module.error.seal.expired"));
         }
         return payload.credentials();
     }

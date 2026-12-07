@@ -1,0 +1,6 @@
+checkId: nuclei.exposed-panel
+title: 'Admin panel exposed'
+description: 'An admin or login panel of a well-known system is reachable from the internet.'
+impact: 'Exposed panels attract brute-force and default-password attacks and, if the software is outdated, exploitation of known flaws.'
+remediation:
+  geral: 'Restrict access to the panel with a VPN, an IP allow list or extra authentication (SSO, 2FA). If it is not needed, turn it off.'

@@ -49,10 +49,10 @@ public class TargetService {
         String raw = input.trim();
         String host = guard.validate(raw.contains("://") ? raw : "https://" + raw).host();
         if (targets.findByOwnerIdAndHost(ownerId, host).isPresent()) {
-            throw new TargetConflictException("Você já cadastrou " + host + ".");
+            throw new TargetConflictException("error.conflict.duplicate", host);
         }
         if (targets.countByOwnerId(ownerId) >= MAX_TARGETS_PER_USER) {
-            throw new TargetConflictException("Limite de " + MAX_TARGETS_PER_USER + " sites por conta atingido.");
+            throw new TargetConflictException("error.conflict.limit", MAX_TARGETS_PER_USER);
         }
         return TargetResponse.from(targets.save(new Target(ownerId, host, clock.instant())));
     }
@@ -76,7 +76,7 @@ public class TargetService {
         if (type == null) {
             target.disableMonitoring();
         } else if (!target.isVerified()) {
-            throw new TargetConflictException("Verifique o site antes de ligar o monitoramento.");
+            throw new TargetConflictException("error.conflict.unverified");
         } else if (type != target.getMonitorType()) {
             target.enableMonitoring(type, clock.instant());
         }

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { CreateScanRequest } from '@/api/generated/model'
+import type { Messages } from '@/i18n'
 
 /** "/conta/pedidos/1" becomes https://<host>/conta/pedidos/1; full URLs stay as they are. */
 export function resolveUrl(value: string, host: string): string {
@@ -16,30 +17,29 @@ function onHost(value: string, host: string): boolean {
   }
 }
 
-const required = (message: string, max: number) =>
-  z.string().trim().min(1, message).max(max, 'Valor longo demais.')
-
-// Passwords are sent as typed (no trim): spaces may be part of them.
-const password = z.string().min(1, 'Informe a senha.').max(1024, 'Senha longa demais.')
-
 /**
  * The server checks everything again (same host and port, ACTIVE only, two different accounts);
  * this only catches mistakes before the request.
  */
-export function authScanSchema(host: string) {
-  const sameHost = `Use uma URL de ${host} ou um caminho começando com /.`
+export function authScanSchema(t: Messages, host: string) {
+  const e = t.authScan.errors
+  const required = (message: string, max: number) =>
+    z.string().trim().min(1, message).max(max, e.tooLong)
+  // Passwords are sent as typed (no trim): spaces may be part of them.
+  const password = z.string().min(1, e.password).max(1024, e.passwordTooLong)
+  const sameHost = e.sameHost(host)
   return z
     .object({
       loginType: z.enum(['JSON', 'FORM']),
-      loginUrl: required('Informe a URL de login.', 2048)
+      loginUrl: required(e.loginUrl, 2048)
         .transform((v) => resolveUrl(v, host))
         .refine((v) => onHost(v, host), sameHost),
-      usernameField: required('Informe o nome do campo.', 100),
-      passwordField: required('Informe o nome do campo.', 100),
-      tokenPath: z.string().trim().max(200, 'Caminho longo demais.'),
-      usernameA: required('Informe o usuário.', 320),
+      usernameField: required(e.field, 100),
+      passwordField: required(e.field, 100),
+      tokenPath: z.string().trim().max(200, e.pathTooLong),
+      usernameA: required(e.username, 320),
       passwordA: password,
-      usernameB: required('Informe o usuário.', 320),
+      usernameB: required(e.username, 320),
       passwordB: password,
       urls: z
         .string()
@@ -50,13 +50,13 @@ export function authScanSchema(host: string) {
             .filter(Boolean)
             .map((line) => resolveUrl(line, host)),
         )
-        .refine((list) => list.length > 0, 'Informe ao menos uma página da conta A.')
-        .refine((list) => list.length <= 20, 'Informe no máximo 20 páginas.')
+        .refine((list) => list.length > 0, e.pagesMin)
+        .refine((list) => list.length <= 20, e.pagesMax)
         .refine((list) => list.every((u) => onHost(u, host)), sameHost),
     })
     .refine((v) => v.usernameA.toLowerCase() !== v.usernameB.toLowerCase(), {
       path: ['usernameB'],
-      message: 'Use uma conta diferente da conta A.',
+      message: e.sameAccount,
     })
 }
 

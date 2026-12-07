@@ -1,5 +1,6 @@
 package com.websecscanner.scan;
 
+import com.websecscanner.i18n.I18n;
 import com.websecscanner.finding.Finding;
 import com.websecscanner.finding.FindingCatalog;
 import com.websecscanner.finding.FindingRepository;
@@ -38,8 +39,8 @@ public class ScanWorker {
         GAVE_UP
     }
 
-    static final String UNREACHABLE_MESSAGE = "Não foi possível acessar o site para analisá-lo.";
-    static final String GAVE_UP_MESSAGE = "Não foi possível concluir o scan depois de várias tentativas.";
+    static final String UNREACHABLE_MESSAGE = I18n.code("module.error.unreachable");
+    static final String GAVE_UP_MESSAGE = I18n.code("module.error.gaveUp");
 
     private final ScanRepository scans;
     private final FindingRepository findings;
@@ -174,7 +175,7 @@ public class ScanWorker {
             return null;
         }
         if (sealed == null) {
-            return AuthContext.failed("As credenciais do scan autenticado não chegaram ao worker.");
+            return AuthContext.failed(I18n.code("module.error.credentialsMissing"));
         }
         try {
             return AuthContext.of(sealer.open(scan.getId(), sealed));

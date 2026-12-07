@@ -1,0 +1,6 @@
+checkId: headers.server-version-exposed
+title: 'Software version exposed in the headers'
+description: 'Headers such as Server or X-Powered-By reveal the software and version used on the server.'
+impact: 'It makes it easier for an attacker to find known flaws of that exact version.'
+remediation:
+  php: 'expose_php = Off  # in php.ini'

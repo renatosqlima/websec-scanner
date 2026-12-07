@@ -1,0 +1,7 @@
+checkId: email.spf-missing
+title: 'SPF record missing'
+description: 'The domain does not publish an SPF record saying which servers may send email on its behalf.'
+impact: 'Anyone can send fake emails using your domain as the sender (phishing), and your legitimate emails are more likely to land in spam.'
+remediation:
+  dns: 'example.com. TXT "v=spf1 include:_spf.google.com ~all"  (replace the include with your email provider''s)'
+  sem-email: 'If the domain sends no email, publish: example.com. TXT "v=spf1 -all"'

@@ -1,0 +1,6 @@
+checkId: zap.other
+title: 'Other problem detected by ZAP'
+description: 'ZAP found a medium or high risk problem that does not fit the other categories, such as an information leak or permissive CORS. The evidence has the test name and where it was confirmed.'
+impact: 'It depends on the test; see the name and the URL in the evidence.'
+remediation:
+  geral: 'Look up the test name in the ZAP documentation (link below) for the recommended fix and confirm with a new scan.'

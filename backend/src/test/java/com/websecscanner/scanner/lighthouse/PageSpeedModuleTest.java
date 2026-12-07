@@ -59,7 +59,7 @@ class PageSpeedModuleTest {
         assertThat(module.scan(context("https://example.com/"))).singleElement()
                 .extracting(f -> f.checkId()).isEqualTo("lighthouse.scores");
         assertThat(query.get()).isEqualTo("url=https%3A%2F%2Fexample.com%2F&category=PERFORMANCE&category=ACCESSIBILITY"
-                + "&category=BEST_PRACTICES&category=SEO&strategy=MOBILE&locale=pt-BR");
+                + "&category=BEST_PRACTICES&category=SEO&strategy=MOBILE&locale=en");
         assertThat(key.get()).isEqualTo("psi-key");
     }
 

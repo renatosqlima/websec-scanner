@@ -17,6 +17,8 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import com.websecscanner.i18n.I18n;
+import com.websecscanner.i18n.WebLocaleResolver;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -29,6 +31,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class SecurityConfig {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
+    /** Security errors happen before the DispatcherServlet resolves the language. */
+    private static final WebLocaleResolver LOCALES = new WebLocaleResolver();
 
     @Bean
     OAuthClients oauthClients(AuthProperties properties) {
@@ -36,7 +40,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, OAuthClients clients, UserAccounts accounts) {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http, OAuthClients clients, UserAccounts accounts, I18n i18n) {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/error").permitAll()
@@ -53,11 +58,13 @@ public class SecurityConfig {
                         .sessionFixation(fixation -> fixation.changeSessionId()))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, e) ->
-                                problem(response, HttpStatus.UNAUTHORIZED, "Login necessário",
-                                        "Entre com sua conta para continuar."))
+                                problem(response, HttpStatus.UNAUTHORIZED,
+                                        i18n.get(LOCALES.resolveLocale(request), "title.loginRequired"),
+                                        i18n.get(LOCALES.resolveLocale(request), "error.loginRequired")))
                         .accessDeniedHandler((request, response, e) ->
-                                problem(response, HttpStatus.FORBIDDEN, "Acesso negado",
-                                        "Sua sessão expirou ou a página está desatualizada. Recarregue e tente de novo.")))
+                                problem(response, HttpStatus.FORBIDDEN,
+                                        i18n.get(LOCALES.resolveLocale(request), "title.accessDenied"),
+                                        i18n.get(LOCALES.resolveLocale(request), "error.accessDenied"))))
                 .logout(logout -> logout
                         .logoutUrl("/api/auth/logout")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))

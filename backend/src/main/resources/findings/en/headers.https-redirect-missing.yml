@@ -1,0 +1,6 @@
+checkId: headers.https-redirect-missing
+title: 'HTTP does not redirect to HTTPS'
+description: 'The site has HTTPS, but whoever opens it over http:// gets the page unencrypted instead of being redirected.'
+impact: 'Old links and addresses typed without https:// open the insecure version, which an attacker on the network can read and change.'
+remediation:
+  nginx: 'server { listen 80; server_name example.com; return 301 https://$host$request_uri; }'

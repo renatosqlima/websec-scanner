@@ -1,3 +1,5 @@
+import { getLocale } from '@/i18n/locale'
+
 /**
  * Fetch used by the orval-generated client. Same-origin requests only (the API is behind /api),
  * cookies included, and any non-2xx answer becomes an ApiError carrying the RFC 9457 body.
@@ -36,6 +38,8 @@ function readCookie(name: string): string | undefined {
 export async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers)
   headers.set('Accept', 'application/json, application/problem+json')
+  // Texts of findings and errors come back in the interface language.
+  headers.set('Accept-Language', getLocale())
   // CSRF (Spring CookieCsrfTokenRepository); harmless before login exists.
   const xsrf = readCookie('XSRF-TOKEN')
   if (xsrf && options.method && options.method !== 'GET') {

@@ -1,0 +1,6 @@
+checkId: headers.csp-missing
+title: 'Content Security Policy (CSP) missing'
+description: 'The site does not define a content security policy, which tells the browser where scripts, styles and other resources may come from.'
+impact: 'If there is an XSS flaw, the browser runs any injected script, with no second line of defense.'
+remediation:
+  geral: 'Start with Content-Security-Policy-Report-Only to see what would be blocked, then switch to Content-Security-Policy.'

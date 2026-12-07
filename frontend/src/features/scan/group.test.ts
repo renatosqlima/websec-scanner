@@ -1,4 +1,5 @@
 import { finding } from './fixtures'
+import { ptBR } from '@/i18n/pt-BR'
 import { countBySeverity, groupByOwasp, groupBySeverity } from './group'
 
 const findings = [
@@ -10,13 +11,13 @@ const findings = [
 
 describe('grouping', () => {
   it('groups by severity, worst first, skipping empty groups', () => {
-    const groups = groupBySeverity(findings)
+    const groups = groupBySeverity(ptBR, findings)
     expect(groups.map((g) => g.label)).toEqual(['Alta', 'Média', 'Baixa'])
     expect(groups[2].findings.map((f) => f.title)).toEqual(['B', 'D'])
   })
 
   it('groups by OWASP category in numeric order, worst first inside', () => {
-    const groups = groupByOwasp(findings)
+    const groups = groupByOwasp(ptBR, findings)
     expect(groups.map((g) => g.label)).toEqual([
       'A02 · Configuração de segurança incorreta',
       'A04 · Falhas criptográficas',

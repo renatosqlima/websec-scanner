@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { Messages } from '@/i18n'
 
 /** Adds https:// when the user types only the domain ("exemplo.com"). */
 export function normalizeUrl(value: string): string {
@@ -16,15 +17,17 @@ function isHttpUrl(value: string): boolean {
 }
 
 // The server (TargetGuard) is the real check; this only catches typos before the request.
-export const scanFormSchema = z.object({
-  url: z
-    .string()
-    .trim()
-    .min(1, 'Informe a URL.')
-    .max(2048, 'A URL é longa demais.')
-    .transform(normalizeUrl)
-    .refine(isHttpUrl, 'Informe uma URL válida, como https://exemplo.com.'),
-})
+export function scanFormSchema(t: Messages) {
+  return z.object({
+    url: z
+      .string()
+      .trim()
+      .min(1, t.scanForm.urlRequired)
+      .max(2048, t.scanForm.urlTooLong)
+      .transform(normalizeUrl)
+      .refine(isHttpUrl, t.scanForm.urlInvalid),
+  })
+}
 
-export type ScanFormInput = z.input<typeof scanFormSchema>
-export type ScanFormValues = z.output<typeof scanFormSchema>
+export type ScanFormInput = z.input<ReturnType<typeof scanFormSchema>>
+export type ScanFormValues = z.output<ReturnType<typeof scanFormSchema>>

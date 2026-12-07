@@ -1,0 +1,8 @@
+checkId: tls.cert-untrusted
+title: 'Untrusted certificate'
+description: 'The certificate chain does not end at an authority trusted by browsers (self-signed certificate, unknown root or incomplete chain).'
+impact: 'Browsers show a warning, and whoever accepts it is exposed to an attacker presenting another certificate instead.'
+remediation:
+  geral: 'Use a certificate from a trusted authority (Let''s Encrypt is free) and send the full chain.'
+  nginx: 'ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;  # fullchain, not just the cert'
+  apache: 'SSLCertificateFile /etc/letsencrypt/live/example.com/fullchain.pem'

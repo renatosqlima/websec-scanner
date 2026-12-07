@@ -9,12 +9,15 @@ import {
 } from 'recharts'
 import { useListScans } from '@/api/generated'
 import type { ScanResponse } from '@/api/generated/model'
+import { useLocale, useT } from '@/i18n'
 import { gradeHistory, type GradePoint } from './grade-history'
 
 /** Line of the score over time; needs a logged-in owner (the history endpoint) and 2+ scans. */
 export function GradeHistoryChart({ scan }: { scan: ScanResponse }) {
+  const t = useT()
+  const locale = useLocale()
   const history = useListScans()
-  const points = Array.isArray(history.data) ? gradeHistory(history.data, scan) : []
+  const points = Array.isArray(history.data) ? gradeHistory(history.data, scan, locale) : []
   if (points.length < 2) return null
 
   return (
@@ -23,7 +26,7 @@ export function GradeHistoryChart({ scan }: { scan: ScanResponse }) {
       className="space-y-3 rounded-3xl border bg-card/50 p-6"
     >
       <h2 id="grade-history-title" className="font-medium tracking-tight">
-        Evolução da nota de {scan.host}
+        {t.chart.title(scan.host)}
       </h2>
       <div className="h-48" aria-hidden>
         <ResponsiveContainer width="100%" height="100%">
@@ -49,9 +52,7 @@ export function GradeHistoryChart({ scan }: { scan: ScanResponse }) {
                 if (!active || !point) return null
                 return (
                   <div className="rounded-xl border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-sm">
-                    <p className="font-medium">
-                      Nota {point.grade} · {point.score} de 100
-                    </p>
+                    <p className="font-medium">{t.chart.tooltip(point.grade, point.score)}</p>
                     <p className="text-muted-foreground">{point.when}</p>
                   </div>
                 )
@@ -70,13 +71,15 @@ export function GradeHistoryChart({ scan }: { scan: ScanResponse }) {
         </ResponsiveContainer>
       </div>
       <details>
-        <summary className="cursor-pointer text-xs text-muted-foreground">Ver em tabela</summary>
+        <summary className="cursor-pointer text-xs text-muted-foreground">
+          {t.chart.asTable}
+        </summary>
         <table className="mt-2 w-full text-left text-sm">
           <thead className="text-xs text-muted-foreground">
             <tr>
-              <th className="py-1 font-medium">Scan</th>
-              <th className="py-1 font-medium">Nota</th>
-              <th className="py-1 font-medium">Pontuação</th>
+              <th className="py-1 font-medium">{t.chart.scan}</th>
+              <th className="py-1 font-medium">{t.chart.grade}</th>
+              <th className="py-1 font-medium">{t.chart.score}</th>
             </tr>
           </thead>
           <tbody>

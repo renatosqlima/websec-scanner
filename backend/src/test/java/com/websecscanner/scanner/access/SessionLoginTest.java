@@ -1,5 +1,6 @@
 package com.websecscanner.scanner.access;
 
+import com.websecscanner.i18n.TestMessages;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.sun.net.httpserver.HttpExchange;
@@ -131,6 +132,6 @@ class SessionLoginTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(
                 () -> login(ScanCredentials.LoginType.FORM, "/entrar", "ana", "errada", null))
                 .isInstanceOf(ScannerException.class)
-                .extracting(e -> ((ScannerException) e).userMessage()).asString().contains("HTTP 403");
+                .extracting(e -> TestMessages.en(((ScannerException) e).userMessage())).asString().contains("HTTP 403");
     }
 }

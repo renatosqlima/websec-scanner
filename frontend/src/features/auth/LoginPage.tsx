@@ -3,9 +3,11 @@ import { Navigate, useSearchParams } from 'react-router'
 import { useGetLoginProviders } from '@/api/generated'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n'
 import { useCurrentUser } from './session'
 
 export function LoginPage() {
+  const t = useT()
   const [params] = useSearchParams()
   const { user } = useCurrentUser()
   const providers = useGetLoginProviders({ query: { staleTime: Infinity } })
@@ -15,21 +17,18 @@ export function LoginPage() {
   return (
     <section className="glass mx-auto max-w-md space-y-7 rounded-3xl p-8 text-center sm:p-10">
       <div className="space-y-3">
-        <h1 className="page-title">Entrar</h1>
-        <p className="text-sm text-muted-foreground">
-          Com uma conta você guarda o histórico dos scans e, depois de verificar seu domínio, pode
-          rodar o scan ativo.
-        </p>
+        <h1 className="page-title">{t.login.title}</h1>
+        <p className="text-sm text-muted-foreground">{t.login.text}</p>
       </div>
 
       {params.get('erro') && (
         <Alert variant="destructive" role="alert">
-          <AlertDescription>Não foi possível concluir o login. Tente de novo.</AlertDescription>
+          <AlertDescription>{t.login.failed}</AlertDescription>
         </Alert>
       )}
 
       {providers.isPending ? (
-        <p className="text-sm text-muted-foreground">Carregando…</p>
+        <p className="text-sm text-muted-foreground">{t.common.loading}</p>
       ) : providers.data?.length ? (
         <div className="space-y-2">
           {providers.data.map((p) => (
@@ -37,17 +36,14 @@ export function LoginPage() {
               {/* Full navigation: the OAuth2 flow redirects to the provider. */}
               <a href={p.loginUrl}>
                 <LogInIcon aria-hidden />
-                Entrar com {p.name}
+                {t.login.with(p.name)}
               </a>
             </Button>
           ))}
         </div>
       ) : (
         <Alert>
-          <AlertDescription>
-            O login ainda não foi configurado neste servidor. Você pode continuar usando o scan
-            passivo sem conta.
-          </AlertDescription>
+          <AlertDescription>{t.login.notConfigured}</AlertDescription>
         </Alert>
       )}
     </section>

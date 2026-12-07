@@ -2,17 +2,21 @@ import { Link } from 'react-router'
 import type { ScanComparison } from '@/api/generated/model'
 import { cn } from '@/lib/utils'
 import { evidenceSubject } from './evidence'
-import { formatDateTime } from './format'
-import { GRADE_CLASS, MODULE_LABEL } from './labels'
+import { useT } from '@/i18n'
+import { useFormat } from './format'
+import { GRADE_CLASS, moduleLabel } from './labels'
 
 /** What changed since the previous scan of the same site: new, fixed and persistent findings. */
 export function ScanComparisonCard({ comparison }: { comparison: ScanComparison }) {
+  const t = useT()
+  const format = useFormat()
   const fixedCount = comparison.fixed.length
   const stats = [
-    { label: comparison.newCount === 1 ? 'novo' : 'novos', value: comparison.newCount },
-    { label: fixedCount === 1 ? 'corrigido' : 'corrigidos', value: fixedCount },
+    { key: 'new', label: t.comparison.new(comparison.newCount), value: comparison.newCount },
+    { key: 'fixed', label: t.comparison.fixed(fixedCount), value: fixedCount },
     {
-      label: comparison.persistentCount === 1 ? 'persistente' : 'persistentes',
+      key: 'persistent',
+      label: t.comparison.persistent(comparison.persistentCount),
       value: comparison.persistentCount,
     },
   ]
@@ -24,19 +28,19 @@ export function ScanComparisonCard({ comparison }: { comparison: ScanComparison 
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="comparison-title" className="font-medium tracking-tight">
-          Desde o scan anterior
+          {t.comparison.title}
         </h2>
         <Link
           to={`/scans/${comparison.previousScanId}`}
           className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
         >
-          Ver scan de {formatDateTime(comparison.previousFinishedAt)}
+          {t.comparison.seePrevious(format.dateTime(comparison.previousFinishedAt))}
         </Link>
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         {comparison.previousGrade && (
           <span className="flex items-center gap-2 text-sm text-muted-foreground">
-            Nota anterior
+            {t.comparison.previousGrade}
             <span
               className={cn(
                 'flex size-7 items-center justify-center rounded-lg text-sm font-medium',
@@ -47,12 +51,9 @@ export function ScanComparisonCard({ comparison }: { comparison: ScanComparison 
             </span>
           </span>
         )}
-        <ul
-          className="flex flex-wrap gap-x-6 gap-y-1"
-          aria-label="Achados em relação ao scan anterior"
-        >
+        <ul className="flex flex-wrap gap-x-6 gap-y-1" aria-label={t.comparison.statsLabel}>
           {stats.map((stat) => (
-            <li key={stat.label} className="text-sm">
+            <li key={stat.key} className="text-sm">
               <span className="font-display text-xl">{stat.value}</span> {stat.label}
             </li>
           ))}
@@ -61,7 +62,7 @@ export function ScanComparisonCard({ comparison }: { comparison: ScanComparison 
       {fixedCount > 0 && (
         <details>
           <summary className="cursor-pointer text-sm font-medium">
-            Corrigidos desde o scan anterior ({fixedCount})
+            {t.comparison.fixedList(fixedCount)}
           </summary>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
             {comparison.fixed.map((finding) => {
@@ -78,8 +79,7 @@ export function ScanComparisonCard({ comparison }: { comparison: ScanComparison 
       )}
       {comparison.skippedModules.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          Ficaram fora da comparação, porque falharam em um dos dois scans:{' '}
-          {comparison.skippedModules.map((m) => MODULE_LABEL[m] ?? m).join(', ')}.
+          {t.comparison.skipped(comparison.skippedModules.map((m) => moduleLabel(t, m)).join(', '))}
         </p>
       )}
     </section>

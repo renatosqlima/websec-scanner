@@ -1,5 +1,6 @@
 package com.websecscanner.scan;
 
+import com.websecscanner.i18n.I18n;
 import com.websecscanner.scanner.ModuleFinding;
 import com.websecscanner.scanner.ScanContext;
 import com.websecscanner.scanner.ScannerException;
@@ -35,8 +36,8 @@ import org.springframework.stereotype.Component;
 public class ScanOrchestrator {
 
     private static final Logger log = LoggerFactory.getLogger(ScanOrchestrator.class);
-    static final String MODULE_ERROR_MESSAGE = "O módulo não conseguiu concluir a verificação.";
-    static final String TIMEOUT_MESSAGE = "A verificação foi interrompida pelo tempo limite do scan.";
+    static final String MODULE_ERROR_MESSAGE = I18n.code("module.error.generic");
+    static final String TIMEOUT_MESSAGE = I18n.code("module.error.timeout");
     /** Global limit for one scan (all modules together). */
     public static final Duration DEFAULT_SCAN_TIMEOUT = Duration.ofMinutes(30);
     static final Duration STOP_GRACE = Duration.ofSeconds(30);

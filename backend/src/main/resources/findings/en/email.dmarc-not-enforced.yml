@@ -1,0 +1,6 @@
+checkId: email.dmarc-not-enforced
+title: 'DMARC in monitoring only (p=none)'
+description: 'DMARC is published with "p=none", which only produces reports and does not ask providers to block fake emails.'
+impact: 'Spoofed messages using your domain are still delivered as usual.'
+remediation:
+  dns: 'After checking in the reports that legitimate emails pass, change to "v=DMARC1; p=quarantine; rua=mailto:dmarc@example.com" and then to "p=reject".'

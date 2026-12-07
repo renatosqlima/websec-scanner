@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadTurnstile, type TurnstileApi } from './turnstile-script'
+import { getLocale } from '@/i18n'
 
 interface Props {
   siteKey: string
@@ -27,7 +28,7 @@ export function TurnstileWidget({ siteKey, onToken, resetKey }: Props) {
         const id = turnstile.render(container.current, {
           sitekey: siteKey,
           action: 'scan',
-          language: 'pt-br',
+          language: getLocale() === 'pt-BR' ? 'pt-br' : 'en',
           theme: 'dark',
           callback: (token) => onTokenRef.current(token),
           'expired-callback': () => onTokenRef.current(null),

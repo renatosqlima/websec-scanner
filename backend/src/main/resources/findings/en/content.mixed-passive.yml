@@ -1,0 +1,6 @@
+checkId: content.mixed-passive
+title: 'Passive mixed content (images or media over HTTP)'
+description: 'The page is served over HTTPS but loads images, audio or video over http://. The evidence lists the URLs.'
+impact: 'An attacker on the same network can swap the images in transit and see which resources the visitor opens. The browser also stops showing the page as fully secure, and some block these resources.'
+remediation:
+  geral: 'Change http:// to https:// in those addresses, or send the Content-Security-Policy header with upgrade-insecure-requests.'

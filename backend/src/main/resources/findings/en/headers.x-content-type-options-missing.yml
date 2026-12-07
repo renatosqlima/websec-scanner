@@ -1,0 +1,6 @@
+checkId: headers.x-content-type-options-missing
+title: 'X-Content-Type-Options missing'
+description: 'The X-Content-Type-Options header with the value nosniff is missing.'
+impact: 'The browser may try to guess a file''s type and run as a script something that was sent as text or an image.'
+remediation:
+  spring: 'On by default in Spring Security: http.headers(h -> h.contentTypeOptions(Customizer.withDefaults()))'

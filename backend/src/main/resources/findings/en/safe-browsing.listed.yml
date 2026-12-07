@@ -1,0 +1,6 @@
+checkId: safe-browsing.listed
+title: 'Site on the Google Safe Browsing block list'
+description: 'Google Safe Browsing classifies this site as dangerous (malware, phishing or unwanted software). The evidence shows the threat type and the flagged addresses.'
+impact: 'Chrome, Firefox, Safari and Google Search show a full-screen warning to anyone who tries to open the site, and traffic drops to almost zero. It usually means the site was breached and is serving malicious content.'
+remediation:
+  geral: 'Treat it as an incident: look for files and scripts you do not recognize, change the admin passwords and server keys, update the CMS, plugins and dependencies and restore from a clean backup if needed. Then request a review in Google Search Console, under Security & Manual Actions > Security issues.'

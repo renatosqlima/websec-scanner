@@ -1,9 +1,22 @@
 package com.websecscanner.target;
 
-/** Duplicate host or too many targets for one user. */
+/** Duplicate host, too many targets or monitoring an unverified site. The text comes from messages*.properties. */
 public class TargetConflictException extends RuntimeException {
 
-    public TargetConflictException(String message) {
-        super(message);
+    private final String messageKey;
+    private final Object[] messageArgs;
+
+    public TargetConflictException(String messageKey, Object... messageArgs) {
+        super(messageKey);
+        this.messageKey = messageKey;
+        this.messageArgs = messageArgs.clone();
+    }
+
+    public String messageKey() {
+        return messageKey;
+    }
+
+    public Object[] messageArgs() {
+        return messageArgs.clone();
     }
 }

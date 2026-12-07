@@ -1,5 +1,6 @@
 package com.websecscanner.scanner.access;
 
+import com.websecscanner.i18n.I18n;
 import com.websecscanner.scanner.ScannerException;
 import com.websecscanner.security.GuardedHttpClient;
 import com.websecscanner.security.GuardedResponse;
@@ -56,7 +57,7 @@ public final class SessionLogin {
             throws ScannerException, TargetRejectedException {
         ValidatedTarget target = guard.validate(url);
         if (!target.host().equals(scanTarget.host()) || target.port() != scanTarget.port()) {
-            throw ScannerException.forUser("Todas as URLs do scan autenticado precisam ser do mesmo host do scan.");
+            throw ScannerException.forUser(I18n.code("module.error.login.sameHost"));
         }
         return target;
     }
@@ -101,20 +102,19 @@ public final class SessionLogin {
         pause();
         int status = response.statusCode();
         if (status >= 400) {
-            throw ScannerException.forUser("Não foi possível entrar com a conta " + label + " (HTTP " + status + ").");
+            throw ScannerException.forUser(I18n.code("module.error.login.failed", label, status));
         }
         if (creds.tokenPath() != null && !creds.tokenPath().isBlank()) {
             String token = token(response.body(), creds.tokenPath());
             if (token == null) {
-                throw ScannerException.forUser("O login da conta " + label + " não devolveu o token em \""
-                        + creds.tokenPath() + "\".");
+                throw ScannerException.forUser(
+                        I18n.code("module.error.login.noToken", label, creds.tokenPath()));
             }
             return new Session(Map.of("Authorization", "Bearer " + token));
         }
         Map<String, String> jar = cookies(response);
         if (jar.isEmpty()) {
-            throw ScannerException.forUser("O login da conta " + label
-                    + " não criou nenhum cookie de sessão. Se o site usa token, informe o caminho dele na resposta.");
+            throw ScannerException.forUser(I18n.code("module.error.login.noCookie", label));
         }
         // The login page's cookies (often the session the CSRF token is bound to), updated by the login.
         Map<String, String> session = new LinkedHashMap<>(preflight.cookies());

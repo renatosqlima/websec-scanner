@@ -1,0 +1,6 @@
+checkId: email.spf-pass-all
+title: 'SPF authorizes any server (+all)'
+description: 'The SPF record ends in "+all" (or "all" with no qualifier), which authorizes any server on the internet to send email for the domain.'
+impact: 'SPF stops protecting against spoofing and even lends credibility to fake emails, which pass the check.'
+remediation:
+  dns: 'Replace "+all" with "~all" (mark as suspicious) or "-all" (reject): "v=spf1 include:_spf.google.com -all"'

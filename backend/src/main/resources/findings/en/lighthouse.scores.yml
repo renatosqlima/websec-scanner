@@ -1,0 +1,6 @@
+checkId: lighthouse.scores
+title: 'Performance, accessibility and SEO (Lighthouse)'
+description: 'Lighthouse scores from 0 to 100, measured by Google PageSpeed Insights with the mobile profile, and the items that failed in accessibility, best practices and SEO. They do not count toward the security grade.'
+impact: 'Slow pages lose visitors and Google ranking; accessibility problems stop people with disabilities from using the site and can lead to complaints under accessibility laws such as the European Accessibility Act.'
+remediation:
+  geral: 'Start with the items listed in the evidence. In PageSpeed Insights (pagespeed.web.dev) each item has an explanation and the affected page elements. For performance, optimize images (modern formats and the right sizes), defer JavaScript that is not needed at load time and use caching.'

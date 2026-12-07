@@ -10,8 +10,10 @@ import { ScanProgress } from './ScanProgress'
 import { ScanReport } from './ScanReport'
 import { isRunning, POLL_INTERVAL_MS, STREAM_FALLBACK_POLL_MS } from './scan-status'
 import { useScanEvents } from './use-scan-events'
+import { useT } from '@/i18n'
 
 export function ScanPage() {
+  const t = useT()
   const { scanId = '' } = useParams()
   const streamOpen = useRef(false)
   const scan = useGetScan(scanId, {
@@ -34,15 +36,13 @@ export function ScanPage() {
   }, [events.connected])
 
   if (scan.isPending) {
-    return <p className="text-muted-foreground">Carregando…</p>
+    return <p className="text-muted-foreground">{t.common.loading}</p>
   }
   if (scan.isError) {
     const notFound = scan.error instanceof ApiError && scan.error.status === 404
     return (
-      <Problem title={notFound ? 'Scan não encontrado' : 'Não foi possível carregar o scan'}>
-        {notFound
-          ? 'O endereço pode estar errado, o relatório já expirou (scans anônimos ficam disponíveis por 7 dias) ou ele pertence a outra conta.'
-          : errorMessage(scan.error)}
+      <Problem title={notFound ? t.scan.notFound : t.scan.loadFailed}>
+        {notFound ? t.scan.notFoundText : errorMessage(scan.error)}
       </Problem>
     )
   }
@@ -54,9 +54,8 @@ export function ScanPage() {
   if (data.status === 'FAILED') {
     const reason = Object.values(data.moduleErrors)[0]
     return (
-      <Problem title="O scan não pôde ser concluído">
-        {reason ?? 'Ocorreu um erro durante a análise.'} Confira se o endereço {data.url} abre no
-        navegador e tente de novo.
+      <Problem title={t.scan.failed}>
+        {reason ?? t.scan.failedReason} {t.scan.failedHint(data.url)}
       </Problem>
     )
   }
@@ -64,6 +63,7 @@ export function ScanPage() {
 }
 
 function Problem({ title, children }: { title: string; children: ReactNode }) {
+  const t = useT()
   return (
     <section className="mx-auto max-w-2xl space-y-6">
       <Alert variant="destructive">
@@ -74,7 +74,7 @@ function Problem({ title, children }: { title: string; children: ReactNode }) {
         <AlertDescription>{children}</AlertDescription>
       </Alert>
       <Button asChild variant="outline">
-        <Link to="/">Fazer um novo scan</Link>
+        <Link to="/">{t.common.newScan}</Link>
       </Button>
     </section>
   )

@@ -11,17 +11,15 @@ import { FindingItem } from './FindingItem'
 import { GradeHistoryChart } from './GradeHistoryChart'
 import { QualityCard } from './QualityCard'
 import { ScanComparisonCard } from './ScanComparisonCard'
-import { formatDate, formatDateTime } from './format'
+import { useFormat } from './format'
 import { countBySeverity, groupByOwasp, groupBySeverity, type FindingGroup } from './group'
-import {
-  GRADE_CLASS,
-  MODULE_LABEL,
-  SCAN_TYPE_LABEL,
-  SEVERITY_CLASS,
-  SEVERITY_LABEL,
-} from './labels'
+import { GRADE_CLASS, moduleLabel, SEVERITY_CLASS } from './labels'
+import { useLocale, useT } from '@/i18n'
 
 export function ScanReport({ scan }: { scan: ScanResponse }) {
+  const t = useT()
+  const format = useFormat()
+  const locale = useLocale()
   const moduleErrors = Object.entries(scan.moduleErrors)
   const grade = scan.grade ?? '?'
   // Lighthouse scores are shown in their own card, apart from the security findings.
@@ -37,22 +35,22 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
             'relative flex size-28 shrink-0 items-center justify-center rounded-[1.75rem] font-display text-6xl font-light',
             GRADE_CLASS[grade] ?? 'bg-muted',
           )}
-          aria-label={`Nota ${grade}`}
+          aria-label={t.report.grade(grade)}
         >
           {grade}
         </div>
         <div className="relative min-w-0 flex-1 space-y-3">
           <p className="eyebrow">
-            {SCAN_TYPE_LABEL[scan.type] ?? 'Scan'}
-            {scan.authenticated ? ' autenticado' : ''}
+            {t.scanType[scan.type] ?? 'Scan'}
+            {scan.authenticated ? ` ${t.authenticated}` : ''}
           </p>
           <h1 className="font-display text-3xl leading-tight font-light tracking-[-0.03em] break-words sm:text-4xl">
-            Relatório de {scan.host}
+            {t.report.title(scan.host)}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Pontuação {scan.score ?? 0} de 100 · concluído em {formatDateTime(scan.finishedAt)}
+            {t.report.summary(scan.score ?? 0, format.dateTime(scan.finishedAt))}
           </p>
-          <ul className="flex flex-wrap gap-2 pt-1" aria-label="Achados por severidade">
+          <ul className="flex flex-wrap gap-2 pt-1" aria-label={t.report.bySeverityLabel}>
             {countBySeverity(findings).map(({ severity, count }) => (
               <li
                 key={severity}
@@ -63,8 +61,7 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
                     : 'text-muted-foreground/50 ring-1 ring-white/[0.06] ring-inset',
                 )}
               >
-                {count} {SEVERITY_LABEL[severity].toLowerCase()}
-                {count === 1 ? '' : 's'}
+                {t.severityCount(count, t.severity[severity])}
               </li>
             ))}
           </ul>
@@ -72,13 +69,13 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
         <div className="relative flex gap-2 self-start sm:flex-col sm:self-center">
           <Button asChild>
             {/* Plain link: the browser downloads the file with the session cookie. */}
-            <a href={getGetScanReportPdfUrl(scan.id)} download>
+            <a href={`${getGetScanReportPdfUrl(scan.id)}?lang=${locale}`} download>
               <DownloadIcon aria-hidden />
-              Baixar PDF
+              {t.report.downloadPdf}
             </a>
           </Button>
           <Button asChild variant="outline">
-            <Link to="/">Novo scan</Link>
+            <Link to="/">{t.common.newScan}</Link>
           </Button>
         </div>
       </header>
@@ -94,16 +91,16 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
       {moduleErrors.length > 0 && (
         <Alert>
           <InfoIcon aria-hidden />
-          <AlertTitle>Algumas verificações não puderam ser feitas</AlertTitle>
+          <AlertTitle>{t.report.moduleErrorsTitle}</AlertTitle>
           <AlertDescription>
             <ul className="list-disc pl-4">
               {moduleErrors.map(([module, message]) => (
                 <li key={module}>
-                  {MODULE_LABEL[module] ?? module}: {message}
+                  {moduleLabel(t, module)}: {message}
                 </li>
               ))}
             </ul>
-            <p>A nota considera só as verificações que terminaram.</p>
+            <p>{t.report.moduleErrorsNote}</p>
           </AlertDescription>
         </Alert>
       )}
@@ -113,36 +110,32 @@ export function ScanReport({ scan }: { scan: ScanResponse }) {
       {findings.length === 0 ? (
         <Alert>
           <PartyPopperIcon aria-hidden />
-          <AlertTitle>Nenhum problema encontrado</AlertTitle>
-          <AlertDescription>
-            As verificações não acharam nada para corrigir neste site.
-          </AlertDescription>
+          <AlertTitle>{t.report.noFindings}</AlertTitle>
+          <AlertDescription>{t.report.noFindingsText}</AlertDescription>
         </Alert>
       ) : (
         <Tabs defaultValue="severity" className="gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-2xl font-light tracking-[-0.02em]">
-              {findings.length} {findings.length === 1 ? 'achado' : 'achados'}
+              {t.report.findings(findings.length)}
             </h2>
-            <TabsList aria-label="Agrupar achados">
-              <TabsTrigger value="severity">Por severidade</TabsTrigger>
-              <TabsTrigger value="owasp">Por categoria OWASP</TabsTrigger>
+            <TabsList aria-label={t.report.groupLabel}>
+              <TabsTrigger value="severity">{t.report.bySeverity}</TabsTrigger>
+              <TabsTrigger value="owasp">{t.report.byOwasp}</TabsTrigger>
             </TabsList>
           </div>
           <TabsContent value="severity">
-            <Groups groups={groupBySeverity(findings)} />
+            <Groups groups={groupBySeverity(t, findings)} />
           </TabsContent>
           <TabsContent value="owasp">
-            <Groups groups={groupByOwasp(findings)} showSeverity />
+            <Groups groups={groupByOwasp(t, findings)} showSeverity />
           </TabsContent>
         </Tabs>
       )}
 
       <p className="text-xs text-muted-foreground">
-        {scan.expiresAt
-          ? `Este relatório fica disponível até ${formatDate(scan.expiresAt)}. `
-          : 'Este relatório fica salvo no seu histórico. '}
-        Categorias segundo o OWASP Top 10:2025.
+        {scan.expiresAt ? t.report.expires(format.date(scan.expiresAt)) : t.report.saved}
+        {t.report.owaspNote}
       </p>
     </section>
   )

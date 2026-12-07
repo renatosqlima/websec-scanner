@@ -1,0 +1,6 @@
+checkId: tls.cert-weak-signature
+title: 'Certificate with a weak signature'
+description: 'The certificate is signed with SHA-1 or MD5, algorithms with known collisions.'
+impact: 'Certificates with the same hash can be forged, and current browsers reject these signatures.'
+remediation:
+  geral: 'Issue a new certificate signed with SHA-256 or stronger.'

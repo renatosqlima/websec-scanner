@@ -1,0 +1,4 @@
+checkId: headers.hsts-weak
+title: 'HSTS with a short duration'
+description: 'The HSTS header exists, but max-age is below 180 days (15552000 seconds).'
+impact: 'The protection expires quickly, and people who do not visit the site often are exposed again to a downgrade to HTTP.'

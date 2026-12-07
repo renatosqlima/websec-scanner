@@ -1,0 +1,6 @@
+checkId: email.dmarc-invalid
+title: 'Invalid DMARC record'
+description: 'The DMARC record is duplicated or has no valid policy in the "p" tag (none, quarantine or reject).'
+impact: 'Providers ignore an invalid DMARC record, so the domain is treated as if it had no DMARC.'
+remediation:
+  dns: 'Keep a single record, with the p tag right after v: _dmarc.example.com. TXT "v=DMARC1; p=quarantine; rua=mailto:dmarc@example.com"'

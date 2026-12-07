@@ -1,0 +1,7 @@
+checkId: cookies.samesite-missing
+title: 'Cookie without the SameSite attribute'
+description: 'The cookie does not say whether it may be sent on requests started by other sites.'
+impact: 'Without SameSite, CSRF protection depends on each browser''s default, and the cookie may go along with requests forged by another site.'
+remediation:
+  geral: 'Use SameSite=Lax on most cookies and Strict on the most sensitive ones. Use SameSite=None only with Secure and when the cookie must be sent in a third-party context.'
+  express: 'res.cookie("name", value, { sameSite: "lax" })'

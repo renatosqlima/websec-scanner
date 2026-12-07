@@ -4,16 +4,18 @@ import { getListTargetsQueryKey, useSetTargetMonitoring } from '@/api/generated'
 import type { MonitoringRequestType, TargetResponse } from '@/api/generated/model'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { errorMessage } from '@/features/scan/errors'
-import { formatDateTime } from '@/features/scan/format'
-
-const OPTIONS: { value: '' | MonitoringRequestType; label: string }[] = [
-  { value: '', label: 'Desligado' },
-  { value: 'PASSIVE', label: 'Scan passivo toda semana' },
-  { value: 'ACTIVE', label: 'Scan ativo toda semana' },
-]
+import { useFormat } from '@/features/scan/format'
+import { useT } from '@/i18n'
 
 /** Weekly monitoring of a verified site: off, passive or active. */
 export function MonitoringControl({ target }: { target: TargetResponse }) {
+  const t = useT()
+  const format = useFormat()
+  const options: { value: '' | MonitoringRequestType; label: string }[] = [
+    { value: '', label: t.monitoring.off },
+    { value: 'PASSIVE', label: t.monitoring.passive },
+    { value: 'ACTIVE', label: t.monitoring.active },
+  ]
   const queryClient = useQueryClient()
   const update = useSetTargetMonitoring({
     mutation: {
@@ -26,7 +28,7 @@ export function MonitoringControl({ target }: { target: TargetResponse }) {
     <div className="space-y-2 text-sm">
       <label htmlFor={selectId} className="flex items-center gap-1.5 font-medium">
         <CalendarClockIcon className="size-4" aria-hidden />
-        Monitoramento semanal
+        {t.monitoring.label}
       </label>
       <select
         id={selectId}
@@ -41,7 +43,7 @@ export function MonitoringControl({ target }: { target: TargetResponse }) {
           })
         }
       >
-        {OPTIONS.map((option) => (
+        {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
@@ -49,8 +51,7 @@ export function MonitoringControl({ target }: { target: TargetResponse }) {
       </select>
       {target.monitorType && target.nextScanAt && (
         <p className="text-muted-foreground">
-          Próximo scan: {formatDateTime(target.nextScanAt)}. Os resultados ficam no histórico,
-          comparados com o scan anterior.
+          {t.monitoring.next(format.dateTime(target.nextScanAt))}
         </p>
       )}
       {update.isError && (

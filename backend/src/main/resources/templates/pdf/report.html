@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" th:lang="${report.t.lang}" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8" />
-  <title th:text="|Relatório de segurança de ${report.host}|">Relatório</title>
-  <style>
+  <title th:text="|${report.t.titlePrefix} ${report.host}|">Report</title>
+  <style th:inline="css">
     @page {
       size: A4;
       margin: 18mm 16mm 20mm 16mm;
@@ -11,7 +11,7 @@
         content: element(footer);
       }
       @bottom-right {
-        content: "Página " counter(page) " de " counter(pages);
+        content: [(${report.t.page})];
         font-family: Helvetica, sans-serif;
         font-size: 8pt;
         color: #6b7280;
@@ -56,7 +56,7 @@
 </head>
 <body>
   <div id="footer">
-    websec-scanner · relatório gerado em <span th:text="${report.generatedAt}">01/01/2026</span>
+    websec-scanner · <span th:text="${report.t.generatedAt}">report generated on</span> <span th:text="${report.generatedAt}">01/01/2026</span>
   </div>
 
   <table class="header">
@@ -65,11 +65,11 @@
         <div th:class="|grade ${report.gradeClass}|" th:text="${report.grade}">A</div>
       </td>
       <td>
-        <h1 th:text="|Relatório de segurança de ${report.host}|">Relatório</h1>
+        <h1 th:text="|${report.t.titlePrefix} ${report.host}|">Report</h1>
         <div class="muted" th:text="${report.url}">https://exemplo.com/</div>
         <div class="muted"
-             th:text="|${report.scanType} · pontuação ${report.score} de 100 · concluído em ${report.finishedAt}|">
-          Scan passivo
+             th:text="|${report.scanType} · ${report.scoreLine} · ${report.t.finishedAt} ${report.finishedAt}|">
+          Passive scan
         </div>
         <div style="margin-top: 5pt">
           <span th:each="c : ${report.severityCounts}"
@@ -81,31 +81,26 @@
   </table>
 
   <div class="box" th:if="${report.comparison != null}">
-    <h3>Comparação com o scan anterior</h3>
-    <p style="margin: 3pt 0" th:with="c=${report.comparison}"
-       th:text="|Em relação ao scan de ${c.previousDate} (nota ${c.previousGrade}, ${c.previousScore} pontos): ${c.newCount} achado(s) novo(s), ${c.fixedCount} corrigido(s) e ${c.persistentCount} persistente(s).|">
-      Comparação
-    </p>
+    <h3 th:text="${report.t.comparisonTitle}">Comparison</h3>
+    <p style="margin: 3pt 0" th:text="${report.comparison.summary}">Comparison</p>
     <div th:if="${!report.comparison.fixed.isEmpty()}">
-      <div class="label">Corrigidos desde o scan anterior</div>
+      <div class="label" th:text="${report.t.fixedTitle}">Fixed</div>
       <ul><li th:each="title : ${report.comparison.fixed}" th:text="${title}">Cabeçalho HSTS ausente</li></ul>
     </div>
-    <p class="small muted" th:if="${!report.comparison.skippedModules.isEmpty()}"
-       th:text="|Ficaram fora da comparação, porque falharam em um dos scans: ${#strings.listJoin(report.comparison.skippedModules, ', ')}.|">
-    </p>
+    <p class="small muted" th:if="${report.comparison.skipped != null}" th:text="${report.comparison.skipped}"></p>
   </div>
 
   <div class="box note" th:if="${!report.moduleErrors.isEmpty()}">
-    <h3>Algumas verificações não puderam ser feitas</h3>
+    <h3 th:text="${report.t.errorsTitle}">Errors</h3>
     <ul>
       <li th:each="e : ${report.moduleErrors}" th:text="|${e.module}: ${e.message}|">TLS: erro</li>
     </ul>
-    <span class="small muted">A nota considera só as verificações que terminaram.</span>
+    <span class="small muted" th:text="${report.t.errorsNote}">Note</span>
   </div>
 
   <div th:if="${report.findingCount == 0}" class="box">
-    <h3>Nenhum problema encontrado</h3>
-    <p style="margin: 3pt 0">As verificações não acharam nada para corrigir neste site.</p>
+    <h3 th:text="${report.t.cleanTitle}">No problems found</h3>
+    <p style="margin: 3pt 0" th:text="${report.t.cleanText}">Nothing</p>
   </div>
 
   <div th:each="group : ${report.groups}">
@@ -122,18 +117,18 @@
       <div class="small muted" th:if="${f.subject != null}" th:text="${f.subject}">jquery 1.8.2</div>
       <p style="margin: 4pt 0" th:if="${f.description != null}" th:text="${f.description}">Descrição</p>
       <div th:if="${f.impact != null}">
-        <div class="label">Risco</div>
+        <div class="label" th:text="${report.t.impact}">Risk</div>
         <div class="muted" th:text="${f.impact}">Impacto</div>
       </div>
       <div th:if="${!f.remediation.isEmpty()}">
-        <div class="label">Como corrigir</div>
+        <div class="label" th:text="${report.t.remediation}">How to fix</div>
         <div th:each="r : ${f.remediation}">
           <div class="small muted" th:text="${r.label}">Nginx</div>
           <pre th:text="${r.text}">add_header ...</pre>
         </div>
       </div>
       <div th:if="${f.evidence != null}">
-        <div class="label">Evidência</div>
+        <div class="label" th:text="${report.t.evidence}">Evidence</div>
         <pre th:text="${f.evidence}">{}</pre>
       </div>
       <div class="meta">
@@ -143,9 +138,6 @@
     </div>
   </div>
 
-  <p class="small muted" style="margin-top: 14pt">
-    Categorias segundo o OWASP Top 10:2025. Este relatório mostra o que as verificações automáticas
-    encontraram no momento do scan; ele não garante a ausência de outras falhas.
-  </p>
+  <p class="small muted" style="margin-top: 14pt" th:text="${report.t.disclaimer}">Disclaimer</p>
 </body>
 </html>

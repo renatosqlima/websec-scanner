@@ -103,4 +103,16 @@ class FindingCatalogTest {
         assertThat(catalog.owaspCategory(HeadersAnalyzer.HSTS_MISSING)).isEqualTo("A02:2025");
         assertThat(catalog.owaspCategory("nao.existe")).isNull();
     }
+
+    @Test
+    void everyEntryHasEnglishTextsAndKeepsThePortugueseOnes() {
+        CatalogEntry en = catalog.find("headers.hsts-missing").orElseThrow();
+        CatalogEntry pt = catalog.find("headers.hsts-missing", com.websecscanner.i18n.Languages.PORTUGUESE).orElseThrow();
+        org.assertj.core.api.Assertions.assertThat(en.title()).isEqualTo("HSTS header missing");
+        org.assertj.core.api.Assertions.assertThat(pt.title()).isEqualTo("Cabeçalho HSTS ausente");
+        org.assertj.core.api.Assertions.assertThat(en.severity()).isEqualTo(pt.severity());
+        org.assertj.core.api.Assertions.assertThat(en.references()).isEqualTo(pt.references());
+        CatalogEntry spf = catalog.find("email.spf-missing").orElseThrow();
+        org.assertj.core.api.Assertions.assertThat(spf.remediation().get("sem-email")).startsWith("If the domain sends no email");
+    }
 }

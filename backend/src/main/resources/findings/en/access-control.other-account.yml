@@ -1,0 +1,7 @@
+checkId: access-control.other-account
+title: 'Data of one account visible to another account'
+description: 'A page of account A returned the same content when opened with account B (an IDOR flaw).'
+impact: 'An ordinary user can read other users'' data by changing the identifier in the address.'
+remediation:
+  geral: 'On every request, check on the server that the requested record belongs to the session user (for example, by filtering the query by the owner id) and answer 404 when it does not.'
+  express: 'const order = await Order.findOne({ _id: req.params.id, ownerId: req.user.id }); if (!order) return res.sendStatus(404);'

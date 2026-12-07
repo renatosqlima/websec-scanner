@@ -1,0 +1,8 @@
+checkId: jwt.unsigned
+title: 'The login returns an unsigned JWT'
+description: 'The token the site hands out at login uses "alg" set to "none" or has no signature. Nothing guarantees that the token content was produced by the server.'
+impact: 'Anyone can write a token with another user''s id or role (administrators included) and the site has no way to notice the fraud.'
+remediation:
+  geral: 'Sign every token with a strong algorithm (RS256, ES256, or HS256 with a random secret of 32 bytes or more) and, when validating, accept only the expected algorithm.'
+  spring: 'NimbusJwtDecoder.withPublicKey(publicKey).signatureAlgorithm(SignatureAlgorithm.RS256).build()'
+  express: 'jwt.verify(token, publicKey, { algorithms: ["RS256"] })'

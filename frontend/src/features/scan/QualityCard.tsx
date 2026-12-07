@@ -1,12 +1,8 @@
 import type { FindingResponse } from '@/api/generated/model'
+import { useT, type Messages } from '@/i18n'
 import { cn } from '@/lib/utils'
 
-const CATEGORIES = [
-  { key: 'performance', label: 'Desempenho' },
-  { key: 'accessibility', label: 'Acessibilidade' },
-  { key: 'bestPractices', label: 'Práticas recomendadas' },
-  { key: 'seo', label: 'SEO' },
-] as const
+const CATEGORIES = ['performance', 'accessibility', 'bestPractices', 'seo'] as const
 
 const METRICS = [
   { key: 'fcp', label: 'First Contentful Paint' },
@@ -17,10 +13,12 @@ const METRICS = [
 ] as const
 
 /** Lighthouse's own bands: 90+ good, 50–89 needs work, below 50 poor. Text label, not color alone. */
-function band(score: number) {
-  if (score >= 90) return { label: 'bom', className: 'border-emerald-400/60 text-emerald-300' }
-  if (score >= 50) return { label: 'melhorar', className: 'border-amber-300/60 text-amber-200' }
-  return { label: 'ruim', className: 'border-red-400/60 text-red-300' }
+function band(t: Messages, score: number) {
+  if (score >= 90)
+    return { label: t.quality.good, className: 'border-emerald-400/60 text-emerald-300' }
+  if (score >= 50)
+    return { label: t.quality.needsWork, className: 'border-amber-300/60 text-amber-200' }
+  return { label: t.quality.poor, className: 'border-red-400/60 text-red-300' }
 }
 
 type Evidence = {
@@ -31,6 +29,7 @@ type Evidence = {
 
 /** Performance, accessibility, best practices and SEO, shown apart from the security grade. */
 export function QualityCard({ finding }: { finding: FindingResponse }) {
+  const t = useT()
   const evidence = finding.evidence as Evidence
   const scores = evidence.scores ?? {}
   const metrics = evidence.metrics ?? {}
@@ -43,28 +42,27 @@ export function QualityCard({ finding }: { finding: FindingResponse }) {
     >
       <div className="space-y-1">
         <h2 id="quality-title" className="font-medium tracking-tight">
-          Desempenho e acessibilidade
+          {t.quality.title}
         </h2>
-        <p className="text-xs text-muted-foreground">
-          Lighthouse pelo PageSpeed Insights, perfil de celular. Não entra na nota de segurança.
-        </p>
+        <p className="text-xs text-muted-foreground">{t.quality.subtitle}</p>
       </div>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {CATEGORIES.filter((c) => typeof scores[c.key] === 'number').map((c) => {
-          const score = scores[c.key]
-          const b = band(score)
+        {CATEGORIES.filter((c) => typeof scores[c] === 'number').map((c) => {
+          const score = scores[c]
+          const b = band(t, score)
+          const label = t.quality.categories[c]
           return (
-            <li key={c.key} className="flex flex-col items-center gap-1 text-center">
+            <li key={c} className="flex flex-col items-center gap-1 text-center">
               <span
                 className={cn(
                   'flex size-14 items-center justify-center rounded-full border-2 font-display text-lg',
                   b.className,
                 )}
-                aria-label={`${c.label}: ${score} de 100 (${b.label})`}
+                aria-label={t.quality.scoreLabel(label, score, b.label)}
               >
                 {score}
               </span>
-              <span className="text-sm">{c.label}</span>
+              <span className="text-sm">{label}</span>
               <span className="text-xs text-muted-foreground">{b.label}</span>
             </li>
           )
@@ -80,14 +78,13 @@ export function QualityCard({ finding }: { finding: FindingResponse }) {
           ))}
         </dl>
       )}
-      {CATEGORIES.filter((c) => failing[c.key]?.length).map((c) => (
-        <details key={c.key}>
+      {CATEGORIES.filter((c) => failing[c]?.length).map((c) => (
+        <details key={c}>
           <summary className="cursor-pointer text-sm font-medium">
-            {c.label}: {failing[c.key].length}{' '}
-            {failing[c.key].length === 1 ? 'item a corrigir' : 'itens a corrigir'}
+            {t.quality.categories[c]}: {t.quality.toFix(failing[c].length)}
           </summary>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-            {failing[c.key].map((title) => (
+            {failing[c].map((title) => (
               <li key={title}>{title}</li>
             ))}
           </ul>

@@ -1,9 +1,12 @@
 import { Link, NavLink, Outlet } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useCurrentUser, useLogout } from '@/features/auth/session'
+import { useT } from '@/i18n'
+import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
 import { cn } from '@/lib/utils'
 
 export function RootLayout() {
+  const t = useT()
   return (
     <div className="relative flex min-h-svh flex-col overflow-x-clip bg-background text-foreground">
       {/* Faint top light, so the page is not a flat black. */}
@@ -17,7 +20,10 @@ export function RootLayout() {
             <LogoMark />
             WebSec Scanner
           </Link>
-          <UserNav />
+          <div className="flex items-center gap-3">
+            <UserNav />
+            <LanguageSwitcher />
+          </div>
         </div>
       </header>
       <main className="relative mx-auto w-full max-w-6xl flex-1 px-5 py-12 sm:py-16">
@@ -25,8 +31,8 @@ export function RootLayout() {
       </main>
       <footer className="relative border-t border-white/[0.06]">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>WebSec Scanner · projeto de estudo, gratuito</span>
-          <span>Categorias segundo o OWASP Top 10:2025</span>
+          <span>{t.layout.footer}</span>
+          <span>{t.layout.footerOwasp}</span>
         </div>
       </footer>
     </div>
@@ -59,26 +65,27 @@ const navLink = ({ isActive }: { isActive: boolean }) =>
   )
 
 function UserNav() {
+  const t = useT()
   const { user, isPending } = useCurrentUser()
   const logout = useLogout()
   if (isPending) return null
   if (!user) {
     return (
       <Button asChild variant="outline" size="sm">
-        <Link to="/entrar">Entrar</Link>
+        <Link to="/entrar">{t.layout.login}</Link>
       </Button>
     )
   }
   return (
-    <nav className="flex items-center gap-1 text-sm" aria-label="Conta">
+    <nav className="flex items-center gap-1 text-sm" aria-label={t.layout.accountNav}>
       <NavLink to="/historico" className={navLink}>
-        Histórico
+        {t.layout.history}
       </NavLink>
       <NavLink to="/sites" className={navLink}>
-        Meus sites
+        {t.layout.sites}
       </NavLink>
       <span className="mx-2 hidden max-w-40 truncate text-muted-foreground sm:inline">
-        {user.name ?? user.email ?? 'Conta'}
+        {user.name ?? user.email ?? t.layout.account}
       </span>
       <Button
         variant="outline"
@@ -86,7 +93,7 @@ function UserNav() {
         onClick={() => logout.mutate()}
         disabled={logout.isPending}
       >
-        Sair
+        {t.layout.logout}
       </Button>
     </nav>
   )

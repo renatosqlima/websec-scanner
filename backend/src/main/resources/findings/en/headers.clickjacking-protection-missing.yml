@@ -1,0 +1,6 @@
+checkId: headers.clickjacking-protection-missing
+title: 'No clickjacking protection'
+description: 'The site does not tell the browser whether it may be shown inside another site''s iframe (frame-ancestors in the CSP or X-Frame-Options is missing).'
+impact: 'A malicious site can load the page hidden in an iframe and trick the user into clicking buttons without noticing.'
+remediation:
+  nginx: 'add_header Content-Security-Policy "frame-ancestors ''self''" always;  # or: add_header X-Frame-Options "SAMEORIGIN" always;'

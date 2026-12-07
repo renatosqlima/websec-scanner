@@ -31,7 +31,7 @@ class JsSecretsModuleTest {
                 .findFirst().orElseThrow();
         assertThat(google.evidence().get("urls"))
                 .isEqualTo(List.of("https://loja.exemplo.com/", "https://loja.exemplo.com/app.js"));
-        ModuleFinding aws = findings.stream().filter(f -> "Chave de acesso da AWS".equals(f.evidence().get("type")))
+        ModuleFinding aws = findings.stream().filter(f -> "AWS access key".equals(f.evidence().get("type")))
                 .findFirst().orElseThrow();
         assertThat(aws.severity()).isEqualTo(Severity.CRITICAL);
         assertThat(aws.evidence().get("urls"))

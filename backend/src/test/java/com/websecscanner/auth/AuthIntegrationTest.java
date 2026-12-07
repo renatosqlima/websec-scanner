@@ -89,10 +89,13 @@ class AuthIntegrationTest {
     }
 
     @Test
-    void privateApiNeedsLoginAndAnswersJsonInPortuguese() {
+    void privateApiNeedsLoginAndAnswersJsonInTheRequestLanguage() {
         var result = mvc.get().uri("/api/targets").exchange();
         assertThat(result).hasStatus(401);
-        assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("Entre com sua conta");
+        assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("Log in");
+        var pt = mvc.get().uri("/api/targets").header("Accept-Language", "pt-BR").exchange();
+        assertThat(pt).hasStatus(401);
+        assertThat(pt).bodyJson().extractingPath("$.detail").asString().contains("Entre com sua conta");
     }
 
     @Test
@@ -106,7 +109,7 @@ class AuthIntegrationTest {
         var result = mvc.post().uri("/api/scans").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"url\":\"https://exemplo.com/\"}").exchange();
         assertThat(result).hasStatus(403);
-        assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("Recarregue");
+        assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("Reload");
     }
 
     @Test

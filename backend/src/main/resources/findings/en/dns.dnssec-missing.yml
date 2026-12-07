@@ -1,0 +1,6 @@
+checkId: dns.dnssec-missing
+title: 'DNSSEC turned off'
+description: 'The site''s DNS zone has no DS record in the parent zone, so its DNS answers are not signed with DNSSEC. The evidence shows the zone. This is informational, because many large sites still do not use DNSSEC.'
+impact: 'Without DNSSEC, a poisoned resolver or an attacker on the network can answer with a fake address for your domain, and whoever asks has no way to notice.'
+remediation:
+  geral: 'Turn on DNSSEC at your DNS provider (which signs the zone) and publish the DS record at your domain registrar.'

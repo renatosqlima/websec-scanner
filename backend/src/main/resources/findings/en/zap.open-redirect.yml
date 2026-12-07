@@ -1,0 +1,6 @@
+checkId: zap.open-redirect
+title: 'Open redirect'
+description: 'An application parameter sets where the user is redirected, and it accepts addresses of other sites.'
+impact: 'Attackers use the site''s domain to lend credibility to phishing links that lead to fake pages.'
+remediation:
+  geral: 'Redirect only to internal paths or to a list of allowed destinations; reject absolute URLs coming from the user.'

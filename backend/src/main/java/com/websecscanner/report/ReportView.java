@@ -2,11 +2,13 @@ package com.websecscanner.report;
 
 import java.util.List;
 
-/** Everything the PDF template shows, already formatted in pt-BR. */
+/** Everything the PDF template shows, already formatted in the report's language. */
 public record ReportView(
+        ReportLabels.Text t,
         String host,
         String url,
         String scanType,
+        String scoreLine,
         String grade,
         String gradeClass,
         int score,
@@ -24,8 +26,7 @@ public record ReportView(
     public record ModuleError(String module, String message) {
     }
 
-    public record Comparison(String previousDate, String previousGrade, Integer previousScore, int newCount,
-            int fixedCount, int persistentCount, List<String> fixed, List<String> skippedModules) {
+    public record Comparison(String summary, List<String> fixed, String skipped) {
     }
 
     public record Group(String key, String label, List<Item> findings) {

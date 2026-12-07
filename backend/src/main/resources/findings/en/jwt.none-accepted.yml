@@ -1,0 +1,8 @@
+checkId: jwt.none-accepted
+title: 'The site accepts an unsigned JWT (alg none)'
+description: 'We resent account A''s token with "alg" changed to "none" and no signature, and the site answered with account A''s page as if the token were valid. The evidence shows the page used in the test.'
+impact: 'Anyone can impersonate any user, administrators included, just by editing the token in the browser. It is a known flaw of old or misconfigured JWT libraries.'
+remediation:
+  geral: 'When validating, pass the list of accepted algorithms (only the one the site uses) and reject "none". Update the JWT library to the latest version.'
+  spring: 'NimbusJwtDecoder.withPublicKey(publicKey).signatureAlgorithm(SignatureAlgorithm.RS256).build()'
+  express: 'jwt.verify(token, publicKey, { algorithms: ["RS256"] })   // jsonwebtoken 9 or newer'

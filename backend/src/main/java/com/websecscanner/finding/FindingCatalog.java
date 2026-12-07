@@ -2,7 +2,10 @@ package com.websecscanner.finding;
 
 import java.io.IOException;
 import java.io.InputStream;
+import com.websecscanner.i18n.Languages;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -13,23 +16,35 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
- * Titles, explanations, impact and remediation of every checkId, in pt-BR. Loaded once at startup
- * from {@code classpath:findings/*.yml}; an invalid entry stops the app.
+ * Titles, explanations, impact and remediation of every checkId. The base entry
+ * ({@code findings/<checkId>.yml}, pt-BR) holds the severity, category and references; the English
+ * texts are in {@code findings/en/<checkId>.yml}, which overrides title, description, impact and
+ * any remediation whose text is prose. Loaded once at startup; an invalid or missing entry stops
+ * the app.
  */
 @Component
 public class FindingCatalog {
 
     private static final Pattern OWASP = Pattern.compile("A(0[1-9]|10):2025");
     private static final String LOCATION = "classpath*:findings/*.yml";
+    private static final String ENGLISH_LOCATION = "classpath*:findings/en/*.yml";
 
     private final Map<String, CatalogEntry> entries;
+    private final Map<String, CatalogEntry> english;
 
     public FindingCatalog() throws IOException {
         this.entries = load();
+        this.english = loadEnglish(entries);
     }
 
+    /** The entry in English (the default language). */
     public Optional<CatalogEntry> find(String checkId) {
-        return Optional.ofNullable(entries.get(checkId));
+        return find(checkId, Languages.ENGLISH);
+    }
+
+    public Optional<CatalogEntry> find(String checkId, Locale locale) {
+        Map<String, CatalogEntry> texts = Languages.isPortuguese(locale) ? entries : english;
+        return Optional.ofNullable(texts.get(checkId));
     }
 
     public String owaspCategory(String checkId) {
@@ -37,7 +52,46 @@ public class FindingCatalog {
     }
 
     public Map<String, CatalogEntry> all() {
-        return Map.copyOf(entries);
+        return Map.copyOf(english);
+    }
+
+    /** The English texts of one checkId: same keys as the entry, only the prose. */
+    record EnglishText(String checkId, String title, String description, String impact, Map<String, String> remediation) {}
+
+    private static Map<String, CatalogEntry> loadEnglish(Map<String, CatalogEntry> base) throws IOException {
+        YAMLMapper mapper = YAMLMapper.builder()
+                .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .build();
+        Map<String, CatalogEntry> result = new HashMap<>();
+        for (Resource resource : new PathMatchingResourcePatternResolver().getResources(ENGLISH_LOCATION)) {
+            String file = resource.getFilename();
+            String where = "findings/en/" + file + ": ";
+            EnglishText text;
+            try (InputStream in = resource.getInputStream()) {
+                text = mapper.readValue(in, EnglishText.class);
+            }
+            CatalogEntry entry = text.checkId() == null ? null : base.get(text.checkId());
+            if (entry == null || !file.equals(text.checkId() + ".yml")) {
+                throw new IllegalStateException(where + "checkId must match the file name and a base entry");
+            }
+            if (isBlank(text.title()) || isBlank(text.description()) || isBlank(text.impact())) {
+                throw new IllegalStateException(where + "title, description and impact are required");
+            }
+            Map<String, String> remediation = new LinkedHashMap<>(entry.remediation());
+            Map<String, String> overrides = text.remediation() == null ? Map.of() : text.remediation();
+            if (!remediation.keySet().containsAll(overrides.keySet())) {
+                throw new IllegalStateException(where + "remediation keys must exist in the base entry");
+            }
+            remediation.putAll(overrides);
+            result.put(entry.checkId(), new CatalogEntry(entry.checkId(), entry.severity(), entry.owasp(),
+                    text.title(), text.description(), text.impact(), remediation, entry.references()));
+        }
+        for (String checkId : base.keySet()) {
+            if (!result.containsKey(checkId)) {
+                throw new IllegalStateException("findings/en/" + checkId + ".yml is missing");
+            }
+        }
+        return Map.copyOf(result);
     }
 
     private static Map<String, CatalogEntry> load() throws IOException {

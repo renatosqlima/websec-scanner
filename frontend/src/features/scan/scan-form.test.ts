@@ -1,4 +1,7 @@
-import { normalizeUrl, scanFormSchema } from './scan-form'
+import { ptBR } from '@/i18n/pt-BR'
+import { normalizeUrl, scanFormSchema as schemaFor } from './scan-form'
+
+const scanFormSchema = schemaFor(ptBR)
 
 describe('scan form', () => {
   it('adds https:// when only the domain is typed', () => {

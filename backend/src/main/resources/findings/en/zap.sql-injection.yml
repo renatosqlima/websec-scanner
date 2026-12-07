@@ -1,0 +1,8 @@
+checkId: zap.sql-injection
+title: 'SQL injection'
+description: 'An application parameter is used in an SQL query without sanitization. ZAP changed the value and the response showed that the database ran the injected snippet. The evidence has the URL, the parameter and the test used.'
+impact: 'An attacker can read, change or delete data in the database, bypass the login and, on some databases, run commands on the server.'
+remediation:
+  geral: 'Use parameterized queries (prepared statements) or the ORM for every query; never concatenate user input into SQL. Validate parameter types and use a database user with the least privileges.'
+  spring: 'jdbcTemplate.query("SELECT * FROM product WHERE name = ?", mapper, name);'
+  express: 'db.query("SELECT * FROM product WHERE name = $1", [name])'

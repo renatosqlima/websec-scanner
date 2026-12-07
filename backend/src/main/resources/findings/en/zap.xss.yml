@@ -1,0 +1,7 @@
+checkId: zap.xss
+title: 'Cross-site scripting (XSS)'
+description: 'A value sent to the application comes back in the page without proper escaping, and the browser would run an injected script. The evidence has the URL, the parameter and the test used.'
+impact: 'An attacker can run JavaScript in victims'' browsers, steal sessions, change the page or act on the user''s behalf.'
+remediation:
+  geral: 'Escape all output according to its context (HTML, attribute, JavaScript, URL); prefer templates and frameworks that escape by default and avoid innerHTML with user data. Add a Content-Security-Policy as a second layer.'
+  express: 'res.render("page", { name }) // the template escapes; avoid <%- name %>'

@@ -1,0 +1,6 @@
+checkId: headers.csp-unsafe
+title: 'Permissive CSP for scripts'
+description: 'The content security policy exists but allows scripts broadly, with ''unsafe-inline'' without a nonce or hash, ''unsafe-eval'', wildcards such as * and https:, or no rule for scripts at all.'
+impact: 'A script injected through XSS can still run, and the CSP loses most of its effect.'
+remediation:
+  geral: 'Move inline scripts to files or use a nonce/hash with ''strict-dynamic''; remove ''unsafe-eval'' and wildcards from script-src.'

@@ -1,0 +1,6 @@
+checkId: zap.code-injection
+title: 'Code or command injection'
+description: 'The application ran code, system commands, templates or queries (XPath, XML) built from data sent by the user. The evidence has the URL, the parameter and the test used.'
+impact: 'Depending on the type, an attacker can run commands on the server, read internal files or take control of the application.'
+remediation:
+  geral: 'Never pass user input to eval, a shell, templates or parsers without strict validation. Use APIs that take arguments as a list (no shell), turn off external entities in XML parsers and update the framework if the flaw is a known one.'

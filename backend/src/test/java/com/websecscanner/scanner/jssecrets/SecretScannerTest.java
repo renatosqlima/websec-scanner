@@ -36,8 +36,8 @@ class SecretScannerTest {
         List<SecretScanner.Match> matches = SecretScanner.scan(bundle() + bundle());
 
         assertThat(matches).extracting(SecretScanner.Match::label).containsExactlyInAnyOrder(
-                "Chave privada (PEM)", "Chave de acesso da AWS", "Chave secreta do Stripe", "Token do GitHub",
-                "Chave da OpenAI", "Webhook do Slack", "Chave de API do Google");
+                "Private key (PEM)", "AWS access key", "Stripe secret key", "GitHub token",
+                "OpenAI key", "Slack webhook", "Google API key");
         assertThat(matches).filteredOn(m -> m.checkId().equals(SecretScanner.GOOGLE_API_KEY))
                 .extracting(SecretScanner.Match::severity).containsExactly(Severity.LOW);
         assertThat(matches).filteredOn(m -> m.checkId().equals(SecretScanner.WEBHOOK)).hasSize(1);

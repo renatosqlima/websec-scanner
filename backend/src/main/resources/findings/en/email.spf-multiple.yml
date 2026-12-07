@@ -1,0 +1,6 @@
+checkId: email.spf-multiple
+title: 'More than one SPF record'
+description: 'The domain publishes more than one TXT record starting with "v=spf1". The specification requires exactly one.'
+impact: 'Receiving mail servers treat SPF as a permanent error (permerror), so the protection stops working and legitimate emails may be rejected.'
+remediation:
+  dns: 'Merge the mechanisms into a single record, for example: "v=spf1 include:_spf.google.com include:sendgrid.net ~all"'

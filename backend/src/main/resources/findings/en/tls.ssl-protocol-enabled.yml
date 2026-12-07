@@ -1,0 +1,4 @@
+checkId: tls.ssl-protocol-enabled
+title: 'SSLv2 or SSLv3 enabled'
+description: 'The server still accepts SSLv2 or SSLv3, protocols broken for more than ten years.'
+impact: 'Known attacks (such as POODLE and DROWN) can decrypt part of the traffic.'

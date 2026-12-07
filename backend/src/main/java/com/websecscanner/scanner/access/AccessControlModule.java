@@ -1,5 +1,6 @@
 package com.websecscanner.scanner.access;
 
+import com.websecscanner.i18n.I18n;
 import com.websecscanner.finding.Severity;
 import com.websecscanner.scan.ScanType;
 import com.websecscanner.scanner.ModuleFinding;
@@ -121,12 +122,11 @@ public class AccessControlModule implements ScannerModule {
                 noneAccepted(a, jwt.get(), privatePage, privateAsA).ifPresent(findings::add);
             }
             if (readable == 0) {
-                throw ScannerException.forUser("A conta A não conseguiu abrir nenhuma das páginas informadas "
-                        + "(nenhuma respondeu 2xx com conteúdo). Confira as URLs e o login.");
+                throw ScannerException.forUser(I18n.code("module.error.access.noPages"));
             }
             return findings;
         } catch (TargetRejectedException e) {
-            throw ScannerException.forUser("Uma das URLs do scan autenticado foi recusada pela proteção de alvos.");
+            throw ScannerException.forUser(I18n.code("module.error.access.urlRejected"));
         } catch (IOException e) {
             throw new ScannerException("Access-control request failed", e);
         } catch (InterruptedException e) {

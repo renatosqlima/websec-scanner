@@ -1,5 +1,6 @@
 package com.websecscanner.scanner.access;
 
+import com.websecscanner.i18n.TestMessages;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -145,7 +146,7 @@ class AccessControlModuleTest {
         assertThatThrownBy(() -> module.scan(ctx(AuthContext.of(
                 creds(ScanCredentials.LoginType.JSON, "authentication.token", "errada", PAGES)))))
                 .isInstanceOf(ScannerException.class)
-                .extracting(e -> ((ScannerException) e).userMessage())
+                .extracting(e -> TestMessages.pt(((ScannerException) e).userMessage()))
                 .isEqualTo("Não foi possível entrar com a conta B (HTTP 401).");
     }
 
@@ -172,7 +173,7 @@ class AccessControlModuleTest {
     void pagesAccountACannotOpenMakeTheModuleFail() {
         assertThatThrownBy(() -> module.scan(ctx(AuthContext.of(
                 creds(ScanCredentials.LoginType.JSON, "authentication.token", "certa", "/api/forbidden")))))
-                .extracting(e -> ((ScannerException) e).userMessage()).asString().contains("conta A");
+                .extracting(e -> TestMessages.en(((ScannerException) e).userMessage())).asString().contains("Account A");
     }
 
     @Test

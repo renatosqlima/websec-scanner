@@ -1,0 +1,6 @@
+checkId: email.dkim-not-found
+title: 'No DKIM key found in the common selectors'
+description: 'We found no DKIM key in the most used selectors (google, selector1, selector2, default, k1, s1, s2, mail, dkim, smtp). The domain may use another selector, which cannot be discovered from DNS alone.'
+impact: 'Without DKIM, emails carry no signature proving they came from your domain unchanged, and DMARC depends only on SPF, which fails on forwarding.'
+remediation:
+  geral: 'Turn on DKIM signing at your email provider (Google Workspace, Microsoft 365, SendGrid etc.) and publish the TXT record it gives you at <selector>._domainkey.example.com.'

@@ -1,0 +1,7 @@
+checkId: tls.cert-hostname-mismatch
+title: 'Certificate does not match the domain'
+description: 'The certificate presented does not include the scanned domain among its valid names (SAN).'
+impact: 'Browsers show a security warning, and the connection cannot be confirmed as belonging to the right site.'
+remediation:
+  geral: 'Issue a certificate that includes this exact domain (with and without www, if both are used).'
+  certbot: 'certbot --nginx -d example.com -d www.example.com'

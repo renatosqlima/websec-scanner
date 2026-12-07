@@ -1,0 +1,6 @@
+checkId: tls.weak-ciphers
+title: 'Weak ciphers accepted'
+description: 'The server accepts ciphers with no encryption (NULL), no authentication (aNULL), export-grade (EXPORT) or weak ones (LOW, such as RC4 and DES).'
+impact: 'An attacker on the network can force these ciphers and decrypt or change the traffic.'
+remediation:
+  geral: 'Use the "Intermediate" configuration of Mozilla''s generator for your server.'

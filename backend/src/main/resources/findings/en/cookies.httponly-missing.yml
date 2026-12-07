@@ -1,0 +1,7 @@
+checkId: cookies.httponly-missing
+title: 'Cookie without the HttpOnly flag'
+description: 'JavaScript on the page can read the cookie. Some interface cookies need that, but session cookies never do.'
+impact: 'An XSS flaw lets an attacker steal the cookie and, if it is a session cookie, take over the victim''s account.'
+remediation:
+  geral: 'Add HttpOnly to cookies that JavaScript does not need to read, above all session cookies.'
+  express: 'res.cookie("name", value, { httpOnly: true })'

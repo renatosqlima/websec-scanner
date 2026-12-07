@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** A finding with its pt-BR texts from the catalog. */
+/** A finding with its texts from the catalog, in the request language. */
 public record FindingResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
         @Schema(requiredMode = RequiredMode.REQUIRED) String module,

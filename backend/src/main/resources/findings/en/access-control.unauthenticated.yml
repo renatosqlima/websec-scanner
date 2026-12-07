@@ -1,0 +1,8 @@
+checkId: access-control.unauthenticated
+title: 'User page reachable without login'
+description: 'A page that account A sees after logging in returned the same content to someone who is not logged in.'
+impact: 'Anyone on the internet can read the data on that page without an account, just by knowing or guessing the address.'
+remediation:
+  geral: 'Require a valid session on every route that shows user data (deny by default) and answer 401 or redirect to the login when it is missing.'
+  spring: 'http.authorizeHttpRequests(a -> a.requestMatchers("/public/**").permitAll().anyRequest().authenticated())'
+  express: 'app.use("/api", requireAuth); // middleware that answers 401 without a session'

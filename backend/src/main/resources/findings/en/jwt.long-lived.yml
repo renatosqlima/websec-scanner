@@ -1,0 +1,7 @@
+checkId: jwt.long-lived
+title: 'JWT without expiry or valid for too long'
+description: 'The login token has no "exp" field or is valid for more than 7 days.'
+impact: 'A stolen token (through XSS, a log or a shared computer) keeps working for a long time, sometimes forever, even after the user logs out or changes the password.'
+remediation:
+  geral: 'Set a short "exp" on the access token (15 minutes to a few hours) and use a refresh token that can be revoked on the server.'
+  express: 'jwt.sign(payload, key, { algorithm: "RS256", expiresIn: "15m" })'

@@ -1,0 +1,6 @@
+checkId: cors.any-origin
+title: 'CORS echoes any origin (without credentials)'
+description: 'The site returns any origin it receives in Access-Control-Allow-Origin, but does not allow credentials. The evidence shows the URL and the response.'
+impact: 'Other sites can read these responses, but without the visitor''s cookies. The risk is real if the response holds data that depends on the visitor''s network (intranet, allow-listed IP) or if credentials are allowed one day.'
+remediation:
+  geral: 'If the response is public, prefer Access-Control-Allow-Origin * (which never works with cookies). If it is not, allow only a fixed list of origins.'

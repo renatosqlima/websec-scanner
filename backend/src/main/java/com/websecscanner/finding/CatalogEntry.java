@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** One entry of the pt-BR findings catalog (findings/&lt;checkId&gt;.yml). */
+/** One entry of the findings catalog in one language (see {@link FindingCatalog}). */
 public record CatalogEntry(
         String checkId,
         Severity severity,

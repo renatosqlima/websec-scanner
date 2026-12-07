@@ -16,10 +16,10 @@ public final class TargetDtos {
 
     /** @param host domain or URL; only the exact host is kept */
     public record CreateTargetRequest(
-            @NotBlank(message = "Informe o domínio.") @Size(max = 2048, message = "O domínio é longo demais.") String host) {
+            @NotBlank(message = "{validation.host.required}") @Size(max = 2048, message = "{validation.host.tooLong}") String host) {
     }
 
-    public record VerifyTargetRequest(@NotNull(message = "Escolha o método de verificação.") VerificationMethod method) {
+    public record VerifyTargetRequest(@NotNull(message = "{validation.method.required}") VerificationMethod method) {
     }
 
     /** What to publish to prove ownership. */

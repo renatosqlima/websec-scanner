@@ -1,0 +1,8 @@
+checkId: headers.no-https
+title: 'Site without HTTPS'
+description: 'The page is served over HTTP, without encryption, and does not redirect to HTTPS.'
+impact: 'Anyone on the same network (public Wi-Fi, ISP, proxy) can read and change what travels, passwords and session cookies included.'
+remediation:
+  geral: 'Get a free certificate (Let''s Encrypt, for example with certbot) and serve the site over HTTPS.'
+  nginx: 'server { listen 80; server_name example.com; return 301 https://$host$request_uri; }'
+  spring: 'server.ssl.* in application.yml, or TLS at the reverse proxy with server.forward-headers-strategy=framework'

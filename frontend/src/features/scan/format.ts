@@ -1,10 +1,29 @@
-const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' })
+import { useLocale, type Locale } from '@/i18n'
 
-export function formatDateTime(iso: string | undefined | null): string {
-  return iso ? dateTime.format(new Date(iso)) : ''
+function formatters(locale: Locale) {
+  return {
+    dateTime: new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }),
+    date: new Intl.DateTimeFormat(locale, { dateStyle: 'long' }),
+  }
 }
 
-export function formatDate(iso: string | undefined | null): string {
-  return iso ? date.format(new Date(iso)) : ''
+const cache = new Map<Locale, ReturnType<typeof formatters>>()
+
+function get(locale: Locale) {
+  let f = cache.get(locale)
+  if (!f) {
+    f = formatters(locale)
+    cache.set(locale, f)
+  }
+  return f
+}
+
+/** Date formatting in the current language. */
+export function useFormat() {
+  const locale = useLocale()
+  const f = get(locale)
+  return {
+    dateTime: (iso: string | undefined | null) => (iso ? f.dateTime.format(new Date(iso)) : ''),
+    date: (iso: string | undefined | null) => (iso ? f.date.format(new Date(iso)) : ''),
+  }
 }

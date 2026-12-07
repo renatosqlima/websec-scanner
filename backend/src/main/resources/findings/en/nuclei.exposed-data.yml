@@ -1,0 +1,6 @@
+checkId: nuclei.exposed-data
+title: 'Sensitive file or information exposed'
+description: 'A file, directory listing, log, backup or debug page that should not be public is reachable from the internet.'
+impact: 'These files often reveal passwords, keys, source code or the internal structure of the application, which makes other attacks easier.'
+remediation:
+  geral: 'Remove the file from the public directory or block the path on the server. If it contained passwords or keys, change them: assume they have already been seen.'

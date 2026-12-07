@@ -1,0 +1,7 @@
+checkId: cookies.secure-missing
+title: 'Cookie without the Secure flag'
+description: 'The browser may also send the cookie over HTTP connections, without encryption.'
+impact: 'If someone opens the site over http://, the cookie travels in clear text and can be captured, session cookies included.'
+remediation:
+  geral: 'Add the Secure attribute to every cookie of an HTTPS site.'
+  express: 'res.cookie("name", value, { secure: true })'
